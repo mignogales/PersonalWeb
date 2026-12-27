@@ -1,15 +1,28 @@
-/* The six studies share a frame. Keep the two rows anchored above the credit,
-   even when the question or its qualifier takes an extra line. */
-.topic-derma .paper-study {
-  --study-accent: #211404;
-  --study-ink: #1d1404;
-  --study-rule: #39200754;
+/* Anchor both keyword rows above the credit regardless of title length. */
+.research-page.topic-derma .paper-study {
+  --paper-panel: #efd17c;
+  --paper-panel-strong: #d0a956;
+  --study-accent: #750d3d;
+  --study-ink: #191323;
+  --study-rule: #52132e54;
 }
 
 .topic-pa .paper-study {
   --study-accent: #93f5dc;
   --study-ink: #f3fffc;
   --study-rule: #92dec745;
+}
+
+.topic-llm .paper-study {
+  --study-accent: #9ff4c3;
+  --study-ink: #f6f7fc;
+  --study-rule: #d5d8de54;
+}
+
+.topic-tsfm .paper-study {
+  --study-accent: #ffb6ed;
+  --study-ink: #fff7fd;
+  --study-rule: #ffb6ed54;
 }
 
 .paper-study .paper-card-head {
@@ -61,6 +74,14 @@
   line-height: 1;
 }
 
+:is(.topic-llm, .topic-tsfm) .paper-study h3 span { font-size: 8.7cqi; }
+
+/* Keep “Time-Series” and “Foundation Models” together on their own lines. */
+.topic-tsfm .paper-study .paper-card-body h3 {
+  padding-inline: 9cqi;
+  text-wrap: wrap;
+}
+
 .paper-study .paper-card-body h3.paper-title-long { font-size: 5.25cqi; }
 .paper-study .paper-title-long span { font-size: 6.4cqi; }
 
@@ -96,23 +117,28 @@
 .paper-study:not(.has-card-link) .paper-source { display: none; }
 .paper-study:not(.has-card-link) .paper-links { display: flex; padding: 0; }
 
-/* Keep the original first-author foil behind the type and illustration. */
+/* A single soft reflection behind the artwork. Both ends are transparent
+   so no texture boundary can cross the face as the foil moves. */
 .paper-study > * { z-index: 1; }
 .paper-carousel-viewport .paper-study::before { z-index: 0; }
 .paper-study.first-author::after {
   z-index: 0;
-  opacity: 0.52;
-  animation: none;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 16%, var(--paper-holo-b) 39%,
+    #fff5 49%, var(--paper-holo-c) 55%, var(--paper-holo-d) 63%, transparent 84%) no-repeat;
+  transform: skewX(-24deg);
+  opacity: 0.55;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .paper-slide.is-active .paper-study.first-author::after {
-    animation: study-foil 5.8s linear infinite;
+    animation: study-foil 6.5s ease-in-out infinite alternate;
   }
 }
 
 @keyframes study-foil {
-  to { transform: translateZ(70px) rotate(360deg); }
+  from { transform: translateX(-36%) skewX(-24deg); }
+  to { transform: translateX(36%) skewX(-24deg); }
 }
 
 /* When the introduction spans the page, keep the abstract beside the card.
@@ -126,19 +152,15 @@
   .paper-tooltip-title, .paper-tooltip-text { font-size: 1rem; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .paper-study:focus-within { --lift: 0px; --depth: 0px; }
-}
-
 /* In a shallow viewport the gallery fits beside the existing headings. */
 @media (max-height: 550px) and (orientation: landscape) {
-  .paper-carousel-ready :is(.topic-pa, .topic-derma) .topic-showcase {
+  .paper-carousel-ready :is(.topic-pa, .topic-derma, .topic-llm) .topic-showcase {
     grid-template-columns: min(39vw, 344px) minmax(0, 1fr);
     grid-template-rows: 1fr repeat(4, auto) 1fr;
     gap: 0 12px;
     padding: 0;
   }
-  .paper-carousel-ready :is(.topic-pa, .topic-derma) {
+  .paper-carousel-ready :is(.topic-pa, .topic-derma, .topic-llm) {
     & .topic-papers { display: contents; }
     & .topic-hero { grid-row: 2; margin-bottom: 12px; }
     & .section-heading { grid-row: 3; }
@@ -150,9 +172,9 @@
 }
 
 @media (max-height: 550px) and (orientation: landscape) and (min-width: 481px) {
-  .paper-carousel-ready :is(.topic-pa, .topic-derma) .topic-showcase { padding-right: 64px; }
+  .paper-carousel-ready :is(.topic-pa, .topic-derma, .topic-llm) .topic-showcase { padding-right: 64px; }
 }
 
 @media (max-height: 550px) and (orientation: landscape) and ((max-height: 365px) or (width > 960px)) {
-  .paper-carousel-ready :is(.topic-pa, .topic-derma) .topic-hero { display: none; }
+  .paper-carousel-ready :is(.topic-pa, .topic-derma, .topic-llm) .topic-hero { display: none; }
 }

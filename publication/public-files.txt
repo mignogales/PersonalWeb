@@ -171,7 +171,6 @@ assets/research/misc/sounds/Starbyte Run.mp3
 assets/research/misc/sun.png
 assets/research/misc/wingull 1.png
 assets/research/misc/wingull 2.png
-assets/research/paper-images/derma/derma-thumbnail.png
 assets/research/paper-images/derma/dermoscopy-preview-tall.webp
 assets/research/paper-images/derma/dermoscopy-preview.webp
 assets/research/paper-images/derma/knowledge-distillation.webp
@@ -180,7 +179,6 @@ assets/research/paper-images/derma/melanoma-depth.webp
 assets/research/paper-images/llm-efficiency/dynamax.png
 assets/research/paper-images/pa/matching-pursuit.webp
 assets/research/paper-images/pa/preconditioning.webp
-assets/research/paper-images/pa/predistortion-header.png
 assets/research/paper-images/pa/predistortion-preview-tall.webp
 assets/research/paper-images/pa/predistortion-preview.webp
 assets/research/paper-images/pa/volterra.webp
