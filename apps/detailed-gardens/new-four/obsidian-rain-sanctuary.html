@@ -1,0 +1,367 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script></head><body><script type="module">
+import * as THREE from 'three';function createGarden(THREE) {
+const root=new THREE.Group();root.name="garden-root";
+root.add((()=>{
+function createComponent(THREE) {
+  const g = new THREE.Group(); g.name = 'terrain';
+  let _s = 0x51c7a3e9 >>> 0;
+  function rnd() { _s |= 0; _s = _s + 0x6D2B79F5 | 0; let t = Math.imul(_s ^ (_s >>> 15), 1 | _s); t = t + Math.imul(_s ^ (_s >>> 7), 61 | t) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  function h2(x, z) { let n = Math.imul((x | 0) * 374761393 + 668265263, 1274126177); n = Math.imul(n ^ (n >>> 13), 1103515245); n ^= n >>> 16; return (n >>> 0) / 4294967296; }
+  function vn(x, z) { const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi, u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf); const a = h2(xi, zi), b = h2(xi + 1, zi), c = h2(xi, zi + 1), dd = h2(xi + 1, zi + 1); return a * (1 - u) * (1 - v) + b * u * (1 - v) + c * (1 - u) * v + dd * u * v; }
+  function fbm(x, z) { return 0.62 * vn(x, z) + 0.38 * vn(x * 2.7 + 13.1, z * 2.7 + 7.7); }
+  const mBase = new THREE.MeshStandardMaterial({ color: 0x14181c, roughness: 0.95, flatShading: true });
+  const mTile = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, flatShading: true });
+  const mBasalt = new THREE.MeshStandardMaterial({ color: 0x23272c, roughness: 0.95, flatShading: true });
+  const mPad = new THREE.MeshStandardMaterial({ color: 0x3a424a, roughness: 0.9, flatShading: true });
+  const mPatch = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.94, flatShading: true });
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(108, 0.12, 108), mBase); slab.position.y = 0.08; slab.userData.collidable = true; g.add(slab);
+  function inPlinth(x, z) { return Math.abs(x) <= 15.5 && Math.abs(z) <= 15.5; }
+  function inBasin(x, z) {
+    if (Math.abs(x + 30) <= 5.4 && Math.abs(z + 26) <= 3.9) return true;
+    if (Math.abs(x + 30) <= 5.9 && Math.abs(z + 18.5) <= 3.9) return true;
+    if (Math.abs(x + 30) <= 6.4 && Math.abs(z + 11) <= 3.9) return true;
+    if (Math.abs(x + 30) <= 6.9 && Math.abs(z + 3) <= 4.4) return true;
+    if (Math.abs(x - 32) <= 5.9 && Math.abs(z - 18) <= 4.4) return true;
+    if ((Math.abs(x - 4.8) <= 0.9 || Math.abs(x + 4.8) <= 0.9) && z >= -48 && z <= -13) return true;
+    if ((Math.abs(x - 24) <= 4.6 && z >= 19.2 && z <= 28.8) || (Math.abs(x + 24) <= 4.6 && z >= 19.2 && z <= 28.8)) return true;
+    return false;
+  }
+  function onPath(x, z) {
+    if (Math.abs(x) <= 1.6 && z >= -54 && z <= -9) return true;
+    if ((Math.abs(x) >= 15 && Math.abs(x) <= 17.6 && Math.abs(z) <= 17.6) || (Math.abs(z) >= 15 && Math.abs(z) <= 17.6 && Math.abs(x) <= 17.6)) return true;
+    if (z >= -3.6 && z <= -0.4 && x >= -44 && x <= -14) return true;
+    if (z >= 15 && z <= 17.6 && x >= 17.6 && x <= 26.6) return true;
+    if (z >= 17.6 && z <= 21.2 && x >= 22.4 && x <= 25.8) return true;
+    if (z >= 15 && z <= 17.6 && x >= -26.6 && x <= -17.6) return true;
+    if (z >= 17.6 && z <= 21.2 && x >= -25.8 && x <= -22.4) return true;
+    return false;
+  }
+  const STOPS = [0x1e5c33, 0x2c7a44, 0x33985a, 0x2f6b40, 0x3f8a52, 0x45b06c];
+  const cA = new THREE.Color(), cB = new THREE.Color();
+  function moss(t) { const f = Math.max(0, Math.min(1, t)) * (STOPS.length - 1); const i = Math.min(STOPS.length - 2, Math.floor(f)); cA.setHex(STOPS[i]); cB.setHex(STOPS[i + 1]); return cA.lerp(cB, f - i).clone(); }
+  const tileGeo = new THREE.BoxGeometry(1, 0.16, 1); const mats = [], cols = []; const d = new THREE.Object3D();
+  for (let x = -53; x <= 53; x++) for (let z = -53; z <= 53; z++) {
+    if (inPlinth(x, z) || inBasin(x, z)) continue;
+    let col;
+    if (onPath(x, z)) col = new THREE.Color(h2(x * 5 + 3, z * 7 + 1) < 0.5 ? 0x49525b : 0x565f69);
+    else { const n = fbm(x * 0.11 + 3.7, z * 0.11 + 9.2); col = n > 0.93 ? new THREE.Color(0x31383f) : moss(n); }
+    const j = 0.92 + h2(x * 13 + 7, z * 17 + 3) * 0.16; col.multiplyScalar(j);
+    d.position.set(x, 0.22, z); d.scale.set(1, 1, 1); d.rotation.set(0, 0, 0); d.updateMatrix(); mats.push(d.matrix.clone()); cols.push(col);
+  }
+  const tiles = new THREE.InstancedMesh(tileGeo, mTile, mats.length);
+  for (let i = 0; i < mats.length; i++) { tiles.setMatrixAt(i, mats[i]); tiles.setColorAt(i, cols[i]); }
+  tiles.instanceMatrix.needsUpdate = true; if (tiles.instanceColor) tiles.instanceColor.needsUpdate = true; if (tiles.computeBoundingSphere) tiles.computeBoundingSphere(); tiles.userData.collidable = true; g.add(tiles);
+  function floor(cx, cz, w, dd, top) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, top, dd), mBasalt); m.position.set(cx, top / 2, cz); m.userData.collidable = true; g.add(m); }
+  floor(-30, -26, 10.8, 7.8, 0.44); floor(-30, -18.5, 11.8, 7.8, 0.38); floor(-30, -11, 12.8, 7.8, 0.32); floor(-30, -3, 13.8, 8.8, 0.26); floor(32, 18, 11.8, 8.8, 0.34); floor(4.8, -30.5, 1.4, 35, 0.24); floor(-4.8, -30.5, 1.4, 35, 0.24);
+  const pad1 = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.3, 8.8), mPad); pad1.position.set(24, 0.15, 24); pad1.userData.collidable = true; const pad2 = pad1.clone(); pad2.position.x = -24; g.add(pad1, pad2);
+  const patchGeo = new THREE.BoxGeometry(1, 0.04, 1); const pm = [], pc = []; let tries = 0; const placed = [];
+  while (placed.length < 12 && tries < 400) {
+    tries++; const x = -48 + rnd() * 96, z = -48 + rnd() * 96;
+    if (inPlinth(x, z) || inBasin(x, z) || onPath(x, z)) continue;
+    let ok = true; for (let i = 0; i < placed.length; i++) if (Math.hypot(x - placed[i][0], z - placed[i][1]) < 9) { ok = false; break; }
+    if (!ok) continue; placed.push([x, z]);
+    const s = 4 + rnd() * 3.5;
+    d.position.set(x, 0.30, z); d.scale.set(s, 1, s * (0.7 + rnd() * 0.6)); d.rotation.set(0, rnd() * 3.14, 0); d.updateMatrix();
+    pm.push(d.matrix.clone()); pc.push(rnd() < 0.7 ? moss(0.3 + rnd() * 0.5) : new THREE.Color(0x2b3138));
+  }
+  if (pm.length) { const patches = new THREE.InstancedMesh(patchGeo, mPatch, pm.length); for (let i = 0; i < pm.length; i++) { patches.setMatrixAt(i, pm[i]); patches.setColorAt(i, pc[i]); } patches.instanceMatrix.needsUpdate = true; if (patches.instanceColor) patches.instanceColor.needsUpdate = true; if (patches.computeBoundingSphere) patches.computeBoundingSphere(); patches.userData.collidable = true; g.add(patches); }
+  g.updateMatrixWorld(true); return g;
+}
+
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const g = new THREE.Group(); g.name = 'structure';
+  const F = [2, 8, 14, 20, 26], HW = [7, 6.1, 5.2, 4.3, 3.4];
+  const mB = new THREE.MeshStandardMaterial({ color: 0x23272c, roughness: 0.95, flatShading: true });
+  const mBM = new THREE.MeshStandardMaterial({ color: 0x2b3138, roughness: 0.9, flatShading: true });
+  const mT = new THREE.MeshStandardMaterial({ color: 0x241c16, roughness: 0.8, flatShading: true });
+  const mTD = new THREE.MeshStandardMaterial({ color: 0x171210, roughness: 0.85, flatShading: true });
+  const mBr = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.45, metalness: 0.6, flatShading: true });
+  const mBrD = new THREE.MeshStandardMaterial({ color: 0x5a4526, roughness: 0.55, metalness: 0.5, flatShading: true });
+  const d = new THREE.Object3D();
+  function addInst(geo, mat, items, coll) { if (!items.length) return; const im = new THREE.InstancedMesh(geo, mat, items.length); for (let i = 0; i < items.length; i++) { const it = items[i]; d.position.set(it[0], it[1], it[2]); d.scale.set(it[3], it[4], it[5]); d.rotation.set(0, it[6] || 0, 0); d.updateMatrix(); im.setMatrixAt(i, d.matrix); } im.instanceMatrix.needsUpdate = true; if (im.computeBoundingSphere) im.computeBoundingSphere(); im.userData.collidable = coll !== false; g.add(im); return im; }
+  function box(w, h, dd, mat, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), mat); m.position.set(x, y, z); m.userData.collidable = true; g.add(m); return m; }
+  const sq = new THREE.BoxGeometry(1, 1, 1);
+  const steps = [[30, 0.6], [24, 1.15], [20, 1.7]]; for (let s = 0; s < 3; s++) box(steps[s][0], steps[s][1], steps[s][0], s === 2 ? mBM : mB, 0, steps[s][1] / 2, 0);
+  const nose = []; for (let s = 0; s < 3; s++) { const L = steps[s][0], y = steps[s][1] + 0.02; nose.push([0, y, -L / 2, L + 0.1, 0.07, 0.18, 0]); nose.push([0, y, L / 2, L + 0.1, 0.07, 0.18, 0]); nose.push([-L / 2, y, 0, 0.18, 0.07, L + 0.1, 0]); nose.push([L / 2, y, 0, 0.18, 0.07, L + 0.1, 0]); }
+  addInst(sq, mBr, nose, true);
+  const decks = [], fasc = []; for (let i = 0; i < 5; i++) { const dw = (HW[i] + 1.15) * 2; decks.push([0, F[i] - 0.15, 0, dw, 0.3, dw, 0]); fasc.push([0, F[i] - 0.36, 0, dw + 0.08, 0.08, dw + 0.08, 0]); }
+  addInst(sq, mBM, decks, true); addInst(sq, mBrD, fasc, true);
+  const colG = new THREE.CylinderGeometry(0.22, 0.24, 1, 10); const cols = [], bases = [], caps = [], brk = [];
+  for (let i = 0; i < 5; i++) {
+    const hw = HW[i]; const k = Math.max(2, Math.round((2 * hw) / 2.2));
+    function put(x, z) { cols.push([x, F[i] + 2.0, z, 1, 4.0, 1, 0]); bases.push([x, F[i] + 0.12, z, 0.55, 0.24, 0.55, 0]); caps.push([x, F[i] + 3.94, z, 0.6, 0.18, 0.6, 0]); brk.push([x, F[i] + 4.12, z, 0.74, 0.14, 0.74, 0]); }
+    for (let j = 0; j <= k; j++) { const v = -hw + (2 * hw) * (j / k); if (!(i === 0 && Math.abs(v) < 1.5)) put(v, -hw); put(v, hw); }
+    for (let j = 1; j < k; j++) { const v = -hw + (2 * hw) * (j / k); put(-hw, v); put(hw, v); }
+  }
+  addInst(colG, mT, cols, true); addInst(sq, mBrD, bases, true); addInst(sq, mBr, caps, true); addInst(sq, mBrD, brk, true);
+  const beams = []; for (let i = 0; i < 5; i++) { const hw = HW[i]; beams.push([0, F[i] + 4.24, -hw, hw * 2 + 0.7, 0.24, 0.5, 0]); beams.push([0, F[i] + 4.24, hw, hw * 2 + 0.7, 0.24, 0.5, 0]); beams.push([-hw, F[i] + 4.24, 0, 0.5, 0.24, hw * 2 + 0.7, 0]); beams.push([hw, F[i] + 4.24, 0, 0.5, 0.24, hw * 2 + 0.7, 0]); }
+  addInst(sq, mTD, beams, true);
+  const rise = 1.7 / 7, dep = 11 / 7, st = []; for (let i = 0; i < 7; i++) { const top = 0.3 + (i + 1) * rise; st.push([0, top / 2, -20 + (i + 0.5) * dep, 3.4, top, dep, 0]); }
+  addInst(sq, mBM, st, true); box(3.4, 0.3, 2.2, mBM, 0, 1.85, -8.4);
+  g.updateMatrixWorld(true); return g;
+}
+
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const g = new THREE.Group(); g.name = 'roofs';
+  const RH = [10, 8.8, 7.6, 6.4, 5.2], RB = [6.2, 12.2, 18.2, 24.2, 30.2], TH = 0.12;
+  const mR = new THREE.MeshStandardMaterial({ color: 0x5a4526, roughness: 0.5, metalness: 0.55, side: THREE.DoubleSide });
+  const mRib = new THREE.MeshStandardMaterial({ color: 0x33241a, roughness: 0.7, metalness: 0.3, flatShading: true });
+  const mGold = new THREE.MeshStandardMaterial({ color: 0xd9a94e, roughness: 0.3, metalness: 0.75, flatShading: true });
+  const mTail = new THREE.MeshStandardMaterial({ color: 0xb08a4a, roughness: 0.4, metalness: 0.65, flatShading: true });
+  function rh(u, v, b) { const e = Math.max(Math.abs(u), Math.abs(v)), c = Math.abs(u) * Math.abs(v), a = Math.max(0, 1 - e); return b + 1.5 * Math.pow(a, 1.4) + 0.65 * Math.pow(c, 1.4); }
+  function mk(h, b) {
+    const seg = 20, n = seg + 1, tc = n * n, pos = [], idx = [];
+    for (let j = 0; j <= seg; j++) for (let i = 0; i <= seg; i++) { const u = -1 + (2 * i) / seg, v = -1 + (2 * j) / seg; pos.push(u * h, rh(u, v, b), v * h); }
+    for (let j = 0; j <= seg; j++) for (let i = 0; i <= seg; i++) { const u = -1 + (2 * i) / seg, v = -1 + (2 * j) / seg; pos.push(u * h, rh(u, v, b) - TH, v * h); }
+    const ti = (i, j) => j * n + i, bi = (i, j) => tc + j * n + i;
+    for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) { const a = ti(i, j), b2 = ti(i + 1, j), c = ti(i, j + 1), dd = ti(i + 1, j + 1); idx.push(a, c, b2, c, dd, b2); }
+    for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) { const a = bi(i, j), b2 = bi(i + 1, j), c = bi(i, j + 1), dd = bi(i + 1, j + 1); idx.push(a, b2, c, c, dd, b2); }
+    for (let i = 0; i < seg; i++) { idx.push(ti(i, 0), bi(i, 0), ti(i + 1, 0), ti(i + 1, 0), bi(i, 0), bi(i + 1, 0)); idx.push(ti(i, seg), ti(i + 1, seg), bi(i, seg), ti(i + 1, seg), bi(i + 1, seg), bi(i, seg)); }
+    for (let j = 0; j < seg; j++) { idx.push(ti(0, j), ti(0, j + 1), bi(0, j), ti(0, j + 1), bi(0, j + 1), bi(0, j)); idx.push(ti(seg, j), ti(seg, j + 1), bi(seg, j), ti(seg, j + 1), bi(seg, j + 1), bi(seg, j)); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+  }
+  for (let r = 0; r < RH.length; r++) { const m = new THREE.Mesh(mk(RH[r], RB[r]), mR); m.userData.collidable = true; g.add(m); }
+  const d = new THREE.Object3D(); const UP = new THREE.Vector3(0, 1, 0);
+  function addInst(geo, mat, items) { if (!items.length) return; const im = new THREE.InstancedMesh(geo, mat, items.length); for (let i = 0; i < items.length; i++) { const it = items[i]; d.position.set(it[0], it[1], it[2]); d.quaternion.copy(it[3]); d.scale.set(it[4], it[5], it[6]); d.updateMatrix(); im.setMatrixAt(i, d.matrix); } im.instanceMatrix.needsUpdate = true; if (im.computeBoundingSphere) im.computeBoundingSphere(); im.userData.collidable = true; g.add(im); return im; }
+  function qd(x, y, z) { const l = Math.hypot(x, y, z) || 1; return new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(x / l, y / l, z / l)); }
+  const ribs = [], edges = [], tails = [], corners = []; const N = 20;
+  for (let r = 0; r < RH.length; r++) {
+    const h = RH[r], b = RB[r];
+    const lines = [{ u: 0, dz: 1 }, { u: 0.45, dz: 1 }, { u: -0.45, dz: 1 }, { v: 0, dz: 0 }, { v: 0.45, dz: 0 }, { v: -0.45, dz: 0 }];
+    for (const ln of lines) { for (let s = 0; s < 6; s++) { const t0 = -1 + (2 * s) / 6, t1 = -1 + (2 * (s + 1)) / 6; let ax, ay, az, bx, by, bz; if (ln.dz) { ax = ln.u * h; az = t0 * h; bx = ln.u * h; bz = t1 * h; ay = rh(ln.u, t0, b); by = rh(ln.u, t1, b); } else { az = ln.v * h; ax = t0 * h; bz = ln.v * h; bx = t1 * h; ay = rh(t0, ln.v, b); by = rh(t1, ln.v, b); } const len = Math.hypot(bx - ax, by - ay, bz - az) + 0.02; ribs.push([(ax + bx) / 2, (ay + by) / 2 + 0.015, (az + bz) / 2, qd(bx - ax, by - ay, bz - az), 0.07, len, 0.05]); } }
+    for (const vv of [-1, 1]) for (let s = 0; s < N; s++) { const u0 = -1 + (2 * s) / N, u1 = -1 + (2 * (s + 1)) / N; const ax = u0 * h, az = vv * h, bx = u1 * h, bz = vv * h; const ay = rh(u0, vv, b), by = rh(u1, vv, b); const len = Math.hypot(bx - ax, by - ay, bz - az) + 0.02; edges.push([(ax + bx) / 2, (ay + by) / 2 - 0.02, (az + bz) / 2, qd(bx - ax, by - ay, bz - az), 0.16, len, 0.06]); }
+    for (const uu of [-1, 1]) for (let s = 0; s < N; s++) { const v0 = -1 + (2 * s) / N, v1 = -1 + (2 * (s + 1)) / N; const ax = uu * h, az = v0 * h, bx = uu * h, bz = v1 * h; const ay = rh(uu, v0, b), by = rh(uu, v1, b); const len = Math.hypot(bx - ax, by - ay, bz - az) + 0.02; edges.push([(ax + bx) / 2, (ay + by) / 2 - 0.02, (az + bz) / 2, qd(bx - ax, by - ay, bz - az), 0.16, len, 0.06]); }
+    for (const sx of [1, -1]) for (const sz of [1, -1]) { const yc = rh(1, 1, b); tails.push([sx * h, yc + 0.12, sz * h, qd(sx * 0.75, 0.85, sz * 0.75), 0.16, 1.1, 0.3]); corners.push([sx * (h + 0.55), yc + 0.62, sz * (h + 0.55), new THREE.Quaternion(), 0.3, 0.3, 0.3]); }
+  }
+  addInst(new THREE.BoxGeometry(1, 1, 1), mRib, ribs); addInst(new THREE.BoxGeometry(1, 1, 1), mGold, edges); addInst(new THREE.BoxGeometry(1, 1, 1), mTail, tails); addInst(new THREE.SphereGeometry(0.5, 10, 8), mGold, corners);
+  const topY = RB[4] + 1.5;
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 0.7, 8), mGold); shaft.position.y = topY + 0.35; shaft.userData.collidable = true;
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), mGold); orb.position.y = topY + 0.85; orb.userData.collidable = true;
+  const spike = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.5, 8), mGold); spike.position.y = topY + 1.2; spike.userData.collidable = true;
+  g.add(shaft, orb, spike); g.updateMatrixWorld(true); return g;
+}
+
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const g = new THREE.Group(); g.name = 'facade';
+  const F = [2, 8, 14, 20, 26], HW = [7, 6.1, 5.2, 4.3, 3.4];
+  const mW = new THREE.MeshStandardMaterial({ color: 0x2d231a, roughness: 0.82, flatShading: true });
+  const mP = new THREE.MeshStandardMaterial({ color: 0xf7e5c2, roughness: 0.5, emissive: 0xffb066, emissiveIntensity: 1.15, flatShading: true });
+  const mL = new THREE.MeshStandardMaterial({ color: 0x150f0a, roughness: 0.8, flatShading: true });
+  const mB = new THREE.MeshStandardMaterial({ color: 0x8f5f2a, roughness: 0.4, metalness: 0.7, flatShading: true });
+  const mD = new THREE.MeshStandardMaterial({ color: 0x3a2b1d, roughness: 0.6, metalness: 0.3, flatShading: true });
+  const d = new THREE.Object3D();
+  function addInst(geo, mat, items, coll) { if (!items.length) return; const im = new THREE.InstancedMesh(geo, mat, items.length); for (let i = 0; i < items.length; i++) { const it = items[i]; d.position.set(it[0], it[1], it[2]); d.scale.set(it[3], it[4], it[5]); d.rotation.set(0, it[6] || 0, 0); d.updateMatrix(); im.setMatrixAt(i, d.matrix); } im.instanceMatrix.needsUpdate = true; if (im.computeBoundingSphere) im.computeBoundingSphere(); im.userData.collidable = coll !== false; g.add(im); }
+  const sq = new THREE.BoxGeometry(1, 1, 1);
+  const walls = [], panes = [], lat = [], trim = [], door = [];
+  function paneX(i, sgn, cx, pw) {
+    const w = HW[i] - 0.18, y0 = F[i], py = y0 + 2.25, span = pw - 0.12;
+    panes.push([cx, py, sgn * (w + 0.16), pw, 3.1, 0.05, 0]);
+    const nv = Math.max(3, Math.round(pw / 0.45));
+    for (let k = 0; k < nv; k++) { const x = cx - span / 2 + span * (k / (nv - 1)); lat.push([x, py, sgn * (w + 0.22), 0.04, 2.8, 0.03, 0]); }
+    const nh = Math.max(3, Math.round(2.8 / 0.45));
+    for (let k = 0; k < nh; k++) { const y = y0 + 0.85 + 2.8 * (k / (nh - 1)); lat.push([cx, y, sgn * (w + 0.22), span, 0.04, 0.03, 0]); }
+    trim.push([cx, y0 + 3.8, sgn * (w + 0.24), pw + 0.16, 0.14, 0.06, 0]);
+    trim.push([cx, y0 + 0.7, sgn * (w + 0.24), pw + 0.16, 0.14, 0.06, 0]);
+    trim.push([cx - (pw / 2 + 0.07), py, sgn * (w + 0.24), 0.14, 3.34, 0.06, 0]);
+    trim.push([cx + (pw / 2 + 0.07), py, sgn * (w + 0.24), 0.14, 3.34, 0.06, 0]);
+  }
+  function paneZ(i, sgn, cz, pw) {
+    const w = HW[i] - 0.18, y0 = F[i], py = y0 + 2.25, span = pw - 0.12;
+    panes.push([sgn * (w + 0.16), py, cz, 0.05, 3.1, pw, 0]);
+    const nv = Math.max(3, Math.round(pw / 0.45));
+    for (let k = 0; k < nv; k++) { const z = cz - span / 2 + span * (k / (nv - 1)); lat.push([sgn * (w + 0.22), py, z, 0.03, 2.8, 0.04, 0]); }
+    const nh = Math.max(3, Math.round(2.8 / 0.45));
+    for (let k = 0; k < nh; k++) { const y = y0 + 0.85 + 2.8 * (k / (nh - 1)); lat.push([sgn * (w + 0.22), y, cz, 0.03, 0.04, span, 0]); }
+    trim.push([sgn * (w + 0.24), y0 + 3.8, cz, 0.06, 0.14, pw + 0.16, 0]);
+    trim.push([sgn * (w + 0.24), y0 + 0.7, cz, 0.06, 0.14, pw + 0.16, 0]);
+    trim.push([sgn * (w + 0.24), py, cz - (pw / 2 + 0.07), 0.06, 3.34, 0.14, 0]);
+    trim.push([sgn * (w + 0.24), py, cz + (pw / 2 + 0.07), 0.06, 3.34, 0.14, 0]);
+  }
+  for (let i = 1; i < 5; i++) {
+    const w = HW[i] - 0.18;
+    walls.push([0, F[i] + 2, -w, 2 * w, 4.0, 0.22, 0]); walls.push([0, F[i] + 2, w, 2 * w, 4.0, 0.22, 0]);
+    walls.push([-w, F[i] + 2, 0, 0.22, 4.0, 2 * w, 0]); walls.push([w, F[i] + 2, 0, 0.22, 4.0, 2 * w, 0]);
+    paneX(i, -1, 0, 2 * w - 0.6); paneX(i, 1, 0, 2 * w - 0.6); paneZ(i, -1, 0, 2 * w - 0.6); paneZ(i, 1, 0, 2 * w - 0.6);
+  }
+  {
+    const i = 0, w = HW[i] - 0.18, y0 = F[i], sw = w - 1.3;
+    walls.push([-(1.3 + sw / 2), y0 + 2, -w, sw, 4.0, 0.22, 0]);
+    walls.push([1.3 + sw / 2, y0 + 2, -w, sw, 4.0, 0.22, 0]);
+    walls.push([0, 5.5, -w, 2.6, 1.0, 0.22, 0]);
+    walls.push([0, y0 + 2, w, 2 * w, 4.0, 0.22, 0]);
+    walls.push([-w, y0 + 2, 0, 0.22, 4.0, 2 * w, 0]);
+    walls.push([w, y0 + 2, 0, 0.22, 4.0, 2 * w, 0]);
+    paneX(i, -1, -(1.3 + sw / 2), sw - 0.6);
+    paneX(i, -1, 1.3 + sw / 2, sw - 0.6);
+    paneX(i, 1, 0, 2 * w - 0.6);
+    paneZ(i, -1, 0, 2 * w - 0.6);
+    paneZ(i, 1, 0, 2 * w - 0.6);
+    panes.push([0, 5.35, -(w + 0.16), 2.4, 0.7, 0.05, 0]);
+    lat.push([-0.6, 5.35, -(w + 0.22), 0.04, 0.5, 0.03, 0]);
+    lat.push([0, 5.35, -(w + 0.22), 0.04, 0.5, 0.03, 0]);
+    lat.push([0.6, 5.35, -(w + 0.22), 0.04, 0.5, 0.03, 0]);
+    trim.push([0, 5.0, -(w + 0.24), 2.72, 0.14, 0.06, 0]);
+    trim.push([0, 5.7, -(w + 0.24), 2.72, 0.14, 0.06, 0]);
+    trim.push([-1.37, 3.5, -w, 0.16, 3.1, 0.24, 0]);
+    trim.push([1.37, 3.5, -w, 0.16, 3.1, 0.24, 0]);
+    door.push([-0.645, 3.49, -(w + 0.13), 1.27, 2.94, 0.08, 0]);
+    door.push([0.645, 3.49, -(w + 0.13), 1.27, 2.94, 0.08, 0]);
+    trim.push([-0.18, 3.4, -(w + 0.215), 0.06, 0.55, 0.06, 0]);
+    trim.push([0.18, 3.4, -(w + 0.215), 0.06, 0.55, 0.06, 0]);
+    trim.push([0, 2.05, -(w + 0.16), 2.7, 0.08, 0.24, 0]);
+  }
+  for (let i = 0; i < 5; i++) {
+    const w = HW[i] - 0.18, y0 = F[i];
+    trim.push([-(w + 0.13), y0 + 2, -(w + 0.13), 0.18, 4.0, 0.18, 0]);
+    trim.push([w + 0.13, y0 + 2, -(w + 0.13), 0.18, 4.0, 0.18, 0]);
+    trim.push([-(w + 0.13), y0 + 2, w + 0.13, 0.18, 4.0, 0.18, 0]);
+    trim.push([w + 0.13, y0 + 2, w + 0.13, 0.18, 4.0, 0.18, 0]);
+  }
+  addInst(sq, mW, walls, true);
+  addInst(sq, mP, panes, true);
+  addInst(sq, mL, lat, true);
+  addInst(sq, mB, trim, true);
+  addInst(sq, mD, door, true);
+  g.updateMatrixWorld(true);
+  return g;
+}
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const g = new THREE.Group(); g.name = 'landscape';
+  let _s = 0x51c7a3e9 >>> 0; function rnd() { _s |= 0; _s = _s + 0x6D2B79F5 | 0; let t = Math.imul(_s ^ (_s >>> 15), 1 | _s); t = t + Math.imul(_s ^ (_s >>> 7), 61 | t) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; } function rr(a, b) { return a + rnd() * (b - a); }
+  function std(c, o) { const p = { color: c, roughness: 0.9, metalness: 0, flatShading: true }; if (o) for (const k in o) p[k] = o; return new THREE.MeshStandardMaterial(p); }
+  const M = { water: std(0x2f8fa3, { roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.72, depthWrite: false, flatShading: false, emissive: 0x0e3a4a, emissiveIntensity: 0.3 }), stone: std(0x5b636c), basaltL: std(0x343b42), bronze: std(0x8a6a3a, { roughness: 0.45, metalness: 0.6 }), gold: std(0xd9a94e, { roughness: 0.3, metalness: 0.7 }), glow: std(0xffd27a, { roughness: 0.4, metalness: 0.3, emissive: 0xffb347, emissiveIntensity: 0.9 }), trunk: std(0x3a2d24), leaf2: std(0x2e8a4c), leaf3: std(0x3fa35e), fernT: std(0x4a6b42), fern1: std(0x2f9152), fern2: std(0x48ab6c), bamboo: std(0x9cc06e, { flatShading: false }), moss: std(0x3f7d46), moss2: std(0x35703f), moss3: std(0x4a8a4a), grass: std(0x45b06c) };
+  const box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 10), ico = new THREE.IcosahedronGeometry(1, 1), cone = new THREE.ConeGeometry(1, 1, 4);
+  ico.computeBoundingBox(); const icoHH = -ico.boundingBox.min.y;
+  const d = new THREE.Object3D();
+  function addInst(parent, geo, mat, items, coll) { if (!items.length) return; const im = new THREE.InstancedMesh(geo, mat, items.length); for (let i = 0; i < items.length; i++) { const it = items[i]; d.position.set(Math.max(-53, Math.min(53, it[0])), Math.max(0, Math.min(78, it[1])), Math.max(-53, Math.min(53, it[2]))); d.scale.set(it[3], it[4], it[5]); d.rotation.set(it[6] || 0, it[7] || 0, it[8] || 0); d.updateMatrix(); im.setMatrixAt(i, d.matrix); } im.instanceMatrix.needsUpdate = true; if (im.computeBoundingSphere) im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; im.userData.collidable = coll !== false; parent.add(im); return im; }
+  function water(cx, cz, w, dd, topY) { const m = new THREE.Mesh(box, M.water); m.scale.set(w, 0.04, dd); m.position.set(cx, topY + 0.04, cz); m.userData.collidable = false; g.add(m); }
+  water(-30, -26, 9.6, 6.6, 0.44); water(-30, -18.5, 10.6, 6.6, 0.38); water(-30, -11, 11.6, 6.6, 0.32); water(-30, -3, 12.6, 7.6, 0.26); water(32, 18, 10.6, 7.6, 0.34); water(4.8, -30.5, 1.0, 33, 0.24); water(-4.8, -30.5, 1.0, 33, 0.24);
+  const rims = []; function rim(cx, cz, w, dd, topY) { const y = topY + 0.13; rims.push([cx, y, cz - dd / 2 - 0.2, w + 0.8, 0.26, 0.4, 0, 0, 0]); rims.push([cx, y, cz + dd / 2 + 0.2, w + 0.8, 0.26, 0.4, 0, 0, 0]); rims.push([cx - w / 2 - 0.2, y, cz, 0.4, 0.26, dd + 0.8, 0, 0, 0]); rims.push([cx + w / 2 - 0.2, y, cz, 0.4, 0.26, dd + 0.8, 0, 0, 0]); }
+  rim(-30, -26, 9.6, 6.6, 0.44); rim(-30, -18.5, 10.6, 6.6, 0.38); rim(-30, -11, 11.6, 6.6, 0.32); rim(-30, -3, 12.6, 7.6, 0.26); rim(32, 18, 10.6, 7.6, 0.34);
+  addInst(g, box, M.stone, rims, true);
+  addInst(g, box, M.bronze, [[-30, 0.52, -22.25, 9.6, 0.16, 0.3, 0, 0, 0], [-30, 0.46, -14.75, 10.6, 0.16, 0.3, 0, 0, 0], [-30, 0.40, -7.25, 11.6, 0.16, 0.3, 0, 0, 0]], true);
+  addInst(g, box, M.stone, [[4.05, 0.14, -30.5, 0.3, 0.2, 34, 0, 0, 0], [5.55, 0.14, -30.5, 0.3, 0.2, 34, 0, 0, 0], [-4.05, 0.14, -30.5, 0.3, 0.2, 34, 0, 0, 0], [-5.55, 0.14, -30.5, 0.3, 0.2, 34, 0, 0, 0]], true);
+  const bd = []; for (let i = 0; i < 13; i++) bd.push([-36.5 + i, 0.29, -3, 1.02, 0.22, 2.5, 0, 0, 0]); addInst(g, box, M.basaltL, bd, true);
+  addInst(g, box, M.stone, [[-37.2, 0.2, -3, 1.4, 0.4, 3.2, 0, 0, 0], [-22.8, 0.2, -3, 1.4, 0.4, 3.2, 0, 0, 0]], true);
+  const bp = [], br = []; for (let i = 0; i < 7; i++) { const x = -36 + i * 2; bp.push([x, 0.85, -4.3, 0.05, 1, 0.05, 0, 0, 0]); bp.push([x, 0.85, -1.7, 0.05, 1, 0.05, 0, 0, 0]); }
+  br.push([-30, 1.35, -4.3, 10.6, 0.08, 0.08, 0, 0, 0]); br.push([-30, 1.35, -1.7, 10.6, 0.08, 0.08, 0, 0, 0]); br.push([-30, 1.0, -4.3, 10.6, 0.05, 0.05, 0, 0, 0]); br.push([-30, 1.0, -1.7, 10.6, 0.05, 0.05, 0, 0, 0]);
+  addInst(g, cyl, M.bronze, bp, true); addInst(g, box, M.bronze, br, true);
+  function pav(px, pz) { const c = 3.1; addInst(g, box, M.basaltL, [[px, 0.15, pz, 8.4, 0.3, 8.4, 0, 0, 0]], true); const cp = []; for (const sx of [-1, 1]) for (const sz of [-1, 1]) cp.push([px + sx * c, 1.65, pz + sz * c, 0.24, 2.7, 0.24, 0, 0, 0]); addInst(g, cyl, M.trunk, cp, true); const rl = []; for (const s of [-1, 1]) { rl.push([px, 1.05, pz + s * c, 6.2, 0.08, 0.08, 0, 0, 0]); rl.push([px + s * c, 1.05, pz, 0.08, 0.08, 6.2, 0, 0, 0]); } addInst(g, box, M.bronze, rl, true); const rf = new THREE.Mesh(cone, M.bronze); rf.scale.set(5.2, 2.2, 5.2); rf.position.set(px, 4.6, pz); rf.rotation.y = Math.PI / 4; rf.userData.collidable = true; g.add(rf); const fin = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), M.gold); fin.position.set(px, 5.9, pz); g.add(fin); }
+  pav(24, 24); pav(-24, 24);
+  (function gw() { addInst(g, cyl, M.trunk, [[-2.9, 1.5, -36, 0.32, 2.4, 0.32, 0, 0, 0], [2.9, 1.5, -36, 0.32, 2.4, 0.32, 0, 0, 0]], true); addInst(g, box, M.bronze, [[0, 2.95, -36, 7.6, 0.42, 0.8, 0, 0, 0], [0, 3.45, -36, 6.6, 0.32, 0.7, 0, 0, 0]], true); const rf = new THREE.Mesh(cone, M.bronze); rf.scale.set(4.0, 1.6, 4.0); rf.position.set(0, 4.6, -36); rf.rotation.y = Math.PI / 4; rf.userData.collidable = true; g.add(rf); const fin = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), M.gold); fin.position.set(0, 5.6, -36); g.add(fin); })();
+  function blocked(x, z) { if (Math.abs(x) > 48 || Math.abs(z) > 48) return true; if (Math.abs(x) <= 16 && Math.abs(z) <= 16) return true; if (Math.abs(x) <= 2 && z < -9) return true; if (Math.abs(x - 24) < 6 && z > 18) return true; if (Math.abs(x + 24) < 6 && z > 18) return true; if (Math.abs(x - 32) < 7 && Math.abs(z - 18) < 6) return true; if (Math.abs(x + 30) < 8 && z < -1 && z > -32) return true; if (Math.abs(x) < 7 && z < -30) return true; if (Math.abs(Math.abs(x) - 4.8) < 1.4 && z < -12) return true; return false; }
+  const carA = [], carB = [], carC = [];
+  for (let gx = -45; gx <= 45; gx += 9) for (let gz = -45; gz <= 45; gz += 9) {
+    const cx = gx + rr(-2.6, 2.6), cz = gz + rr(-2.6, 2.6);
+    if (blocked(cx, cz)) continue;
+    if (rnd() < 0.16) continue;
+    const s = rr(3.4, 6.0), sy = rr(0.05, 0.1);
+    const it = [cx, 0.27 + sy, cz, s, sy, s * rr(0.78, 1.12), 0, rr(0, 6.283), 0];
+    const r = rnd(); if (r < 0.34) carA.push(it); else if (r < 0.67) carB.push(it); else carC.push(it);
+  }
+  addInst(g, ico, M.moss, carA, false); addInst(g, ico, M.moss2, carB, false); addInst(g, ico, M.moss3, carC, false);
+  const pathSt = [];
+  for (let z = -33.5; z >= -20.5; z -= 1.5) pathSt.push([rr(-0.4, 0.4), 0.33, z, rr(0.95, 1.25), 0.1, rr(0.85, 1.1), 0, rr(0, 6.283), 0]);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + rr(-0.18, 0.18); const sx = 32 + Math.sin(a) * 7.6, sz = 18 + Math.cos(a) * 7.6; if (!blocked(sx, sz)) pathSt.push([sx, 0.33, sz, rr(0.9, 1.2), 0.1, rr(0.85, 1.1), 0, rr(0, 6.283), 0]); }
+  for (const px of [24, -24]) { pathSt.push([px + rr(-0.3, 0.3), 0.33, 15.2, 1.0, 0.1, 0.9, 0, rr(0, 6.283), 0]); pathSt.push([px + rr(-0.3, 0.3), 0.33, 16.8, 0.95, 0.1, 0.85, 0, rr(0, 6.283), 0]); }
+  addInst(g, ico, M.basaltL, pathSt, true);
+  function addTree(x, z, h, seed, parent) { addInst(parent, cyl, M.trunk, [[x, 0.3 + h / 2, z, 0.26, h, 0.26, 0, 0, 0]], false); const cn = 6 + (seed % 3); const it = []; for (let i = 0; i < cn; i++) { const a = (i / cn) * 6.283 + rnd() * 0.6; it.push([x + Math.sin(a) * rr(0.7, 1.6), 0.3 + h + rr(-0.5, 1.3), z + Math.cos(a) * rr(0.7, 1.6), rr(1.4, 1.9), rr(1.1, 1.5), rr(1.4, 1.9), rr(0, 1), rr(0, 1), rr(0, 1)]); } it.push([x, 0.3 + h * 0.9, z, rr(1.3, 1.7), rr(1.1, 1.5), rr(1.3, 1.7), 0, rr(0, 1), 0]); addInst(parent, ico, (seed % 2) ? M.leaf3 : M.leaf2, it, false); }
+  function addFern(x, z, seed, parent) { const sc = rr(1.0, 1.5); addInst(parent, cyl, M.fernT, [[x, 0.3 + 1.2 * sc, z, 0.13 * sc, 2.4 * sc, 0.13 * sc, 0, 0, 0]], false); const cy = 0.3 + 2.2 * sc; addInst(parent, ico, M.fern2, [[x, cy, z, 0.5 * sc, 0.35 * sc, 0.5 * sc, 0, 0, 0]], false); const fr = []; const n = 8 + (seed % 4); for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + rnd() * 0.4; const sx = Math.sin(a), cz = Math.cos(a); fr.push([x + sx * 0.9 * sc, cy - 0.3 * sc, z + cz * 0.9 * sc, 1.6 * sc, 0.16 * sc, 0.3 * sc, 0.5, a, 0]); } addInst(parent, box, M.fern1, fr, false); }
+  function addBamboo(x, z, h, parent) { addInst(parent, cyl, M.bamboo, [[x, 0.3 + h / 2, z, 0.06, h, 0.06, 0, 0, 0]], false); addInst(parent, ico, M.leaf3, [[x, 0.3 + h + 0.2, z, 0.45, 0.6, 0.45, 0, 0, 0]], false); }
+  const sways = [[34, 8, 0.015, 0.5, 0], [-34, 16, 0.02, 0.6, 1.3], [30, -22, 0.02, 0.6, 2.4], [-30, -32, 0.018, 0.55, 0.7], [40, 34, 0.02, 0.6, 3.1], [-40, 34, 0.02, 0.55, 1.9]];
+  for (let s = 0; s < sways.length; s++) { const sv = sways[s]; const grp = new THREE.Group(); grp.position.set(sv[0], 0, sv[1]); grp.userData.collidable = false; grp.userData.motion = { type: 'sway', amplitude: sv[2], speed: sv[3], phase: sv[4] }; g.add(grp); addTree(0, 0, rr(6, 8.5), s, grp); if (s % 2 === 0) addTree(2.2, 1.2, rr(5.5, 7.5), s + 9, grp); addFern(1.4, -1.2, s, grp); addFern(-1.6, 1.0, s + 3, grp); for (let k = 0; k < 4; k++) addBamboo(rr(-2.5, 2.5), rr(-2.5, 2.5), rr(5, 7), grp); }
+  const fernMan = [[-40, -24], [38, 14], [-9, -44], [9, -36], [18, 30], [-18, 30], [-44, 6], [44, -6], [-8, 44], [12, 44], [-40, -40], [40, 40], [-40, 40], [20, -44], [-20, -44]]; for (let i = 0; i < fernMan.length; i++) addFern(fernMan[i][0], fernMan[i][1], 100 + i, g);
+  const groves = [[36, -14, 6], [26, 34, 5], [-26, -34, 5], [40, 28, 5]]; for (let i = 0; i < groves.length; i++) { const gv = groves[i]; for (let k = 0; k < gv[2]; k++) addBamboo(gv[0] + rr(-3, 3), gv[1] + rr(-3, 3), rr(5, 7.5), g); }
+  function addBush(x, z, seed) { const it = []; for (let i = 0; i < 3; i++) { const xo = rr(-1, 1), yo = rr(0, 0.5), zo = rr(-1, 1), sx = rr(0.8, 1.3), sy = rr(0.7, 1.0), sz = rr(0.8, 1.3), rx = rr(0, 1), ry = rr(0, 1), rz = rr(0, 1); it.push([x + xo, 0.302 + icoHH * sy, z + zo, sx, sy, sz, 0, ry, 0]); } addInst(g, ico, (seed % 2) ? M.leaf3 : M.leaf2, it, false); }
+  function addStone(x, z, s, seed) { const r1 = rr(0, 1), r2 = rr(0, 1), r3 = rr(0, 1), r4 = rr(0, 1), r5 = rr(0, 1), r6 = rr(0, 1); addInst(g, ico, M.moss, [[x, 0.302 + icoHH * s * 0.6, z, s * 1.1, s * 0.6, s * 0.95, 0, r2, 0]], true); addInst(g, ico, M.stone, [[x + 0.5 * s, 0.302 + icoHH * s * 0.35, z + 0.3 * s, s * 0.65, s * 0.35, s * 0.55, 0, r5, 0]], true); }
+  function addMound(x, z, s) { const r = rr(0, 1); addInst(g, ico, M.moss, [[x, 0.302 + icoHH * 0.18, z, s * 1.5, 0.18, s * 1.3, 0, r, 0]], true); }
+  function scatter(n, minD, placed) { const out = []; let tr = 0; while (out.length < n && tr < n * 80) { tr++; const x = rr(-46, 46), z = rr(-46, 46); if (blocked(x, z)) continue; let ok = true; for (const p of placed.concat(out)) if (Math.hypot(x - p[0], z - p[1]) < minD) { ok = false; break; } if (ok) out.push([x, z]); } return out; }
+  const bushSp = scatter(12, 4, []); for (let i = 0; i < bushSp.length; i++) addBush(bushSp[i][0], bushSp[i][1], i);
+  const stoneSp = scatter(10, 5, bushSp); for (let i = 0; i < stoneSp.length; i++) addStone(stoneSp[i][0], stoneSp[i][1], rr(0.8, 1.4), i);
+  addStone(-37, -24, 0.9, 1); addStone(37, 15, 1.0, 2); addStone(-6, -38, 0.9, 3); addStone(6, -36, 1.0, 4);
+  addStone(-39, -14, 0.9, 5); addStone(-21, -22, 1.0, 6); addStone(39, 11, 0.9, 7); addStone(25, 12, 1.0, 8);
+  const moundSp = scatter(6, 6, stoneSp); for (let i = 0; i < moundSp.length; i++) addMound(moundSp[i][0], moundSp[i][1], rr(0.8, 1.4));
+  addMound(-38, -30, 1.2); addMound(38, 12, 1.1); addMound(-10, -40, 1.0); addMound(10, -40, 1.1);
+  addMound(-44, -12, 1.1); addMound(44, -14, 1.2); addMound(-12, 44, 1.0); addMound(14, 44, 1.1); addMound(44, 34, 1.0); addMound(-44, 34, 1.1);
+  const grassA = [], grassB = [];
+  const grassSp = scatter(24, 2.5, []);
+  for (let i = 0; i < grassSp.length; i++) { const p = grassSp[i]; const it = [p[0] + rr(-0.4, 0.4), 0.37, p[1] + rr(-0.4, 0.4), rr(0.28, 0.5), rr(0.2, 0.34), rr(0.28, 0.5), 0, rr(0, 6.283), 0]; if (i % 2) grassA.push(it); else grassB.push(it); }
+  addInst(g, ico, M.grass, grassA, false); addInst(g, ico, M.fern2, grassB, false);
+  const reedS = [], reedH = [];
+  for (let i = 0; i < 5; i++) { const z = -44 + i * 5.5; reedS.push([6.4 + rr(-0.3, 0.3), 1.1, z, 0.045, 1.6, 0.045, 0, 0, 0]); reedS.push([-6.4 + rr(-0.3, 0.3), 1.1, z + 2.5, 0.045, 1.6, 0.045, 0, 0, 0]); }
+  addInst(g, cyl, M.fernT, reedS, false);
+  for (let i = 0; i < reedS.length; i++) { const r = reedS[i]; reedH.push([r[0], r[1] + 0.85, r[2], 0.14, 0.34, 0.14, 0, 0, 0]); }
+  addInst(g, ico, M.moss2, reedH, false);
+  function lantern(x, z, sc) { addInst(g, box, M.stone, [[x, 0.42, z, 0.7 * sc, 0.24, 0.7 * sc, 0, 0, 0]], true); addInst(g, cyl, M.bronze, [[x, 0.3 + 0.7 * sc, z, 0.07 * sc, 1.4 * sc, 0.07 * sc, 0, 0, 0]], true); addInst(g, box, M.glow, [[x, 0.3 + 1.5 * sc, z, 0.42 * sc, 0.5 * sc, 0.42 * sc, 0, 0, 0]], false); addInst(g, box, M.bronze, [[x, 0.3 + 1.86 * sc, z, 0.58 * sc, 0.12 * sc, 0.58 * sc, 0, 0, 0]], true); }
+  for (let lz = -48; lz >= -18; lz -= 5) { lantern(-2.4, lz, 1); lantern(2.4, lz, 1); }
+  lantern(-19, -19, 1); lantern(19, -19, 1); lantern(-19, 19, 1); lantern(19, 19, 1); lantern(-37, -26, 1); lantern(-37, -10, 1); lantern(18, 20, 1); lantern(-18, 20, 1);
+  const bobG = new THREE.Group(); bobG.name = 'spore-bob'; bobG.userData.collidable = false; bobG.userData.motion = { type: 'bob', amplitude: 0.12, speed: 0.7, phase: 0.5 }; g.add(bobG);
+  const sp = []; for (let i = 0; i < 36; i++) { const x = rr(-46, 46), z = rr(-46, 46); if (Math.abs(x) <= 15 && Math.abs(z) <= 15) continue; sp.push([x, rr(1.2, 14), z, rr(0.07, 0.16), rr(0.07, 0.16), rr(0.07, 0.16), 0, 0, 0]); }
+  addInst(bobG, ico, M.glow, sp, false);
+  g.updateMatrixWorld(true); return g;
+}
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const g = new THREE.Group(); g.name = 'details';
+  const F = [2, 8, 14, 20, 26], HW = [7, 6.1, 5.2, 4.3, 3.4];
+  const mR = new THREE.MeshStandardMaterial({ color: 0x241c16, roughness: 0.8, flatShading: true });
+  const mRD = new THREE.MeshStandardMaterial({ color: 0x171210, roughness: 0.85, flatShading: true });
+  const mGold = new THREE.MeshStandardMaterial({ color: 0xd9a94e, roughness: 0.3, metalness: 0.7, flatShading: true });
+  const d = new THREE.Object3D();
+  function addInst(geo, mat, items, coll) { if (!items.length) return; const im = new THREE.InstancedMesh(geo, mat, items.length); for (let i = 0; i < items.length; i++) { const it = items[i]; d.position.set(it[0], it[1], it[2]); d.scale.set(it[3], it[4], it[5]); d.rotation.set(0, it[6] || 0, 0); d.updateMatrix(); im.setMatrixAt(i, d.matrix); } im.instanceMatrix.needsUpdate = true; if (im.computeBoundingSphere) im.computeBoundingSphere(); im.userData.collidable = coll !== false; g.add(im); return im; }
+  const sq = new THREE.BoxGeometry(1, 1, 1);
+  const bal = [], rail = [], post = [];
+  for (let i = 0; i < 5; i++) {
+    const R = HW[i] + 1, yb = F[i] + 0.525, yt = F[i] + 1.05, yb2 = F[i] + 0.12;
+    const step = 0.35;
+    for (let x = -R; x <= R + 0.001; x += step) { if (i === 0 && Math.abs(x) < 1.4) continue; bal.push([x, yb, -R, 0.06, 1.05, 0.06, 0]); bal.push([x, yb, R, 0.06, 1.05, 0.06, 0]); }
+    for (let z = -R; z <= R + 0.001; z += step) { bal.push([-R, yb, z, 0.06, 1.05, 0.06, 0]); bal.push([R, yb, z, 0.06, 1.05, 0.06, 0]); }
+    rail.push([0, yt, -R, R * 2, 0.08, 0.08, 0]); rail.push([0, yt, R, R * 2, 0.08, 0.08, 0]); rail.push([-R, yt, 0, 0.08, 0.08, R * 2, 0]); rail.push([R, yt, 0, 0.08, 0.08, R * 2, 0]);
+    rail.push([0, yb2, -R, R * 2, 0.06, 0.06, 0]); rail.push([0, yb2, R, R * 2, 0.06, 0.06, 0]); rail.push([-R, yb2, 0, 0.06, 0.06, R * 2, 0]); rail.push([R, yb2, 0, 0.06, 0.06, R * 2, 0]);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) post.push([sx * R, yb, sz * R, 0.12, 1.05, 0.12, 0]);
+  }
+  addInst(sq, mR, bal, true); addInst(sq, mRD, rail, true); addInst(sq, mR, post, true);
+  const hw = [];
+  hw.push([0.9, F[0] + 1.5, -6.92, 0.12, 0.4, 0.06, 0]);
+  hw.push([-0.9, F[0] + 1.5, -6.92, 0.12, 0.4, 0.06, 0]);
+  hw.push([0, F[0] + 3.02, -6.92, 2.7, 0.12, 0.06, 0]);
+  hw.push([0, F[0] + 0.06, -6.92, 2.7, 0.1, 0.06, 0]);
+  addInst(sq, mGold, hw, true);
+  g.updateMatrixWorld(true); return g;
+}
+
+return createComponent(THREE);})());
+return root;
+}
+
+try {
+ const root=createGarden(THREE);
+ if(!root?.isGroup||root.name!=='garden-root')throw Error('Expected garden-root Group');
+ if(root.position.length()>1e-6||root.rotation.x||root.rotation.y||root.rotation.z||root.scale.distanceTo(new THREE.Vector3(1,1,1))>1e-6)throw Error('Root identity transform required');
+ const names=['terrain','structure','roofs','facade','landscape','details'];
+ for(const name of names){const c=root.children.find(x=>x.name===name);if(!c?.isGroup)throw Error('Missing named component Group: '+name);if(c.position.length()>1e-6||c.rotation.x||c.rotation.y||c.rotation.z||c.scale.distanceTo(new THREE.Vector3(1,1,1))>1e-6)throw Error('Component identity required: '+name);}
+ root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root);
+ const metrics={bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},components:{},meshes:0,triangles:0,motion:0};
+ if(bounds.isEmpty()||![...bounds.min.toArray(),...bounds.max.toArray()].every(Number.isFinite)||bounds.min.x< -56.01||bounds.max.x>56.01||bounds.min.z< -56.01||bounds.max.z>56.01||bounds.min.y< -.01||bounds.max.y>80.01)throw Error('Compact parcel bounds violation: '+JSON.stringify(metrics.bounds));
+ for(const child of root.children){const b=new THREE.Box3().setFromObject(child);metrics.components[child.name]={min:b.min.toArray(),max:b.max.toArray()};}
+ root.traverse(o=>{
+  if(o.isCamera||o.isLight)throw Error('Shared engine owns cameras/lights');
+  if(o.userData.motion){metrics.motion++;if(!root.children.find(x=>x.name==='landscape')?.getObjectById(o.id))throw Error('Motion permitted only under landscape');}
+  if(o.isMesh){metrics.meshes++;const p=o.geometry.attributes.position;if(!p?.count)throw Error('Mesh missing positions: '+o.name);for(let i=0;i<p.array.length;i++)if(!Number.isFinite(p.array[i]))throw Error('Nonfinite geometry: '+o.name);metrics.triangles+=(o.geometry.index?.count||p.count)/3*(o.isInstancedMesh?o.count:1);if(o.isInstancedMesh&&!Array.from(o.instanceMatrix.array).every(Number.isFinite))throw Error('Nonfinite instance matrix: '+o.name);}
+ });
+ if(!metrics.meshes||!metrics.motion)throw Error('Missing meshes or landscape motion');
+ if(metrics.meshes>3500||metrics.triangles>2000000)throw Error('Geometry budget exceeded: '+JSON.stringify({meshes:metrics.meshes,triangles:metrics.triangles}));
+ const copy=root.clone(true);copy.traverse(o=>{if(o.geometry){const g=new THREE.BufferGeometry();g.copy(o.geometry);o.geometry=g;}});const scene=new THREE.Scene();scene.add(copy);scene.updateMatrixWorld(true);
+ parent.postMessage({channel:'detailed-scene-export',scene:scene.toJSON(),metrics},'*');document.body.textContent='Exported';
+}catch(e){console.error(e);document.body.textContent=e.message;parent.postMessage({channel:'detailed-scene-export',error:e.message},'*');}
+</script></body></html>

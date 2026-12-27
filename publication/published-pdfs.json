@@ -1,0 +1,12 @@
+{
+  "assets/research/paper-images/tsfm/context_saturation_poster.pdf": "dcb0a39cbfc415d2b0f201e6f37a2e2ded92102a2b711a01cf9a6b797e30235c",
+  "output/pdf/miguel-nogales-cv.pdf": "29188624aa01085d5d09c624a082a1b4daaf6fd8d3c1d17aade4a5b13694b3de",
+  "papers/derma/1-s2.0-S2590005626001815-main.pdf": "1f3dde693ca8f09d1bbb4e5573e18fe302f8cd57ea3a8c67596dcebdad1e177e",
+  "papers/derma/2505.16773v1.pdf": "d05613dc94dcdf4bb4d72a7493f6eb48fdfd8b4fcbe752386d4002f5965e96ee",
+  "papers/derma/Domain-Specific_Knowledge_Distillation_for_Melanoma_Depth_in_Dermatological_Imaging.pdf": "97152e15c6df36477299ee1eabae6259dc2c415bdba3059fde3d71ab6a9ade64",
+  "papers/llm-efficiency/DYNAMAX_Dynamic_computing_for_Transformers_and_Mamba_based_architectures.pdf": "305844aebdb2ca02f63913a1098bc832b438395e8d51f6e102bd8115e6c0aa0d",
+  "papers/pa/Canonical-Volterra-Based_Model_Generation_for_Digital_Predistortion_of_Wideband_PAs.pdf": "ab1fa569078b9a38b671049d40a97a5251aa882ed66e8e91986dc8b59ec30990",
+  "papers/pa/Preconditioning_the_Regression_of_Power_Amplifier_Behavioral_Models_and_Digital_Predistorters.pdf": "4da7e864e3bdf111119d6deec4433dcfb70028a55bff4e3267fd1d69b8c48d6a",
+  "papers/pa/Sparse_Regression_of_Power_Amplifier_Behavioral_Models_with_a_Stagewise_Doubly_Orthogonal_Matching_Pursuit.pdf": "09e262670780a8006410d377ccf298f8a0fa0f9c6f66de66757e80a67cbb2aee",
+  "papers/tsfm/71_Context_Saturation_in_Zero_.pdf": "514346f32182c2ed85877fe2c6276c62e55878efbf13b5cd78a3ec9375ecdf59"
+}

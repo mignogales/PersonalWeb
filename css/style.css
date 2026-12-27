@@ -3840,7 +3840,7 @@ a.running-project-card:focus-visible {
 
 .paper-card-attacks .paper-card-head .meta {
   margin: 0;
-  font-size: clamp(0.7rem, 4.2cqi, 0.95rem);
+  font-size: clamp(0.8rem, 4.6cqi, 1.05rem);
   line-height: 1.1;
 }
 
@@ -3867,7 +3867,7 @@ a.running-project-card:focus-visible {
   flex: 1;
   overflow: visible;
   margin: 0 0 8px;
-  font-size: clamp(0.65rem, 5.2cqi, 1.12rem);
+  font-size: clamp(0.8rem, 5.7cqi, 1.24rem);
   line-height: 1.2;
   text-wrap: pretty;
 }
@@ -3888,7 +3888,7 @@ a.running-project-card:focus-visible {
   padding: 7px 0;
   border-top: 1px solid var(--paper-description-border);
   color: var(--paper-text);
-  font-size: clamp(0.6rem, 4cqi, 0.88rem);
+  font-size: clamp(0.75rem, 4.6cqi, 1rem);
   font-weight: 750;
   line-height: 1.15;
 }
@@ -3917,7 +3917,7 @@ a.running-project-card:focus-visible {
   padding: 7px 3px 9px;
   border-top: 1px solid var(--paper-metal);
   color: var(--paper-muted);
-  font-size: clamp(0.5rem, 3cqi, 0.7rem);
+  font-size: clamp(0.65rem, 3.6cqi, 0.82rem);
   line-height: 1.15;
   transform: translateZ(18px);
 }
@@ -3927,23 +3927,150 @@ a.running-project-card:focus-visible {
 .paper-card-year { font-variant-numeric: tabular-nums; }
 .paper-card-credit .paper-links[hidden] { display: none; }
 
-/* Keep cards readable on small screens by allowing vertical scrolling. */
-@media (max-width: 760px), (max-height: 700px) {
-  .paper-layout-collection {
-    height: auto;
-    overflow-y: auto;
-  }
-  .paper-layout-collection .research-page {
-    height: auto;
-    min-height: calc(100svh - var(--header-height));
-  }
-  .paper-layout-collection .topic-showcase {
-    height: auto;
-    min-height: calc(100svh - var(--header-height));
-  }
-  .paper-layout-collection .paper-carousel-viewport { min-height: 460px; }
+/* Fit research pages to the viewport, reserving clearance for the floating card. */
+.paper-layout-collection {
+  height: 100svh;
+  min-height: 0;
+  overflow: hidden;
 }
 
+.paper-layout-collection .research-page {
+  height: calc(100svh - var(--header-height));
+  min-height: 0;
+}
+
+.paper-layout-collection .topic-showcase {
+  height: calc(100svh - var(--header-height));
+  min-height: 0;
+}
+
+.paper-layout-collection .topic-papers > .section-heading,
+.paper-layout-collection .topic-intro,
+.paper-layout-collection .paper-carousel-toolbar {
+  flex-shrink: 0;
+}
+
+.paper-layout-collection .topic-papers > .section-heading {
+  margin-bottom: 8px;
+}
+
+.paper-layout-collection .topic-papers .section-heading h2 {
+  line-height: 1.12;
+}
+
+.paper-layout-collection .topic-intro {
+  display: block;
+  overflow: visible;
+  margin-bottom: 10px;
+  line-height: 1.25;
+  -webkit-line-clamp: unset;
+}
+
+.paper-layout-collection .paper-carousel-toolbar {
+  min-height: 38px;
+  padding-bottom: 8px;
+  line-height: 1.2;
+}
+
+.paper-layout-collection .paper-carousel-viewport {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+
+@media (max-width: 960px) {
+  .paper-layout-collection .topic-showcase {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px 0;
+  }
+  .paper-layout-collection .topic-hero {
+    display: block;
+    min-height: 0;
+    padding: 8px 12px;
+  }
+  .paper-layout-collection .topic-hero > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .paper-layout-collection .topic-hero :is(.eyebrow, .tagline, img) { display: none; }
+  .paper-layout-collection .topic-hero h1 {
+    margin: 0;
+    font-size: clamp(1.25rem, 4vw, 1.7rem);
+    line-height: 1.05;
+  }
+  .paper-layout-collection .topic-hero .button {
+    flex-shrink: 0;
+    min-height: 28px;
+    padding: 0 6px;
+    font-size: 0.85rem;
+  }
+  .paper-layout-collection .topic-papers .section-heading h2 {
+    font-size: clamp(1.4rem, 5vw, 2rem);
+  }
+  .paper-layout-collection .topic-intro { font-size: 1rem; }
+}
+
+.topic-intro-toggle {
+  align-self: flex-start;
+  flex: 0 0 auto;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: 1rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.topic-intro-toggle[hidden] { display: none; }
+.paper-layout-collection .topic-intro[popover]:not(:popover-open) { display: none; }
+.paper-layout-collection .topic-intro:popover-open {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  width: min(540px, calc(100vw - 40px));
+  max-height: calc(100svh - 100px);
+  margin: auto;
+  padding: 24px;
+  overflow-y: auto;
+  border: 2px solid var(--accent);
+  background: var(--panel-strong);
+  color: var(--text);
+  font-size: 1.15rem;
+  line-height: 1.45;
+}
+.paper-layout-collection .topic-intro::backdrop { background: rgba(0, 0, 0, 0.65); }
+
+
 .paper-card-attacks .paper-card-body h3.paper-title-long {
-  font-size: clamp(0.65rem, 4.4cqi, 0.95rem);
+  font-size: clamp(0.75rem, 4.8cqi, 1.04rem);
+}
+
+.paper-layout-collection .paper-slide.is-active:hover .paper-card {
+  --lift: -12px;
+  --depth: 24px;
+}
+
+@media (max-width: 600px) and (max-height: 740px) {
+  .paper-layout-collection .topic-hero { display: none; }
+  .paper-layout-collection .topic-showcase { grid-template-rows: minmax(0, 1fr); }
+}
+@media (max-width: 960px) {
+  .paper-layout-collection .paper-slide.is-active:hover .paper-card {
+    --lift: -4px;
+    --depth: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper-layout-collection .paper-slide.is-active:hover .paper-card {
+    --lift: 0px;
+    --depth: 0px;
+  }
 }

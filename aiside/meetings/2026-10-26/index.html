@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIside prototype and MVP plan · Meeting brief</title>
+<style>
+:root{color-scheme:light;--ink:#182c33;--muted:#596b70;--line:#dbe4e3;--accent:#16685d}
+*{box-sizing:border-box}body{margin:0;background:#f1f5f3;color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif}main{max-width:900px;margin:40px auto;padding:38px 44px;background:white;border:1px solid var(--line);border-radius:18px}.eyebrow{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--accent);font-weight:750}h1{font-size:34px;line-height:1.15;margin:12px 0}h2{font-size:19px;margin:27px 0 10px}p{margin:8px 0}.intro{font-size:18px;color:var(--muted)}.callout{background:#edf6f2;border-left:4px solid var(--accent);padding:14px 18px;margin:23px 0}.callout strong{color:var(--accent)}ul,ol{padding-left:22px;margin:8px 0}li{margin:8px 0}.time{font-size:13px;color:var(--muted);white-space:nowrap}.flow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}.flow span{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px}.flow b{color:var(--accent)}.note{font-size:13px;color:var(--muted)}footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}a{color:var(--accent)}@media(max-width:620px){main{margin:12px;padding:24px 21px}h1{font-size:28px}}@media print{body{background:white;font-size:11pt}main{margin:0;max-width:none;padding:0;border:0}h1{font-size:25pt}h2{break-after:avoid}li,.callout{break-inside:avoid}footer{font-size:9pt}}
+</style>
+</head>
+<body><main>
+<div class="eyebrow"><a href="/aiside/">Meetings AIside</a> · <time datetime="2026-10-26">26 October 2026</time></div>
+<h1>From prototypes to a shared event tool</h1>
+<p class="intro">Review the event-management prototype, bring together the strengths of the internal and participant-facing approaches, and prepare an MVP that the team can test.</p>
+<div class="callout"><strong>Working target:</strong> an MVP covering the essential event-management needs by the end of November. Aim to start parallel use alongside Excel around mid-November, with broader testing before the end of the year. These are targets, not confirmed delivery dates.</div>
+
+<h2>Prototype demonstrated</h2>
+<ul>
+<li><strong>Reusable, versioned templates.</strong> Derive templates from a fixed base, save new templates or versions, and reuse earlier versions when an event changes between semesters.</li>
+<li><strong>Event details and participant questions.</strong> Organizers can define event information, an internal description and required participant questions. Separating event setup and the registration form into different tabs is a planned usability improvement.</li>
+<li><strong>Dates, tasks and event states.</strong> Create an event from a template, set dates, organize tasks and assign helpers. Task dates can be expressed relative to the event date so templates can be reused. The demo also showed event states and a published-events view.</li>
+</ul>
+<p class="note">The interface remains a prototype. Demonstrated behavior does not establish that every feature is ready for operational use.</p>
+
+<h2>Direction &amp; working agreements</h2>
+<ul>
+<li><strong>Build one shared tool.</strong> The two prototypes address complementary internal-management and participant-facing needs. Compare their strengths, including the calendar and event-management workflow, and converge on a common product. The exact combination remains to be worked out.</li>
+<li><strong>Keep control of the front end and back end.</strong> The intended platform should support changes without depending on the limits of an external product; possible reuse by other sections was also discussed.</li>
+<li><strong>Keep event structures flexible.</strong> MongoDB and JSON-based event definitions were presented as the chosen approach for accommodating different event fields. The organizer should eventually be able to add fields without a code change. The demonstrated front end uses React and Tailwind.</li>
+<li><strong>Coordinate development and feedback.</strong> Keep implementation concentrated in a small group, track improvements in the GitHub project board, and discuss changes through branches and pull requests before merging. Wider team involvement should include testing and usability feedback, not only programming.</li>
+</ul>
+
+<h2>Next steps</h2>
+<ol>
+<li><strong>Compare both prototypes feature by feature.</strong> Identify what works best in each and agree how to combine it, with event and task management as the immediate priority.</li>
+<li><strong>Refine the interface.</strong> Clarify the distinction between a template and an event instance, separate event information from participant questions, and keep collecting feedback in the project board.</li>
+<li><strong>Make participation visible to the whole team.</strong> Communicate the project and invite contributions. An announcement, an interest form and a team-building showcase were suggested; the exact format and ownership remain open.</li>
+<li><strong>Prepare a practical user trial.</strong> Aim for mid-November testing with people who organize events, while retaining Excel in parallel. A short showcase followed by hands-on use and feedback the following week was proposed.</li>
+<li><strong>Check the MVP against actual needs.</strong> Use the end-of-November target to cover essential event-management requirements, then continue testing toward year end.</li>
+</ol>
+<p class="note">Individual action owners, the showcase date and the precise MVP acceptance checklist still need confirmation.</p>
+
+<h2>Proposed / still open</h2>
+<p>Final integration of the two prototypes; calendar export (including ICS); payment modules such as Stripe and their fees; WhatsApp confirmations or notifications; registration/login details; and the final location-picker experience. These were discussed as possibilities or future work, rather than confirmed completed integrations.</p>
+</main></body></html>

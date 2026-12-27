@@ -1,0 +1,71 @@
+/apps/gardens/buildings/*
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+
+/apps/gardens/views/*
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://personal.miguelnogales.com/apps/gardens/scene-bridge.js https://cdn.jsdelivr.net/npm/three@0.180.0/; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+
+
+/apps/gardens/scene-bridge.js
+  Access-Control-Allow-Origin: *
+  X-Content-Type-Options: nosniff
+
+/apps/detailed-gardens/nano/*
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+
+/apps/detailed-gardens/nano/jade-cloud-monastery
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+
+/apps/detailed-gardens/nano/jade-cloud-monastery.html
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+
+/apps/detailed-gardens/nano/moonwater-pavilion
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+
+/apps/detailed-gardens/nano/moonwater-pavilion.html
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+
+/apps/detailed-gardens/nano/ember-maple-sanctuary
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+
+/apps/detailed-gardens/nano/ember-maple-sanctuary.html
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+
+/apps/detailed-gardens/nano/wisteria-cascade
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+
+/apps/detailed-gardens/nano/wisteria-cascade.html
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+
+/apps/detailed-gardens/nano/snow-crane-retreat
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+
+/apps/detailed-gardens/nano/snow-crane-retreat.html
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+
+/apps/detailed-gardens/nano/amber-dune-temple
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+
+/apps/detailed-gardens/nano/amber-dune-temple.html
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+
+/apps/detailed-gardens/nano/obsidian-rain-sanctuary
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+
+/apps/detailed-gardens/nano/obsidian-rain-sanctuary.html
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+
+/apps/detailed-gardens/nano/coral-tide-pavilion
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+
+/apps/detailed-gardens/nano/coral-tide-pavilion.html
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
+
+/apps/inkcheck/*
+  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer

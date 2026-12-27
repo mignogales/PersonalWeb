@@ -1,0 +1,186 @@
+/* ICLR 2027. Keep the face black while the rim catches the gallery's pointer light. */
+.topic-tsfm .paper-card.paper-history {
+  --paper-panel: #111116;
+  --paper-panel-strong: #030304;
+  --paper-metal: #696973;
+  --paper-text: #faf9ff;
+  --paper-muted: #eeeef5;
+  --paper-holo-a: rgb(188 195 236 / 18%);
+  --paper-holo-soft-b: rgb(203 205 232 / 12%);
+  --paper-shadow: rgb(155 148 224 / 16%);
+  --gold: #ffda87;
+  border-radius: 12px;
+  background:
+    linear-gradient(130deg, #17171d, #020203 26%, #0c0c10 54%, #010102 85%) padding-box,
+    radial-gradient(circle at var(--pointer-x) var(--pointer-y), #fff, transparent 53%) border-box,
+    linear-gradient(128deg, #35353c, #a5a6b0 8%, #19191e 16%, #07070b 35%,
+      #696579 48%, #dadde7 53%, #444950 58%, #09090c 68%, #28282d 87%, #94959e) border-box;
+  box-shadow: inset 0 0 0 1px #ffffff38, 0 0 0 1px #050508, 0 16px 38px #0006;
+}
+
+.paper-carousel-viewport .paper-card.paper-history::before {
+  background:
+    radial-gradient(circle at var(--pointer-x) var(--pointer-y), #ffffff2b, transparent 38%),
+    repeating-linear-gradient(123deg, #ffffff08 0 1px, transparent 1px 5px);
+}
+
+/* A narrow glint instead of the collection's full-surface rainbow. */
+.paper-card.first-author.paper-history::after {
+  inset: 0;
+  background: linear-gradient(115deg, transparent 40%, #af83ff29 46%, #fff6 49%,
+    #99eaff38 51%, transparent 58%) 160% 50% / 300% 100%;
+  mix-blend-mode: screen;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .paper-slide.is-active .paper-history.first-author::after {
+    animation: history-glint 7s ease-in-out infinite;
+  }
+}
+
+@keyframes history-glint {
+  0%, 62% { background-position: 120% 50%; }
+  92%, 100% { background-position: -20% 50%; }
+}
+
+.paper-history .paper-card-head {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2.2cqi 4cqi;
+}
+
+.paper-history .paper-card-head .meta {
+  color: var(--paper-text);
+  font-size: 6.7cqi;
+  letter-spacing: 0.045em;
+}
+
+.history-accepted {
+  display: flex;
+  align-items: center;
+  gap: 1.2cqi;
+  color: var(--gold);
+  font-size: 5.2cqi;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.history-accepted svg { width: 4.4cqi; fill: currentColor; }
+.history-accepted svg:last-child { transform: scaleX(-1); }
+
+.paper-card.paper-history > img {
+  width: 95%;
+  margin: 0 auto;
+  border-color: #b7b4c37a;
+  box-shadow: 0 0 0 2px #000, 0 0 0 3px #ffffff14;
+}
+
+.paper-history .paper-card-body {
+  margin: 0 4cqi;
+  padding: 0;
+}
+
+.paper-history .paper-card-body h3 {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0;
+  font-size: 5.6cqi;
+  line-height: 1.08;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.paper-history h3 span {
+  margin-bottom: 1.2cqi;
+  color: var(--gold);
+  font-size: 8.7cqi;
+  line-height: 1;
+}
+
+.history-benchmark {
+  margin: 0 0 1.5cqi;
+  color: #c2c2d0;
+  text-align: center;
+  font-size: 4.6cqi;
+  line-height: 1.1;
+}
+
+.paper-history .paper-attacks li {
+  --ink: #74f6e8;
+  gap: 2.3cqi;
+  padding: 1.55cqi 0;
+  font-size: 5.3cqi;
+  font-weight: 400;
+}
+
+.paper-history .paper-attacks li + li { --ink: #dfabff; }
+.paper-history .paper-attacks strong {
+  margin-left: auto;
+  color: var(--ink);
+  font-size: 6.1cqi;
+  font-weight: 400;
+}
+
+.paper-history .paper-energy {
+  width: 7.6cqi;
+  height: 7.6cqi;
+  border-color: color-mix(in srgb, var(--ink) 70%, transparent);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 15%, black);
+}
+
+.paper-history .paper-energy svg { width: 64%; }
+.paper-history .paper-card-credit {
+  margin: 0 4cqi;
+  padding: 2.3cqi 0 2.7cqi;
+  font-size: 4.5cqi;
+}
+
+.topic-tsfm .paper-card-credit p { color: inherit; }
+.history-open { color: var(--gold); }
+.paper-history:not(.has-card-link) .history-open { display: none; }
+.paper-history:not(.has-card-link) .paper-links { display: block; padding: 0; }
+
+/* The companion card's fixed insets would crowd out its footer at phone sizes. */
+@container (max-width: 250px) {
+  .topic-tsfm .paper-card:not(.paper-history) {
+    & .paper-card-head { padding: 2cqi 4cqi; }
+    & .paper-card-body { margin: 0 4cqi; padding: 2cqi 0 0; }
+    & h3 { margin-bottom: 1cqi; font-size: 5.7cqi; }
+    & .paper-attacks li { padding: 1.6cqi 0; font-size: 5.1cqi; }
+    & .paper-card-credit { margin: 0 4cqi; padding: 2cqi 0; font-size: 4.5cqi; }
+  }
+}
+
+@media (max-height: 740px) {
+  .topic-tsfm .topic-papers .section-heading::before,
+  .topic-tsfm .topic-papers .eyebrow { display: none; }
+}
+
+@media (max-height: 550px) and (orientation: landscape) {
+  .paper-carousel-ready .topic-tsfm .topic-showcase {
+    display: block;
+    padding: 0;
+  }
+  .paper-carousel-ready .topic-tsfm .topic-hero { display: none; }
+  .paper-carousel-ready .topic-tsfm .topic-papers {
+    display: grid;
+    height: 100%;
+    grid-template-columns: min(32vw, 260px) minmax(0, 1fr);
+    grid-template-rows: 1fr auto 1fr;
+    column-gap: 12px;
+  }
+  .topic-tsfm .section-heading { align-self: end; }
+  .topic-tsfm .topic-intro-toggle { justify-self: start; }
+  .topic-tsfm .paper-carousel-toolbar { align-self: start; flex-wrap: wrap; }
+  .topic-tsfm .paper-carousel-viewport { grid-area: 1 / 2 / -1 / 3; }
+  .research-topic-page .paper-tooltip.is-featured-tooltip { width: min(32vw, 260px); }
+}
+
+@media (max-height: 550px) and (orientation: landscape) and (min-width: 481px) {
+  .paper-carousel-ready .topic-tsfm .topic-papers { padding-right: 72px; }
+}

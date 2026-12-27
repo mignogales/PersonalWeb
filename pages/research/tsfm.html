@@ -7,7 +7,8 @@
   <title>Time Series Foundation Models | Miguel Nogales</title>
   <link rel="icon" type="image/png" href="../../assets/research/misc/favicon.png" />
   <link rel="apple-touch-icon" href="../../assets/research/misc/favicon.png" />
-  <link rel="stylesheet" href="../../css/style.css?v=paper-collection-20261019" />
+  <link rel="stylesheet" href="../../css/style.css?v=paper-fit-screen-20261019" />
+  <link rel="stylesheet" href="../../css/tsfm.css" />
 </head>
 <body class="pixel-page research-topic-page paper-layout-collection">
   <canvas id="starfield" aria-hidden="true"></canvas>
@@ -59,6 +60,67 @@
           zero-shot forecasting performance.
         </p>
         <div class="paper-grid">
+          <article class="paper-card first-author paper-card-attacks paper-history"
+                   aria-describedby="history-venue history-results">
+            <div class="paper-card-head" id="history-venue">
+              <p class="meta">ICLR <span class="paper-card-year">2027</span></p>
+              <span class="history-accepted">
+                <svg viewBox="0 0 16 24" aria-hidden="true">
+                  <path id="history-laurel" d="M5 8Q3 3 9 0Q9 5 5 8M4 13Q0 11 1 5Q5 8 4 13M5 14Q4 9 10 7Q9 12 5 14M7 19Q1 19 0 13Q5 14 7 19M8 19Q6 14 12 12Q12 16 8 19M15 23Q8 25 5 20Q11 19 15 23M13 21Q10 18 15 15Q16 18 13 21" />
+                </svg>
+                Accepted
+                <svg viewBox="0 0 16 24" aria-hidden="true"><use href="#history-laurel" /></svg>
+              </span>
+            </div>
+            <img src="../../assets/research/paper-images/tsfm/does-more-history-help.webp"
+                 width="1080" height="720" alt="A gold hourglass turns a violet time series into a cyan forecast." />
+            <div class="paper-card-body">
+              <h3><span>Does More History Help?</span> Understanding Context Length in Time-Series Foundation Models</h3>
+              <div id="history-results">
+                <p class="history-benchmark">GiftEval · Median vs. max context · 13 models</p>
+                <ul class="paper-attacks" aria-label="Adaptive context selection results">
+                  <li>
+                    <span class="paper-energy" aria-hidden="true">
+                      <svg viewBox="0 0 16 16"><path fill="currentColor" d="M7 0h6L9 6h5L4 16l2-7H2z"/></svg>
+                    </span>
+                    Compute (MACs) <strong>−55.7%</strong>
+                  </li>
+                  <li>
+                    <span class="paper-energy" aria-hidden="true">
+                      <svg viewBox="0 0 18 16"><path stroke="currentColor" stroke-width="2" fill="none" d="M0 9h4l3-6 4 10 3-6h4"/></svg>
+                    </span>
+                    Forecast error (MASE) <strong>+1.06%</strong>
+                  </li>
+                </ul>
+              </div>
+              <p class="venue">Miguel Nogales, Luca Butera, Alberto Ferrante, Cesare Alippi</p>
+              <p class="paper-abstract" hidden>
+                Time series foundation models (TSFMs) for time series forecasting are designed to operate
+                on variable input context lengths. This leads to the question: how much context is worth
+                using for a given task? While the current trend favors longer contexts to enable more
+                flexible predictors, their beneficial effect on inference-time accuracy is not guaranteed.
+                In this work, we systematically investigate the influence of context length on forecasting
+                performance across 13 state-of-the-art TSFMs, and show consistent diminishing returns as
+                the context length grows: an effect called context saturation. Through experiments in
+                controlled environments, we provide insight into the factors driving context saturation,
+                and show signs of recency bias in TSFMs, where their ability to leverage long-range
+                dependencies varies substantially by model. Furthermore, through oracle context-length
+                selection, we demonstrate the existence of operating points with both lower aggregate
+                forecasting error and lower computational cost than those resulting from maximum context
+                length. Finally, we propose a methodology for zero-shot inference-time context length
+                selection, leveraging only synthetic data. Evaluated across all 13 TSFMs on the GiftEval
+                benchmark, our approach achieves substantial efficiency gains, validating the practical
+                impact of our findings.
+              </p>
+            </div>
+            <footer class="paper-card-credit">
+              <p><span class="paper-credit-label">Lead author</span> Miguel Nogales</p>
+              <span class="history-open" aria-hidden="true">OpenReview ↗</span>
+              <div class="paper-links">
+                <a href="https://openreview.net/forum?id=eawtD3XFSV" target="_blank" rel="noopener noreferrer">OpenReview ↗</a>
+              </div>
+            </footer>
+          </article>
           <article
             class="paper-card first-author paper-card-attacks"
             data-poster="../../assets/research/paper-images/tsfm/context_saturation_poster.png"
@@ -115,6 +177,6 @@
     <p>&copy; <span id="year"></span> Miguel Nogales. Built with semantic HTML, CSS, and JavaScript. (it was LLM made, i didnt do anything)</p>
   </footer>
 
-  <script src="../../js/script.js?v=paper-collection-20261019"></script>
+  <script src="../../js/script.js?v=paper-fit-screen-20261019"></script>
 </body>
 </html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESN event platform · Meeting brief</title>
+<style>
+:root{color-scheme:light;--ink:#182c33;--muted:#596b70;--line:#dbe4e3;--accent:#16685d}
+*{box-sizing:border-box}body{margin:0;background:#f1f5f3;color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif}main{max-width:900px;margin:40px auto;padding:38px 44px;background:white;border:1px solid var(--line);border-radius:18px}.eyebrow{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--accent);font-weight:750}h1{font-size:34px;line-height:1.15;margin:12px 0}h2{font-size:19px;margin:27px 0 10px}p{margin:8px 0}.intro{font-size:18px;color:var(--muted)}.callout{background:#edf6f2;border-left:4px solid var(--accent);padding:14px 18px;margin:23px 0}.callout strong{color:var(--accent)}ul,ol{padding-left:22px;margin:8px 0}li{margin:8px 0}.time{font-size:13px;color:var(--muted);white-space:nowrap}.flow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}.flow span{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px}.flow b{color:var(--accent)}.note{font-size:13px;color:var(--muted)}footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}a{color:var(--accent)}@media(max-width:620px){main{margin:12px;padding:24px 21px}h1{font-size:28px}}@media print{body{background:white;font-size:11pt}main{margin:0;max-width:none;padding:0;border:0}h1{font-size:25pt}h2{break-after:avoid}li,.callout{break-inside:avoid}footer{font-size:9pt}}
+</style>
+</head>
+<body><main>
+<div class="eyebrow"><a href="/aiside/">Meetings AIside</a> · <time datetime="2026-10-12">12 October 2026</time></div>
+<h1>A shared core for ESN events</h1>
+<p class="intro">Digitize event organization around a reusable event-and-task model, so forms, helper assignments and notifications can build on the same information.</p>
+<div class="callout"><strong>Immediate focus:</strong> a small, static demo of one complex event and its tasks—with staffing slots, but no assigned people yet.</div>
+
+<h2>Main decisions &amp; working agreements</h2>
+<ul>
+<li><strong>Define the shared model first.</strong> Start with events and their associated tasks; use reusable templates for recurring events, with room for custom fields and tasks. Incomplete drafts must be possible.</li>
+<li><strong>Separate people from events and tasks.</strong> Keep a person/user entity; distinguish participant enrollment from helping. Guest participation should be possible, with login making data entry easier rather than mandatory.</li>
+<li><strong>Capture helper preferences by task category.</strong> Categories such as communication, logistics and shopping should guide later assignment. The assignment mechanism remains undecided.</li>
+<li><strong>Allow collaborative refinement.</strong> People in charge can update missing details, such as costs, after responsibilities are assigned. The final example below was accepted, while the broader workflow was described as flexible.</li>
+</ul>
+<div class="flow" aria-label="Agreed example of the app flow"><span>Create draft</span><b>→</b><span>Assign helpers</span><b>→</b><span>Refine if needed</span><b>→</b><span>Publish / open enrollment</span></div>
+<p class="note">Treat this as a typical app flow, not a universal sequence: preparation and enrollment may overlap depending on the event.</p>
+
+<h2>Next steps</h2>
+<ol>
+<li><strong>Build the first demo after the hackathon, “next week.”</strong> Model a complex past event—Integration Weekend was the closing example—with its important details, tasks and empty staffing slots. Keep the scope to events and tasks.</li>
+<li><strong>Create a small UI mock in parallel.</strong> Show how an organizer would view or create an event and its task list; use the mock to uncover missing data. Similar event/course platforms, including iCorsi, were suggested as references.</li>
+<li><strong>Use the existing GitHub organization.</strong> Participants confirmed the organization and invitations were already created.</li>
+</ol>
+<p class="note">Action owners and calendar deadlines remain to be confirmed.</p>
+
+<h2>Still open / later scope</h2>
+<p>Database and framework choice; exact fields and permissions; helper allocation and fairness across events; notifications, generated messages, payments and enrollment-form migration. NoSQL was advocated, but no final database choice was made. Automatic assignment was discussed as a possibility, not a selected algorithm.</p>
+
+
+</main></body></html>

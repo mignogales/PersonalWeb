@@ -2016,17 +2016,45 @@ function initTopicPaperCarousel() {
     return slide;
   });
 
+  const intro = papers.querySelector(".topic-intro");
+  if (intro && "popover" in HTMLElement.prototype) {
+    const introToggle = document.createElement("button");
+    introToggle.type = "button";
+    introToggle.className = "topic-intro-toggle";
+    introToggle.textContent = "About this research";
+    intro.id = "paper-topic-introduction";
+    introToggle.setAttribute("popovertarget", intro.id);
+    intro.before(introToggle);
+    const compactIntro = window.matchMedia("(max-height: 820px)");
+    const syncIntro = () => {
+      introToggle.hidden = !compactIntro.matches;
+      if (compactIntro.matches) {
+        intro.setAttribute("popover", "auto");
+      } else {
+        if (intro.matches(":popover-open")) intro.hidePopover();
+        intro.removeAttribute("popover");
+      }
+    };
+    compactIntro.addEventListener("change", syncIntro);
+    syncIntro();
+  }
+
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let activeIndex = 0;
   let suppressClickUntil = 0;
   let touchStart = null;
 
   function positionTrack(animate = false) {
-    const availableHeight = Math.max(160, viewport.clientHeight - 20);
-    const widthFraction = window.innerWidth <= 760
-      ? (cards.some((card) => card.classList.contains("paper-card-attacks")) ? 0.9 : 0.68)
+    const isCollection = cards.some((card) => card.classList.contains("paper-card-attacks"));
+    const widthFraction = window.innerWidth <= (isCollection ? 960 : 760)
+      ? (isCollection ? 0.9 : 0.68)
       : 0.48;
-    const cardWidth = Math.max(156, Math.min(354, availableHeight * 63 / 88, viewport.clientWidth * widthFraction));
+    const clearance = isCollection ? (window.innerWidth <= 960 ? 60 : 100) : 20;
+    const cardWidth = Math.max(156, Math.min(
+      isCollection ? 384 : 354,
+      Math.max(0, viewport.clientHeight - clearance) * 63 / 88,
+      viewport.clientWidth * widthFraction
+    ));
     const gap = Math.max(10, Math.min(26, viewport.clientWidth * 0.026));
     const offset = viewport.clientWidth / 2 - (activeIndex * (cardWidth + gap) + cardWidth / 2);
     grid.classList.toggle("is-animated", animate && !reducedMotion.matches);

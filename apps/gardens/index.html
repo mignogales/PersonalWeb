@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-app="gardens">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f4e8">
+  <meta name="description" content="A collection of little worlds: interactive pagodas, miniature landscapes and procedural gardens.">
+  <title>Gardens · Miguel Nogales</title>
+  <link rel="icon" type="image/svg+xml" href="/apps/gardens/icon.svg">
+  <link rel="stylesheet" href="/css/app-theme.css?v=20260930">
+  <link rel="stylesheet" href="/apps/gardens/style.css?v=20261007-individual-spin">
+  <script src="/js/app-theme.js?v=20260930"></script>
+  <script src="/apps/gardens/gardens.js?v=nano-20261223" defer></script>
+</head>
+<body>
+  <main class="garden-shell">
+    <header class="garden-heading">
+      <div>
+        <p class="eyebrow"><img src="/apps/gardens/icon.svg" alt=""> A collection of little worlds</p>
+        <h1>Gardens<span aria-hidden="true">.</span></h1>
+        <p class="intro">Quiet places, built one detail at a time.<br>Step inside a garden and find your own view.</p>
+      </div>
+      <div class="collection-stamp" aria-label="Collection started in October 2026"><span>GARDEN JOURNAL</span><strong>VOL. 01</strong><span>EST. OCT 2026</span></div>
+    </header>
+
+    
+    <section id="collection" aria-labelledby="collection-title">
+      <div class="collection-bar">
+        <div><h2 id="collection-title">The collection</h2><p id="collection-count" role="status">Opening the garden journal…</p></div>
+        <a class="solid-button" href="/apps/detailed-gardens/?walk=1">Walk the first four gardens ↗</a><a class="solid-button" href="/apps/detailed-gardens/?walk=1&manifest=/apps/detailed-gardens/new-four/manifest.json">Walk the new pagodas ↗</a><div class="filters" role="group" aria-label="Filter gardens">
+          <button type="button" data-filter="all" aria-pressed="true">All gardens</button>
+          <button type="button" data-filter="ready" aria-pressed="false">Ready to explore</button>
+          <button type="button" data-filter="building" aria-pressed="false">In progress</button>
+        </div>
+      </div>
+      <div id="garden-list" class="garden-grid"></div>
+      <p id="empty-state" class="empty-state" hidden>No gardens in this part of the collection yet.</p>
+      <p id="load-error" role="alert" hidden>The garden journal could not be loaded. <button type="button" id="retry">Try again</button></p>
+      <div id="flash-collection" aria-labelledby="flash-title">
+        <div class="collection-bar"><div><h2 id="flash-title">Qwen Flash experiments</h2><p>Eight selected pagodas refined with Qwen Flash.</p></div><a class="solid-button" href="/apps/detailed-gardens/?walk=1&amp;manifest=/apps/detailed-gardens/flash/manifest.json">Walk the eight Flash gardens ↗</a></div>
+        <div id="flash-garden-list" class="garden-grid"></div>
+      </div>
+      <div id="nano-collection" aria-labelledby="nano-title">
+        <div class="collection-bar">
+          <div><h2 id="nano-title">Mistral 5 Nano</h2><p>Eight pagodas refined through 20 visual iterations per garden.</p></div>
+          <a class="solid-button" href="/apps/detailed-gardens/?walk=1&amp;manifest=/apps/detailed-gardens/nano/manifest.json">Walk the eight Nano gardens ↗</a>
+        </div>
+        <div id="nano-garden-list" class="garden-grid"></div>
+      </div>
+    </section>
+
+    <section id="garden-view" class="garden-view" hidden aria-labelledby="view-title">
+      <div class="viewer-heading">
+        <div><a class="back-link" href="/apps/gardens/">← All gardens</a><p id="view-number" class="eyebrow"></p><h2 id="view-title"></h2><p id="view-description"></p></div>
+        <button id="fullscreen" class="solid-button" type="button">Expand view ↗</button>
+      </div>
+      <div id="frame-holder" class="frame-holder"><div class="scene-toolbar" role="toolbar" aria-label="Garden controls"><div class="scene-actions"><button type="button" data-scene-action="reset">Reset view</button><button type="button" data-scene-action="day">Day</button><button type="button" data-scene-action="dusk">Dusk</button><button type="button" data-scene-action="orbit">Toggle rotation</button><button type="button" data-scene-action="wire">Toggle wireframe</button></div><div class="scene-stats"><span title="Mesh instances, including landscape and props"><b id="scene-objects">—</b> objects</span><span><b id="scene-fps">—</b> FPS</span></div></div><p id="frame-status" role="status">Opening the gate…</p></div>
+      <a class="solid-button" href="/apps/detailed-gardens/?walk=1">Walk the first four gardens ↗</a><div class="viewer-footer"><p id="scene-help">Drag to orbit · Scroll or pinch to zoom · Use the toolbar to change the light.</p><span id="view-credit"></span></div>
+      <a class="back-link lower-back" href="/apps/gardens/">← Back to the collection</a>
+    </section>
+
+    <footer class="journal-footer"><span>A growing collection. Find a quiet place to explore.</span><a href="/#running-projects">Miguel Nogales ↗</a></footer>
+    <noscript><p>The collection needs JavaScript. You can still <a href="/apps/detailed-gardens/">visit First Light Pagoda directly</a>.</p></noscript>
+  </main>
+</body>
+</html>

@@ -2,19 +2,64 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mainpersonalweb",
   "main": "src/worker.js",
+  "keep_names": false,
   "compatibility_date": "2026-05-26",
   "observability": {
     "enabled": true
   },
   "assets": {
-    "directory": ".",
+    "directory": "./dist/site",
     "binding": "ASSETS",
-    "run_worker_first": ["/calories/*", "/italian/*", "/apps/office-scheduler/*", "/apps/chat-lab/*", "/api/*", "/personal", "/personal/*", "/apps/dashboard", "/apps/dashboard/*"]
+    "run_worker_first": [
+      "/calories/*",
+      "/italian/*",
+      "/apps/office-scheduler/*",
+      "/apps/chat-lab/*",
+      "/api/*",
+      "/personal",
+      "/personal/*",
+      "/apps/dashboard",
+      "/apps/dashboard/*",
+      "/aiside/meetings/*",
+      "/apps/vocabulary",
+      "/apps/vocabulary/*"
+    ]
   },
   "ratelimits": [
-    { "name": "PERSONAL_LOGIN_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
+    {
+      "name": "PERSONAL_LOGIN_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    },
+    {
+      "name": "MEETING_COMMENT_LIMITER",
+      "namespace_id": "1002",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    }
   ],
   "compatibility_flags": [
     "nodejs_compat"
-  ]
+  ],
+  "d1_databases": [
+    {
+      "binding": "VOCABULARY",
+      "database_name": "personalweb-vocabulary",
+      "database_id": "974159d6-fb30-4aa8-b4dd-1467f93c5d04"
+    },
+    {
+      "binding": "MEETING_COMMENTS",
+      "database_name": "aiside-meeting-comments",
+      "database_id": "ea145f53-4992-4c68-86f6-d626a76b5388"
+    }
+  ],
+  "build": {
+    "command": "node scripts/build-public.mjs"
+  },
+  "keep_vars": true
 }

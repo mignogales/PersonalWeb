@@ -1,0 +1,76 @@
+{
+  "parcels": [
+    {
+      "id": "jade-cloud-monastery",
+      "name": "Jade Cloud Monastery",
+      "x": -238,
+      "z": -124,
+      "file": "vision-trial/jade-cloud-monastery.html",
+      "source_sha256": "dd927b380d9b123b00d77a000869d698e7272db5b823e865083f448e1aef2d78",
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "moonwater-pavilion",
+      "name": "Moonwater Pavilion",
+      "x": -122,
+      "z": -124,
+      "file": "vision-trial/moonwater-pavilion.html",
+      "source_sha256": "6748b3c282a75145ef275ca515f406f598645f584cb4f66d71d4671dbe6a8e64",
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "ember-maple-sanctuary",
+      "name": "Ember Maple Sanctuary",
+      "x": -238,
+      "z": -4,
+      "file": "vision-trial/ember-maple-sanctuary.html",
+      "source_sha256": "ca527ce33e84364d92a73ddf966de19bb3e951c945959aea597ab656b8a9a60c",
+      "rotation": 0
+    },
+    {
+      "id": "wisteria-cascade",
+      "name": "Wisteria Cascade",
+      "x": -122,
+      "z": -4,
+      "file": "vision-trial/wisteria-cascade.html",
+      "source_sha256": "8859a269d0095ef431b43de5cec03170465e843d4525b95b026ab4ee96e07f3a",
+      "rotation": 0
+    },
+    {
+      "id": "snow-crane-retreat",
+      "name": "Snow Crane Retreat",
+      "x": -6,
+      "z": -124,
+      "rotation": 3.141592653589793,
+      "file": "new-four/snow-crane-retreat.html",
+      "source_sha256": "99ffed922d0142ebfa306eda0fc794e8fcaa2419f1d976e114b3030e020af44d"
+    },
+    {
+      "id": "amber-dune-temple",
+      "name": "Amber Dune Temple",
+      "x": 110,
+      "z": -124,
+      "rotation": 3.141592653589793,
+      "file": "new-four/amber-dune-temple.html",
+      "source_sha256": "72b5219e2e86f2797e2d7a5a19e01160e5072fa5c28ffa1922dc8f68b33c0201"
+    },
+    {
+      "id": "obsidian-rain-sanctuary",
+      "name": "Obsidian Rain Sanctuary",
+      "x": -6,
+      "z": -4,
+      "rotation": 0,
+      "file": "new-four/obsidian-rain-sanctuary.html",
+      "source_sha256": "23884e13300850525fde833c918b8f5a1dd3a465c065a211e44cefc0ba131ee9"
+    },
+    {
+      "id": "coral-tide-pavilion",
+      "name": "Coral Tide Pavilion",
+      "x": 110,
+      "z": -4,
+      "rotation": 0,
+      "file": "new-four/coral-tide-pavilion.html",
+      "source_sha256": "fb8c2aa65de2bb17173d1d50d41563389048dfd3297b9ada556c28b0b256d075"
+    }
+  ]
+}

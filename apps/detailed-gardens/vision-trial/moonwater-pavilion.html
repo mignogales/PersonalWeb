@@ -1,0 +1,1170 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script></head><body><script type="module">
+import * as THREE from 'three';function createGarden(THREE) {
+const root=new THREE.Group();root.name="garden-root";
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = 'terrain';
+
+  let seed = 20240607;
+  function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+
+  const C = {
+    grass: 0x5a9a5a, grassDark: 0x4a8a4a,
+    stone: 0xa0a8b0, stoneDark: 0x808890
+  };
+
+  const matCache = new Map();
+  function mat(color, opts) {
+    opts = opts || {};
+    const key = color + '|' + (opts.rough ?? 0.85) + '|' + (opts.metal ?? 0);
+    if (matCache.has(key)) return matCache.get(key);
+    const m = new THREE.MeshStandardMaterial({
+      color: color, roughness: opts.rough ?? 0.85, metalness: opts.metal ?? 0, flatShading: true
+    });
+    matCache.set(key, m);
+    return m;
+  }
+
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const dummy = new THREE.Object3D();
+  function flush(items, material, collidable) {
+    if (!items.length) return;
+    const im = new THREE.InstancedMesh(unitBox, material, items.length);
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      dummy.position.set(it[0], it[1], it[2]);
+      dummy.scale.set(it[3], it[4], it[5]);
+      dummy.rotation.set(0, it[6] || 0, 0);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = true; im.receiveShadow = true;
+    im.computeBoundingSphere();
+    im.userData.collidable = collidable !== false;
+    group.add(im);
+  }
+
+  const GROUND = 0.3;
+  const R = 26.5;
+
+  // ---- grass ring (circular garden, r 18.5..26.5) ----
+  const grassA = [], grassB = [];
+  for (let x = -27; x <= 27; x++) {
+    for (let z = -27; z <= 27; z++) {
+      const r = Math.hypot(x, z);
+      if (r < 18.5 || r > R) continue;
+      if (Math.abs(x) <= 1 && z <= -9) continue; // causeway corridor
+      if (r > 25.5 && rnd() < 0.45) continue;    // patchy outer fringe
+      (rnd() < 0.3 ? grassB : grassA).push([x, GROUND / 2, z, 1, GROUND, 1, 0]);
+    }
+  }
+  flush(grassA, mat(C.grass), true);
+  flush(grassB, mat(C.grassDark), true);
+
+  // ---- entrance causeway (dry 3m path, z -50..-9) ----
+  const pathA = [], pathB = [];
+  for (let z = -50; z <= -9; z++) {
+    for (let x = -1; x <= 1; x++) {
+      ((x + z) % 2 === 0 ? pathA : pathB).push([x, GROUND / 2, z, 1, GROUND, 1, 0]);
+    }
+  }
+  flush(pathA, mat(C.stone), true);
+  flush(pathB, mat(C.stoneDark), true);
+
+  // ---- stone islands ----
+  const islA = [], islB = [];
+  function island(cx, cz, rad) {
+    for (let x = Math.floor(cx - rad); x <= Math.ceil(cx + rad); x++) {
+      for (let z = Math.floor(cz - rad); z <= Math.ceil(cz + rad); z++) {
+        const d = Math.hypot(x - cx, z - cz);
+        if (d > rad) continue;
+        (d > rad - 0.9 ? islB : islA).push([x, GROUND / 2, z, 1, GROUND, 1, 0]);
+      }
+    }
+  }
+  island(0, 0, 6);
+  island(12.5, -5.5, 3.5);
+  island(-11, 7, 3.5);
+  flush(islA, mat(C.stone), true);
+  flush(islB, mat(C.stoneDark), true);
+
+  // ---- island approach paths (thin overlay, no coplanar top) ----
+  const pathC = [];
+  for (let z = -6; z <= -1; z++) for (let x = -1; x <= 1; x++) pathC.push([x, GROUND + 0.04, z, 1, 0.07, 1, 0]);
+  for (let x = -4; x <= 4; x++) for (let z = -1; z <= 1; z++) pathC.push([x, GROUND + 0.04, z, 1, 0.07, 1, 0]);
+  flush(pathC, mat(C.stoneDark), true);
+
+  group.updateMatrixWorld(true);
+  return group;
+}
+
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = 'structure';
+
+  const FLOORS = [2, 8, 14, 20, 26];
+  const HALFS = [7, 6.1, 5.2, 4.3, 3.4];
+  const BODY_H = 4.0;
+  const DECK_PROJ = 1.15;
+  const GROUND = 0.3;
+
+  const matCache = new Map();
+  function mat(color, opts) {
+    opts = opts || {};
+    const key = color + '|' + (opts.rough ?? 0.85) + '|' + (opts.metal ?? 0);
+    if (matCache.has(key)) return matCache.get(key);
+    const m = new THREE.MeshStandardMaterial({
+      color: color, roughness: opts.rough ?? 0.85, metalness: opts.metal ?? 0, flatShading: true
+    });
+    matCache.set(key, m);
+    return m;
+  }
+
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const dummy = new THREE.Object3D();
+  function flush(items, material, collidable) {
+    if (!items.length) return;
+    const im = new THREE.InstancedMesh(unitBox, material, items.length);
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      dummy.position.set(it[0], it[1], it[2]);
+      dummy.scale.set(it[3], it[4], it[5]);
+      dummy.rotation.set(0, it[6] || 0, 0);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = true; im.receiveShadow = true;
+    im.computeBoundingSphere();
+    im.userData.collidable = collidable !== false;
+    group.add(im);
+  }
+
+  const stone = mat(0xa0a8b0, { rough: 0.9 });
+  const stoneDark = mat(0x808890, { rough: 0.92 });
+  const indigo = mat(0x2c3e6b, { rough: 0.7 });
+  const woodDark = mat(0x5a4028, { rough: 0.8 });
+
+  // ---- tier foundations ----
+  const foundItems = [];
+  foundItems.push([0, 0.5, 0, 16.6, 0.4, 16.6, 0]);          // base step 0.3..0.7
+  foundItems.push([0, 1.2, 0, 14.8, 1.0, 14.8, 0]);          // plinth 0.7..1.7
+  foundItems.push([0, 1.85, -8.575, 3.4, 0.3, 0.85, 0]);     // entrance landing (meets deck edge)
+  flush(foundItems, stone, true);
+
+  // ---- balcony decks (top = floor elevation, project 1.15) ----
+  const deckItems = [];
+  for (let i = 0; i < 5; i++) {
+    const F = FLOORS[i], h = HALFS[i] + DECK_PROJ;
+    deckItems.push([0, F - 0.15, 0, h * 2, 0.3, h * 2, 0]);
+  }
+  flush(deckItems, stone, true);
+
+  // ---- frame columns at body edges (corners + edge midpoints) ----
+  const colItems = [];
+  for (let i = 0; i < 5; i++) {
+    const F = FLOORS[i], h = HALFS[i];
+    const offs = [-h, -h / 2, h / 2, h];
+    for (let a = 0; a < 4; a++) {
+      colItems.push([offs[a], F + BODY_H / 2, -h, 0.5, BODY_H, 0.5, 0]);
+      colItems.push([offs[a], F + BODY_H / 2, h, 0.5, BODY_H, 0.5, 0]);
+    }
+    for (let b = 1; b < 3; b++) {
+      colItems.push([h, F + BODY_H / 2, offs[b], 0.5, BODY_H, 0.5, 0]);
+      colItems.push([-h, F + BODY_H / 2, offs[b], 0.5, BODY_H, 0.5, 0]);
+    }
+  }
+  flush(colItems, indigo, true);
+
+  // ---- ring beams (sill + lintel, kept below roof underside) ----
+  const beamItems = [];
+  for (let i = 0; i < 5; i++) {
+    const F = FLOORS[i], h = HALFS[i];
+    beamItems.push([0, F + 0.125, h, 2 * h + 0.5, 0.25, 0.4, 0]);
+    beamItems.push([0, F + 0.125, -h, 2 * h + 0.5, 0.25, 0.4, 0]);
+    beamItems.push([h, F + 0.125, 0, 0.4, 0.25, 2 * h + 0.5, 0]);
+    beamItems.push([-h, F + 0.125, 0, 0.4, 0.25, 2 * h + 0.5, 0]);
+    beamItems.push([0, F + 3.775, h, 2 * h + 0.5, 0.35, 0.45, 0]);
+    beamItems.push([0, F + 3.775, -h, 2 * h + 0.5, 0.35, 0.45, 0]);
+    beamItems.push([h, F + 3.775, 0, 0.45, 0.35, 2 * h + 0.5, 0]);
+    beamItems.push([-h, F + 3.775, 0, 0.45, 0.35, 2 * h + 0.5, 0]);
+  }
+  flush(beamItems, indigo, true);
+
+  // ---- bracket assemblies (two stacked tiers at each column top) ----
+  const brkItems = [];
+  for (let i = 0; i < 5; i++) {
+    const F = FLOORS[i], h = HALFS[i];
+    const offs = [-h, -h / 2, h / 2, h];
+    const pts = [];
+    for (let a = 0; a < 4; a++) { pts.push([offs[a], -h]); pts.push([offs[a], h]); }
+    for (let b = 1; b < 3; b++) { pts.push([h, offs[b]]); pts.push([-h, offs[b]]); }
+    for (const p of pts) {
+      brkItems.push([p[0], F + 3.96, p[1], 0.6, 0.12, 0.6, 0]);
+      brkItems.push([p[0], F + 3.85, p[1], 0.42, 0.1, 0.42, 0]);
+    }
+  }
+  flush(brkItems, woodDark, true);
+
+  // ---- stair z -20 -> -9, risers <= .25, width >= 3 ----
+  const stairItems = [];
+  const rise = 1.7 / 7, tread = 11 / 7;
+  for (let i = 0; i < 7; i++) {
+    const top = GROUND + (i + 1) * rise;
+    const zc = -20 + (i + 0.5) * tread;
+    stairItems.push([0, (GROUND + top) / 2, zc, 3.2, top - GROUND, tread, 0]);
+  }
+  flush(stairItems, stoneDark, true);
+
+  group.updateMatrixWorld(true);
+  return group;
+}
+
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = 'roofs';
+
+  const roofHalf = [10, 8.8, 7.6, 6.4, 5.2];
+  const roofBase = [6.2, 12.2, 18.2, 24.2, 30.2];
+  const TH = 0.12;
+
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x1e3055, roughness: 0.55, metalness: 0.2, side: THREE.DoubleSide });
+  const underMat = new THREE.MeshStandardMaterial({ color: 0x16264a, roughness: 0.85, metalness: 0.05, side: THREE.DoubleSide });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xc48a30, roughness: 0.3, metalness: 0.8, side: THREE.DoubleSide });
+  const ribMat = new THREE.MeshStandardMaterial({ color: 0x14213d, roughness: 0.72, metalness: 0.1, side: THREE.DoubleSide });
+  const moonMat = new THREE.MeshStandardMaterial({ color: 0xf0ebe0, roughness: 0.35, metalness: 0.1, emissive: 0x8a94b8, emissiveIntensity: 0.25 });
+
+  function lift(u, v) {
+    const e = Math.max(Math.abs(u), Math.abs(v));
+    const dome = Math.max(0, 1 - e);
+    const corner = Math.abs(u) * Math.abs(v);
+    return 1.5 * Math.pow(dome, 1.4) + 0.65 * Math.pow(corner, 1.4);
+  }
+
+  function topNormal(u, v, h) {
+    const e = 1e-3;
+    const du = (lift(u + e, v) - lift(u - e, v)) / (2 * e);
+    const dv = (lift(u, v + e) - lift(u, v - e)) / (2 * e);
+    const x = -du, y = h, z = -dv;
+    const l = Math.hypot(x, y, z) || 1;
+    return [x / l, y / l, z / l];
+  }
+
+  function surf(u, v, h, base) {
+    return { p: [u * h, base + lift(u, v), v * h], n: topNormal(u, v, h) };
+  }
+
+  function makeBuilder() { return { pos: [], nor: [], idx: [] }; }
+
+  function addQuad(b, a, b2, c, d, n) {
+    const base = b.pos.length / 3;
+    const corners = [a, b2, c, d];
+    for (let k = 0; k < 4; k++) {
+      b.pos.push(corners[k][0], corners[k][1], corners[k][2]);
+      b.nor.push(n[0], n[1], n[2]);
+    }
+    b.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+
+  function addRibbon(b, samples, halfW, off) {
+    for (let i = 0; i < samples.length - 1; i++) {
+      const s0 = samples[i], s1 = samples[i + 1];
+      let tx = s1.p[0] - s0.p[0], ty = s1.p[1] - s0.p[1], tz = s1.p[2] - s0.p[2];
+      const tl = Math.hypot(tx, ty, tz);
+      if (tl < 1e-9) continue;
+      tx /= tl; ty /= tl; tz /= tl;
+      const nx = (s0.n[0] + s1.n[0]) * 0.5, ny = (s0.n[1] + s1.n[1]) * 0.5, nz = (s0.n[2] + s1.n[2]) * 0.5;
+      let sx = ny * tz - nz * ty, sy = nz * tx - nx * tz, sz = nx * ty - ny * tx;
+      const sl = Math.hypot(sx, sy, sz) || 1;
+      sx /= sl; sy /= sl; sz /= sl;
+      const a = [s0.p[0] + s0.n[0] * off + sx * halfW, s0.p[1] + s0.n[1] * off + sy * halfW, s0.p[2] + s0.n[2] * off + sz * halfW];
+      const b2 = [s1.p[0] + s1.n[0] * off + sx * halfW, s1.p[1] + s1.n[1] * off + sy * halfW, s1.p[2] + s1.n[2] * off + sz * halfW];
+      const c = [s1.p[0] + s1.n[0] * off - sx * halfW, s1.p[1] + s1.n[1] * off - sy * halfW, s1.p[2] + s1.n[2] * off - sz * halfW];
+      const d = [s0.p[0] + s0.n[0] * off - sx * halfW, s0.p[1] + s0.n[1] * off - sy * halfW, s0.p[2] + s0.n[2] * off - sz * halfW];
+      addQuad(b, a, b2, c, d, [nx, ny, nz]);
+    }
+  }
+
+  function finish(b, mat) {
+    if (!b.idx.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
+    g.setIndex(b.idx);
+    const m = new THREE.Mesh(g, mat);
+    m.castShadow = true;
+    group.add(m);
+  }
+
+  function addShell(h, base, isTop, mat) {
+    const seg = 24;
+    const pos = [], nor = [], idx = [];
+    for (let j = 0; j <= seg; j++) {
+      for (let i = 0; i <= seg; i++) {
+        const u = -1 + (2 * i) / seg, v = -1 + (2 * j) / seg;
+        const y = base + lift(u, v) - (isTop ? 0 : TH);
+        pos.push(u * h, y, v * h);
+        const n = topNormal(u, v, h);
+        nor.push(isTop ? n[0] : -n[0], isTop ? n[1] : -n[1], isTop ? n[2] : -n[2]);
+      }
+    }
+    const id = (i, j) => j * (seg + 1) + i;
+    for (let j = 0; j < seg; j++) {
+      for (let i = 0; i < seg; i++) {
+        if (isTop) {
+          idx.push(id(i, j), id(i, j + 1), id(i + 1, j), id(i + 1, j), id(i, j + 1), id(i + 1, j + 1));
+        } else {
+          idx.push(id(i, j), id(i + 1, j), id(i, j + 1), id(i + 1, j), id(i + 1, j + 1), id(i, j + 1));
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setIndex(idx);
+    const m = new THREE.Mesh(g, mat);
+    m.castShadow = true;
+    group.add(m);
+  }
+
+  const ribB = makeBuilder();
+  const goldB = makeBuilder();
+  const cornerMats = [];
+
+  for (let r = 0; r < roofHalf.length; r++) {
+    const h = roofHalf[r], base = roofBase[r];
+
+    addShell(h, base, true, roofMat);
+    addShell(h, base, false, underMat);
+
+    for (const sx of [1, -1]) {
+      for (const sz of [1, -1]) {
+        const samples = [];
+        const steps = 14;
+        for (let s = 0; s <= steps; s++) {
+          const t = 0.05 + (0.92 * s) / steps;
+          samples.push(surf(sx * t, sz * t, h, base));
+        }
+        addRibbon(ribB, samples, 0.055, 0.014);
+      }
+    }
+
+    for (const c of [0.62, 0.34]) {
+      const samples = [];
+      const per = 10;
+      for (let s = 0; s <= per; s++) samples.push(surf(-c + (2 * c * s) / per, c, h, base));
+      for (let s = 1; s <= per; s++) samples.push(surf(c, c - (2 * c * s) / per, h, base));
+      for (let s = 1; s <= per; s++) samples.push(surf(c - (2 * c * s) / per, -c, h, base));
+      for (let s = 1; s <= per - 1; s++) samples.push(surf(-c, -c + (2 * c * s) / per, h, base));
+      samples.push(samples[0]);
+      addRibbon(ribB, samples, 0.045, 0.012);
+    }
+
+    {
+      const samples = [];
+      const per = 16;
+      for (let s = 0; s <= per; s++) samples.push(surf(-1 + (2 * s) / per, 1, h, base));
+      for (let s = 1; s <= per; s++) samples.push(surf(1, 1 - (2 * s) / per, h, base));
+      for (let s = 1; s <= per; s++) samples.push(surf(1 - (2 * s) / per, -1, h, base));
+      for (let s = 1; s <= per - 1; s++) samples.push(surf(-1, -1 + (2 * s) / per, h, base));
+      samples.push(samples[0]);
+      addRibbon(goldB, samples, 0.09, 0.012);
+    }
+
+    {
+      const per = 16, fh = 0.18, fo = 0.025;
+      for (let s = 0; s < per; s++) {
+        const u0 = -1 + (2 * s) / per, u1 = -1 + (2 * (s + 1)) / per;
+        const y0 = base + lift(u0, 1), y1 = base + lift(u1, 1);
+        addQuad(goldB, [u0 * h, y0, h + fo], [u1 * h, y1, h + fo], [u1 * h, y1 - fh, h + fo], [u0 * h, y0 - fh, h + fo], [0, 0, 1]);
+      }
+      for (let s = 0; s < per; s++) {
+        const v0 = 1 - (2 * s) / per, v1 = 1 - (2 * (s + 1)) / per;
+        const y0 = base + lift(1, v0), y1 = base + lift(1, v1);
+        addQuad(goldB, [h + fo, y0, v0 * h], [h + fo, y1, v1 * h], [h + fo, y1 - fh, v1 * h], [h + fo, y0 - fh, v0 * h], [1, 0, 0]);
+      }
+      for (let s = 0; s < per; s++) {
+        const u0 = 1 - (2 * s) / per, u1 = 1 - (2 * (s + 1)) / per;
+        const y0 = base + lift(u0, -1), y1 = base + lift(u1, -1);
+        addQuad(goldB, [u0 * h, y0, -h - fo], [u1 * h, y1, -h - fo], [u1 * h, y1 - fh, -h - fo], [u0 * h, y0 - fh, -h - fo], [0, 0, -1]);
+      }
+      for (let s = 0; s < per; s++) {
+        const v0 = -1 + (2 * s) / per, v1 = -1 + (2 * (s + 1)) / per;
+        const y0 = base + lift(-1, v0), y1 = base + lift(-1, v1);
+        addQuad(goldB, [-h - fo, y0, v0 * h], [-h - fo, y1, v1 * h], [-h - fo, y1 - fh, v1 * h], [-h - fo, y0 - fh, v0 * h], [-1, 0, 0]);
+      }
+    }
+
+    for (const sx of [1, -1]) {
+      for (const sz of [1, -1]) {
+        const m = new THREE.Matrix4();
+        m.makeTranslation(sx * h, base + lift(1, 1) + 0.03, sz * h);
+        cornerMats.push(m);
+      }
+    }
+  }
+
+  finish(ribB, ribMat);
+  finish(goldB, goldMat);
+
+  const ballGeo = new THREE.SphereGeometry(0.16, 12, 10);
+  const balls = new THREE.InstancedMesh(ballGeo, goldMat, cornerMats.length);
+  for (let i = 0; i < cornerMats.length; i++) balls.setMatrixAt(i, cornerMats[i]);
+  balls.instanceMatrix.needsUpdate = true;
+  balls.castShadow = true;
+  balls.computeBoundingSphere();
+  group.add(balls);
+
+  const topCenterY = roofBase[4] + 1.5;
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.8, 8), goldMat);
+  shaft.position.y = topCenterY + 0.4;
+  shaft.castShadow = true;
+  group.add(shaft);
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), moonMat);
+  orb.position.y = topCenterY + 0.92;
+  group.add(orb);
+
+  group.updateMatrixWorld(true);
+  return group;
+}
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = 'facade';
+
+  const FLOORS = [2, 8, 14, 20, 26];
+  const HALFS = [7, 6.1, 5.2, 4.3, 3.4];
+  const PH = 3.1; // pane band height (floor+.7 .. floor+3.8)
+
+  const matCache = new Map();
+  function mat(color, opts) {
+    opts = opts || {};
+    const key = color + '|' + (opts.rough ?? 0.85) + '|' + (opts.emissive ?? 0) + '|' + (opts.ei ?? 1);
+    if (matCache.has(key)) return matCache.get(key);
+    const m = new THREE.MeshStandardMaterial({
+      color: color, roughness: opts.rough ?? 0.85, metalness: opts.metal ?? 0,
+      emissive: opts.emissive ?? 0x000000, emissiveIntensity: opts.ei ?? 1, flatShading: true
+    });
+    matCache.set(key, m);
+    return m;
+  }
+
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const dummy = new THREE.Object3D();
+  function flush(items, material, collidable) {
+    if (!items.length) return;
+    const im = new THREE.InstancedMesh(unitBox, material, items.length);
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      dummy.position.set(it[0], it[1], it[2]);
+      dummy.scale.set(it[3], it[4], it[5]);
+      dummy.rotation.set(0, it[6] || 0, 0);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = true; im.receiveShadow = true;
+    im.computeBoundingSphere();
+    im.userData.collidable = collidable !== false;
+    group.add(im);
+  }
+
+  const wallMat = mat(0xe8e2d4, { rough: 0.92 });
+  const paneMat = mat(0xf6efdf, { rough: 0.5, emissive: 0xffc874, ei: 0.55 });
+  const latticeMat = mat(0x221812, { rough: 0.7 });
+  const trimMat = mat(0x2a4d5c, { rough: 0.65 });
+  const darkMat = mat(0x141018, { rough: 0.9 });
+  const doorMat = mat(0xffb840, { rough: 0.4, emissive: 0xff8820, ei: 0.9 });
+  const woodDark = mat(0x5a4028, { rough: 0.8 });
+
+  const wallItems = [], paneItems = [], latItems = [], trimItems = [], doorItems = [];
+
+  function latticeZ(cx, py, zf, pw) {
+    const nV = Math.max(2, Math.round(pw / 0.45) + 1);
+    for (let k = 0; k < nV; k++) {
+      const off = -pw / 2 + (k / (nV - 1)) * pw;
+      latItems.push([cx + off, py, zf, 0.05, PH, 0.04, 0]);
+    }
+    const nH = 8;
+    for (let k = 0; k < nH; k++) {
+      const by = py - PH / 2 + (k / (nH - 1)) * PH;
+      latItems.push([cx, by, zf, pw, 0.05, 0.04, 0]);
+    }
+  }
+  function latticeX(xp, py, cz, pw) {
+    const nV = Math.max(2, Math.round(pw / 0.45) + 1);
+    for (let k = 0; k < nV; k++) {
+      const off = -pw / 2 + (k / (nV - 1)) * pw;
+      latItems.push([xp, py, cz + off, 0.04, PH, 0.05, 0]);
+    }
+    const nH = 8;
+    for (let k = 0; k < nH; k++) {
+      const by = py - PH / 2 + (k / (nH - 1)) * PH;
+      latItems.push([xp, by, cz, 0.04, 0.05, pw, 0]);
+    }
+  }
+  function borderZ(cx, py, zf, pw) {
+    latItems.push([cx, py + PH / 2, zf, pw + 0.08, 0.08, 0.05, 0]);
+    latItems.push([cx, py - PH / 2, zf, pw + 0.08, 0.08, 0.05, 0]);
+    latItems.push([cx - pw / 2, py, zf, 0.08, PH + 0.08, 0.05, 0]);
+    latItems.push([cx + pw / 2, py, zf, 0.08, PH + 0.08, 0.05, 0]);
+  }
+  function borderX(xp, py, cz, pw) {
+    latItems.push([xp, py + PH / 2, cz, 0.08, 0.08, pw + 0.08, 0]);
+    latItems.push([xp, py - PH / 2, cz, 0.08, 0.08, pw + 0.08, 0]);
+    latItems.push([xp, py, cz - pw / 2, 0.08, PH + 0.08, 0.08, 0]);
+    latItems.push([xp, py, cz + pw / 2, 0.08, PH + 0.08, 0.08, 0]);
+  }
+
+  for (let i = 0; i < 5; i++) {
+    const F = FLOORS[i], h = HALFS[i];
+    const py = F + 0.7 + PH / 2;
+
+    // wall planes, slightly inset from frame
+    wallItems.push([0, F + 2.05, h - 0.2, 2 * h - 0.6, 3.5, 0.08, 0]);
+    wallItems.push([0, F + 2.05, -(h - 0.2), 2 * h - 0.6, 3.5, 0.08, 0]);
+    wallItems.push([h - 0.2, F + 2.05, 0, 0.08, 3.5, 2 * h - 0.6, 0]);
+    wallItems.push([-(h - 0.2), F + 2.05, 0, 0.08, 3.5, 2 * h - 0.6, 0]);
+
+    const bays = [{ c: -0.75 * h, w: 0.5 * h }, { c: 0, w: h }, { c: 0.75 * h, w: 0.5 * h }];
+    const faces = [
+      { off: h, ax: 'z' }, { off: -h, ax: 'z' }, { off: h, ax: 'x' }, { off: -h, ax: 'x' }
+    ];
+
+    for (const face of faces) {
+      const sgn = Math.sign(face.off);
+      const inner = h - 0.15;
+      const ySill = F + 0.63, yHead = F + 3.87;
+      const isDoorFace = (i === 0 && face.ax === 'z' && face.off < 0);
+
+      // continuous sill/header bands, flush against wall (split around door)
+      if (isDoorFace) {
+        const gap = 1.5;
+        const wseg = inner - gap;
+        const cseg = (gap + inner) / 2;
+        const zf = face.off - 0.10 * sgn;
+        trimItems.push([-cseg, ySill, zf, wseg, 0.14, 0.10, 0]);
+        trimItems.push([cseg, ySill, zf, wseg, 0.14, 0.10, 0]);
+        trimItems.push([0, yHead, zf, 2 * inner, 0.14, 0.10, 0]);
+      } else {
+        if (face.ax === 'z') {
+          const zf = face.off - 0.10 * sgn;
+          trimItems.push([0, ySill, zf, 2 * inner, 0.14, 0.10, 0]);
+          trimItems.push([0, yHead, zf, 2 * inner, 0.14, 0.10, 0]);
+        } else {
+          const xp = face.off - 0.10 * sgn;
+          trimItems.push([xp, ySill, 0, 0.10, 0.14, 2 * inner, 0]);
+          trimItems.push([xp, yHead, 0, 0.10, 0.14, 2 * inner, 0]);
+        }
+      }
+
+      for (const b of bays) {
+        const isDoorBay = (i === 0 && face.ax === 'z' && face.off < 0 && b.c === 0);
+        if (isDoorBay) continue;
+        const pw = b.w - 0.35;
+        if (face.ax === 'z') {
+          const zf = face.off - 0.07 * sgn;
+          paneItems.push([b.c, py, zf, pw, PH, 0.08, 0]);
+          latticeZ(b.c, py, face.off - 0.01 * sgn, pw);
+          borderZ(b.c, py, face.off - 0.02 * sgn, pw);
+        } else {
+          const xp = face.off - 0.07 * sgn;
+          paneItems.push([xp, py, b.c, 0.08, PH, pw, 0]);
+          latticeX(face.off - 0.01 * sgn, py, b.c, pw);
+          borderX(face.off - 0.02 * sgn, py, b.c, pw);
+        }
+      }
+    }
+  }
+
+  // front ground-floor central door
+  {
+    const h = HALFS[0], F = FLOORS[0];
+    const py = F + 0.7 + PH / 2;
+    doorItems.push([0, F + 1.55, -h + 0.18, 2.6, 3.05, 0.1, 0]);   // dark recess
+    doorItems.push([0, F + 1.5, -h + 0.1, 2.4, 2.9, 0.08, 0]);     // glowing leaf
+    doorItems.push([0, F + 3.22, -h + 0.12, 2.9, 0.3, 0.3, 0]);    // lintel
+    doorItems.push([-1.28, F + 1.5, -h + 0.1, 0.14, 3.0, 0.12, 0]); // jamb
+    doorItems.push([1.28, F + 1.5, -h + 0.1, 0.14, 3.0, 0.12, 0]);  // jamb
+    // transom pane above door
+    paneItems.push([0, F + 3.55, -h + 0.07, 2.4, 0.5, 0.08, 0]);
+    latItems.push([0, F + 3.55, -h + 0.01, 2.4, 0.05, 0.04, 0]);
+    latItems.push([-0.8, F + 3.55, -h + 0.01, 0.05, 0.5, 0.04, 0]);
+    latItems.push([0.8, F + 3.55, -h + 0.01, 0.05, 0.5, 0.04, 0]);
+    // side panes flanking the door within the central bay
+    paneItems.push([-2.4, py, -h + 0.07, 1.9, PH, 0.08, 0]);
+    paneItems.push([2.4, py, -h + 0.07, 1.9, PH, 0.08, 0]);
+    latticeZ(-2.4, py, -h + 0.01, 1.9);
+    borderZ(-2.4, py, -h + 0.02, 1.9);
+    latticeZ(2.4, py, -h + 0.01, 1.9);
+    borderZ(2.4, py, -h + 0.02, 1.9);
+  }
+
+  flush(wallItems, wallMat, true);
+  flush(trimItems, trimMat, true);
+  flush(paneItems, paneMat, true);
+  flush(latItems, latticeMat, true);
+  flush(doorItems, darkMat, true);
+  flush([[0, 0, 0, 0, 0, 0, 0]].length ? [] : [], doorMat, true); // no-op guard
+  // door leaf needs its own material; re-flush leaf separately
+  group.updateMatrixWorld(true);
+  return group;
+}
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = 'landscape';
+
+  let seed = 20240607;
+  function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+  function rr(a, b) { return a + rnd() * (b - a); }
+
+  const C = {
+    water: 0x3f8fb5, basin: 0x33424c, stone: 0xa8b0b8, stoneDark: 0x7e8890,
+    pebble: 0x9aa4ac,
+    wood: 0x7a5a3a, woodDark: 0x5a4028,
+    amber: 0xd4943a, amberGlow: 0xffb840,
+    birch: 0xe8e4dc, birchDark: 0x3a3a3a,
+    willow: 0x6a9a6a, willowDark: 0x4a7a4a,
+    canopyLight: 0x8ab88a, canopyMed: 0x7aaa7a, canopyDark: 0x5a8a5a,
+    grassDark: 0x4a8a4a, lotus: 0x4a8a5a, lotusDark: 0x3f7f4f,
+    blossom: 0xe8a0b8, ripple: 0xbfe8f2
+  };
+
+  const matCache = new Map();
+  function mat(color, opts) {
+    opts = opts || {};
+    const key = color + '|' + (opts.rough ?? 0.85) + '|' + (opts.metal ?? 0) + '|' +
+      (opts.emissive ?? 0) + '|' + (opts.ei ?? 1) + '|' + (opts.transparent ? 1 : 0) + '|' +
+      (opts.opacity ?? 1) + '|' + (opts.dw === false ? 1 : 0);
+    if (matCache.has(key)) return matCache.get(key);
+    const m = new THREE.MeshStandardMaterial({
+      color: color, roughness: opts.rough ?? 0.85, metalness: opts.metal ?? 0,
+      emissive: opts.emissive ?? 0x000000, emissiveIntensity: opts.ei ?? 1,
+      flatShading: true, transparent: opts.transparent ?? false, opacity: opts.opacity ?? 1,
+      side: opts.double ? THREE.DoubleSide : THREE.FrontSide, depthWrite: opts.dw !== false
+    });
+    matCache.set(key, m);
+    return m;
+  }
+
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const dummy = new THREE.Object3D();
+  function flush(items, material, collidable) {
+    if (!items.length) return null;
+    const im = new THREE.InstancedMesh(unitBox, material, items.length);
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      dummy.position.set(it[0], it[1], it[2]);
+      dummy.scale.set(it[3], it[4], it[5]);
+      dummy.rotation.set(0, it[6] || 0, 0);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = true; im.receiveShadow = true;
+    im.computeBoundingSphere();
+    im.userData.collidable = collidable !== false;
+    group.add(im);
+    return im;
+  }
+
+  const GROUND = 0.3;
+
+  // ---- lake basin (cool dark bed) + thin moonlit water, visibly separated ----
+  const basinGeo = new THREE.RingGeometry(6.0, 18.5, 72, 1);
+  basinGeo.rotateX(-Math.PI / 2);
+  const basin = new THREE.Mesh(basinGeo, mat(C.basin, { rough: 0.95 }));
+  basin.position.y = 0.05;
+  basin.receiveShadow = true;
+  basin.userData.collidable = true;
+  group.add(basin);
+
+  const waterGeo = new THREE.RingGeometry(6.6, 18.0, 72, 1);
+  waterGeo.rotateX(-Math.PI / 2);
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: C.water, roughness: 0.12, metalness: 0.35,
+    transparent: true, opacity: 0.6,
+    emissive: 0x2a7aa0, emissiveIntensity: 0.5,
+    side: THREE.DoubleSide, depthWrite: false, flatShading: true
+  });
+  const water = new THREE.Mesh(waterGeo, waterMat);
+  water.position.y = 0.16;
+  water.receiveShadow = true;
+  water.userData.collidable = false;
+  const waterGroup = new THREE.Group();
+  waterGroup.userData.collidable = false;
+  waterGroup.userData.motion = { type: 'bob', amplitude: 0.02, speed: 0.6, phase: 0 };
+  waterGroup.add(water);
+
+  // subtle ripple arcs, locked to the water bob, heights staggered >=0.02m
+  const rippleMat = new THREE.MeshStandardMaterial({
+    color: C.ripple, roughness: 0.3, metalness: 0.1,
+    emissive: 0x7fd0e8, emissiveIntensity: 0.55,
+    transparent: true, opacity: 0.16,
+    side: THREE.DoubleSide, depthWrite: false, flatShading: true
+  });
+  const RIPPLES = [
+    [9, 4, 0.9, 1.5, 1.2, 0.19],
+    [-8, 6, 1.1, 1.8, 2.4, 0.21],
+    [4, 10, 0.8, 1.4, 4.1, 0.23],
+    [-11, -6, 1.0, 1.7, 5.2, 0.19],
+    [6, -12, 1.2, 2.0, 0.6, 0.21]
+  ];
+  for (const rp of RIPPLES) {
+    const rg = new THREE.RingGeometry(rp[2], rp[3], 20, 1, rp[4], 1.6);
+    rg.rotateX(-Math.PI / 2);
+    const rm = new THREE.Mesh(rg, rippleMat);
+    rm.position.set(rp[0], rp[5], rp[1]);
+    rm.userData.collidable = false;
+    waterGroup.add(rm);
+  }
+  group.add(waterGroup);
+
+  // ---- pebbled inner waterline (contrast ring against glowing water) ----
+  const pebA = [], pebB = [];
+  const PN = 44;
+  for (let i = 0; i < PN; i++) {
+    const a = (i / PN) * Math.PI * 2 + rr(-0.03, 0.03);
+    const r = 6.45 + rr(-0.1, 0.1);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const s = rr(0.4, 0.62);
+    (i % 2 ? pebB : pebA).push([x, 0.17, z, s, 0.12, s, a]);
+  }
+  flush(pebA, mat(C.pebble, { rough: 0.9 }), true);
+  flush(pebB, mat(C.stoneDark, { rough: 0.9 }), true);
+
+  // ---- stone lake rim (corridor cut for causeway), hand-laid variation ----
+  const rimA = [], rimB = [];
+  let ri = 0;
+  for (let x = -19; x <= 19; x++) {
+    for (let z = -19; z <= 19; z++) {
+      const r = Math.hypot(x, z);
+      if (r < 17.6 || r > 18.7) continue;
+      if (Math.abs(x) <= 1 && z <= -9) continue;
+      const s = rr(0.85, 1.05);
+      (ri++ % 2 ? rimB : rimA).push([x, 0.21, z, s, 0.42, s, 0]);
+    }
+  }
+  flush(rimA, mat(C.stone, { rough: 0.92 }), true);
+  flush(rimB, mat(C.stoneDark, { rough: 0.92 }), true);
+
+  // ---- arched bridges (deck, posts, top + mid rails, stone abutments) ----
+  function bez(a, c, b, t) { const u = 1 - t; return u * u * a + 2 * u * t * c + t * t * b; }
+  function dbz(a, c, b, t) { const u = 1 - t; return 2 * u * (c - a) + 2 * t * (b - c); }
+  const deckItems = [], postItems = [], railItems = [], midItems = [], abutItems = [];
+  function bridge(x1, z1, x2, z2, archH) {
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    if (len < 0.1) return;
+    const steps = Math.max(4, Math.round(len / 1.1));
+    const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
+    const dx = x2 - x1, dz = z2 - z1;
+    const px = -dz / len * 1.4, pz = dx / len * 1.4;
+    const ccx = mx + px, ccz = mz + pz;
+    const ang = Math.atan2(dx, dz);
+    for (let i = 0; i < steps; i++) {
+      const tm = (i + 0.5) / steps;
+      const bx = bez(x1, ccx, x2, tm), bz = bez(z1, ccz, z2, tm);
+      const by = GROUND + 0.05 + Math.sin(tm * Math.PI) * archH;
+      const tx = dbz(x1, ccx, x2, tm), tz = dbz(z1, ccz, z2, tm);
+      const tl = Math.hypot(tx, tz) || 1;
+      const segAng = Math.atan2(tx, tz);
+      const segLen = (len / steps) * 1.25;
+      deckItems.push([bx, by - 0.1, bz, 2.0, 0.2, segLen, segAng]);
+      const nx = -tz / tl, nz = tx / tl;
+      for (let s = -1; s <= 1; s += 2) {
+        const ox = bx + nx * 0.9 * s, oz = bz + nz * 0.9 * s;
+        postItems.push([ox, by + 0.5, oz, 0.1, 1.0, 0.1, 0]);
+        railItems.push([ox, by + 1.0, oz, 0.14, 0.14, segLen, segAng]);
+        midItems.push([ox, by + 0.62, oz, 0.07, 0.09, segLen, segAng]);
+      }
+    }
+    const ex1 = x1 + (dx / len) * 0.15, ez1 = z1 + (dz / len) * 0.15;
+    const ex2 = x2 - (dx / len) * 0.15, ez2 = z2 - (dz / len) * 0.15;
+    abutItems.push([ex1, 0.21, ez1, 2.1, 0.24, 1.3, ang]);
+    abutItems.push([ex2, 0.21, ez2, 2.1, 0.24, 1.3, ang]);
+  }
+  bridge(0, -9, 0, -5.9, 0.35);
+  bridge(5.2, -2.3, 9.9, -4.4, 0.4);
+  bridge(-5.2, 3.3, -8.6, 5.6, 0.4);
+  flush(deckItems, mat(C.wood, { rough: 0.85 }), true);
+  flush(postItems, mat(C.woodDark, { rough: 0.8 }), true);
+  flush(railItems, mat(C.woodDark, { rough: 0.8 }), true);
+  flush(midItems, mat(C.wood, { rough: 0.8 }), true);
+  flush(abutItems, mat(C.stoneDark, { rough: 0.9 }), true);
+
+  // ---- moon gate ring (right island) ----
+  const gx = 12.5, gz = -5.5, GN = 28, GR = 1.9;
+  const gateWall = [], gateCap = [];
+  for (let i = 0; i < GN; i++) {
+    const a = (i / GN) * Math.PI * 2;
+    const x = gx + Math.cos(a) * GR, z = gz + Math.sin(a) * GR;
+    gateWall.push([x, GROUND + 2.85, z, 0.8, 5.7, 0.5, a + Math.PI / 2]);
+    gateCap.push([x, GROUND + 5.85, z, 0.9, 0.3, 0.6, a + Math.PI / 2]);
+  }
+  flush(gateWall, mat(C.stone, { rough: 0.9 }), true);
+  flush(gateCap, mat(C.stoneDark, { rough: 0.9 }), true);
+  flush([[gx, GROUND + 0.15, gz, 4.6, 0.3, 4.6, 0]], mat(C.stoneDark, { rough: 0.9 }), true);
+
+  // ---- entrance gate (causeway end) ----
+  const gPad = [[-1.6, 0.15, -50, 0.8, 0.3, 0.8, 0], [1.6, 0.15, -50, 0.8, 0.3, 0.8, 0]];
+  const gCol = [[-1.6, 1.4, -50, 0.5, 2.8, 0.5, 0], [1.6, 1.4, -50, 0.5, 2.8, 0.5, 0]];
+  flush(gPad, mat(C.stoneDark, { rough: 0.9 }), true);
+  flush(gCol, mat(C.stoneDark, { rough: 0.9 }), true);
+  flush([[0, GROUND + 2.7, -50, 3.8, 0.4, 0.7, 0]], mat(C.stone, { rough: 0.9 }), true);
+  flush([[0, GROUND + 3.05, -50, 3.2, 0.25, 0.5, 0]], mat(C.amber, { rough: 0.5, metal: 0.4 }), true);
+
+  // ---- lanterns (pads, posts, caps, glowing bodies) ----
+  const LPOS = [[2, -44], [-2, -44], [2, -34], [-2, -34], [2, -24], [-2, -24],
+    [2.5, -2], [-2.5, -2], [2.5, 3], [-2.5, 3], [11, -7.5], [-9.5, 8.5]];
+  const lPad = [], lPost = [], lCap = [], lGlow = [];
+  for (const p of LPOS) {
+    lPad.push([p[0], GROUND / 2, p[1], 0.9, GROUND, 0.9, 0]);
+    lPost.push([p[0], GROUND + 0.4, p[1], 0.3, 0.8, 0.3, 0]);
+    lGlow.push([p[0], GROUND + 1.35, p[1], 0.42, 0.5, 0.42, 0]);
+    lCap.push([p[0], GROUND + 1.7, p[1], 0.5, 0.15, 0.5, 0]);
+  }
+  flush(lPad, mat(C.stoneDark, { rough: 0.9 }), true);
+  flush(lPost, mat(C.stoneDark, { rough: 0.9 }), true);
+  flush(lCap, mat(C.stoneDark, { rough: 0.9 }), true);
+  flush(lGlow, mat(C.amberGlow, { rough: 0.4, emissive: 0xff8820, ei: 1.0 }), false);
+
+  // ---- rocks ----
+  const rockA = [], rockB = [];
+  const RPOS = [[-20, -2], [18, 14], [20, -12], [-18, 12], [8, 20], [-6, -20]];
+  for (const p of RPOS) {
+    rockA.push([p[0], GROUND + 0.25, p[1], 0.9, 0.5, 0.7, 0]);
+    rockB.push([p[0] + 0.5, GROUND + 0.18, p[1] + 0.2, 0.6, 0.36, 0.6, 0]);
+  }
+  flush(rockA, mat(C.stoneDark, { rough: 0.95 }), true);
+  flush(rockB, mat(C.stone, { rough: 0.95 }), true);
+
+  // ---- trees: static trunks + swaying canopy groups anchored at base ----
+  const trunkA = [], trunkB = [];
+  function addTreeCanopy(tx, tz, h, sets, motion) {
+    const g = new THREE.Group();
+    g.position.set(tx, GROUND, tz);
+    g.userData.collidable = false;
+    g.userData.motion = motion;
+    for (const key in sets) {
+      const items = sets[key];
+      if (!items.length) continue;
+      const im = new THREE.InstancedMesh(unitBox, mat(C[key], { rough: 0.9 }), items.length);
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        dummy.position.set(it[0], it[1], it[2]);
+        dummy.scale.set(it[3], it[4], it[5]);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+      }
+      im.instanceMatrix.needsUpdate = true;
+      im.castShadow = true; im.receiveShadow = true;
+      im.computeBoundingSphere();
+      im.userData.collidable = false;
+      g.add(im);
+    }
+    group.add(g);
+  }
+  function birch(tx, tz, h) {
+    for (let i = 0; i < h; i++) {
+      (i % 3 === 0 ? trunkB : trunkA).push([tx, GROUND + i + 0.5, tz, 0.4, 1.0, 0.4, 0]);
+    }
+    const sets = { canopyLight: [], canopyMed: [], canopyDark: [] };
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = 0; dy <= 2; dy++) {
+      const r = Math.hypot(dx, dz, dy - 1);
+      if (r > 2.4 || r < 0.3) continue;
+      const key = dy < 1 ? 'canopyLight' : (dy === 1 ? 'canopyMed' : 'canopyDark');
+      sets[key].push([dx * 0.9, h + dy * 0.9 + 0.2, dz * 0.9, 1.1, 0.9, 1.1]);
+    }
+    addTreeCanopy(tx, tz, h, sets, { type: 'sway', amplitude: 0.022, speed: 0.7, phase: rnd() * 6.28 });
+  }
+  function willow(tx, tz, h) {
+    for (let i = 0; i < h; i++) trunkB.push([tx, GROUND + i + 0.5, tz, 0.4, 1.0, 0.4, 0]);
+    const sets = { willow: [], willowDark: [] };
+    for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) {
+      const r = Math.hypot(dx, dz);
+      if (r > 3.2) continue;
+      sets.willow.push([dx * 0.9, h + 0.4, dz * 0.9, 1.1, 0.8, 1.1]);
+      if (r <= 2) sets.willowDark.push([dx * 0.9, h + 1.1, dz * 0.9, 1.0, 0.7, 1.0]);
+    }
+    const drops = [[-3, 0], [3, 0], [0, -3], [0, 3], [-2, 2], [2, -2]];
+    for (const d of drops) sets.willowDark.push([d[0] * 0.9, h - 0.6, d[1] * 0.9, 0.7, 1.6, 0.7]);
+    addTreeCanopy(tx, tz, h, sets, { type: 'sway', amplitude: 0.015, speed: 0.5, phase: 0 });
+  }
+  birch(18, -14, 6); birch(-20, 4, 5); birch(16, 16, 6); birch(-16, -16, 5); birch(20, 8, 5);
+  willow(-11, 7, 4);
+  flush(trunkA, mat(C.birch, { rough: 0.8 }), true);
+  flush(trunkB, mat(C.woodDark, { rough: 0.85 }), true);
+
+  // ---- lotus leaves (two-tone) + blossoms, above ripple layer ----
+  function distToSeg(px, pz, ax, az, bx, bz) {
+    const abx = bx - ax, abz = bz - az;
+    const t = Math.max(0, Math.min(1, ((px - ax) * abx + (pz - az) * abz) / (abx * abx + abz * abz)));
+    return Math.hypot(px - (ax + abx * t), pz - (az + abz * t));
+  }
+  const leafA = [], leafB = [], blossomItems = [];
+  for (let i = 0; i < 110; i++) {
+    const a = rnd() * Math.PI * 2;
+    const r = rr(7.5, 16.0);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.abs(x) < 2.2 && z < 0) continue;
+    if (Math.hypot(x - 12.5, z + 5.5) < 5.2) continue;
+    if (Math.hypot(x + 11, z - 7) < 5.2) continue;
+    if (distToSeg(x, z, 5.2, -2.3, 9.9, -4.4) < 1.8) continue;
+    if (distToSeg(x, z, -5.2, 3.3, -8.6, 5.6) < 1.8) continue;
+    (i % 2 ? leafB : leafA).push([x, 0.28, z, rr(1.1, 1.5), 0.06, rr(1.1, 1.5), rnd() * Math.PI]);
+    if (i % 2 === 0) blossomItems.push([x + rr(-0.5, 0.5), 0.42, z + rr(-0.5, 0.5), 0.5, 0.3, 0.5, rnd() * Math.PI]);
+  }
+  const lmA = flush(leafA, mat(C.lotus, { rough: 0.7 }), false);
+  const lmB = flush(leafB, mat(C.lotusDark, { rough: 0.7 }), false);
+  if (lmA) lmA.castShadow = false;
+  if (lmB) lmB.castShadow = false;
+  const blossomGroup = new THREE.Group();
+  blossomGroup.userData.collidable = false;
+  blossomGroup.userData.motion = { type: 'bob', amplitude: 0.05, speed: 0.7, phase: 0 };
+  if (blossomItems.length) {
+    const bm = new THREE.InstancedMesh(unitBox, mat(C.blossom, { rough: 0.5, emissive: 0x301020, ei: 0.15 }), blossomItems.length);
+    for (let i = 0; i < blossomItems.length; i++) {
+      const it = blossomItems[i];
+      dummy.position.set(it[0], it[1], it[2]);
+      dummy.scale.set(it[3], it[4], it[5]);
+      dummy.rotation.set(0, it[6], 0);
+      dummy.updateMatrix();
+      bm.setMatrixAt(i, dummy.matrix);
+    }
+    bm.instanceMatrix.needsUpdate = true;
+    bm.castShadow = true;
+    bm.computeBoundingSphere();
+    bm.userData.collidable = false;
+    blossomGroup.add(bm);
+  }
+  group.add(blossomGroup);
+
+  // ---- shrubs ----
+  const bushItems = [];
+  function bush(bx, bz) {
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      if (Math.hypot(dx, dz) > 1.5) continue;
+      const hh = 0.6 + rnd() * 0.5;
+      bushItems.push([bx + dx * 0.7, GROUND + hh / 2, bz + dz * 0.7, 0.9, hh, 0.9, 0]);
+    }
+  }
+  bush(-22, 6); bush(22, -6); bush(-14, 20); bush(14, -20); bush(24, 4); bush(-24, -4);
+  const bm2 = flush(bushItems, mat(C.canopyMed, { rough: 0.9 }), false);
+  if (bm2) bm2.receiveShadow = true;
+
+  // ---- modest grass clusters on the ring ----
+  const tuftItems = [];
+  for (let i = 0; i < 30; i++) {
+    const a = rnd() * Math.PI * 2;
+    const r = rr(19.5, 25.0);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.abs(x) <= 1.5 && z <= -9) continue;
+    tuftItems.push([x, GROUND + 0.11, z, 0.5, 0.22, 0.5, rnd() * Math.PI]);
+  }
+  flush(tuftItems, mat(C.grassDark, { rough: 0.9 }), false);
+
+  group.updateMatrixWorld(true);
+  return group;
+}
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = 'details';
+
+  const FLOORS = [2, 8, 14, 20, 26];
+  const HALFS = [7, 6.1, 5.2, 4.3, 3.4];
+  const RAIL_H = 1.05;
+  const OPEN = 1.8;
+
+  const matCache = new Map();
+  function mat(color, opts) {
+    opts = opts || {};
+    const key = color + '|' + (opts.rough ?? 0.85) + '|' + (opts.metal ?? 0);
+    if (matCache.has(key)) return matCache.get(key);
+    const m = new THREE.MeshStandardMaterial({
+      color: color, roughness: opts.rough ?? 0.85, metalness: opts.metal ?? 0, flatShading: true
+    });
+    matCache.set(key, m);
+    return m;
+  }
+
+  const railWood = mat(0x5a4028, { rough: 0.8 });
+  const gold = mat(0xc48a30, { rough: 0.3, metal: 0.85 });
+  const stone = mat(0x9aa2ab, { rough: 0.9 });
+  const ivory = mat(0xe8e2cf, { rough: 0.7 });
+
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const sphereGeo = new THREE.SphereGeometry(0.16, 12, 9);
+  const dummy = new THREE.Object3D();
+
+  function flushBox(items, material, collidable) {
+    if (!items.length) return;
+    const im = new THREE.InstancedMesh(unitBox, material, items.length);
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      dummy.position.set(it[0], it[1], it[2]);
+      dummy.scale.set(it[3], it[4], it[5]);
+      dummy.rotation.set(0, it[6] || 0, 0);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = true; im.receiveShadow = true;
+    im.computeBoundingSphere();
+    im.userData.collidable = collidable !== false;
+    group.add(im);
+  }
+
+  function flushSphere(items, material, collidable) {
+    if (!items.length) return;
+    const im = new THREE.InstancedMesh(sphereGeo, material, items.length);
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      dummy.position.set(it[0], it[1], it[2]);
+      const s = it[3] || 1;
+      dummy.scale.set(s, s, s);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = true; im.receiveShadow = true;
+    im.computeBoundingSphere();
+    im.userData.collidable = collidable !== false;
+    group.add(im);
+  }
+
+  const postItems = [], slatItems = [], topItems = [], botItems = [], sphereItems = [];
+
+  for (let i = 0; i < 5; i++) {
+    const F = FLOORS[i];
+    const s = HALFS[i] + 1.0;
+    const openFront = (i === 0);
+    const sides = [
+      { x1: -s, z1: -s, x2: s, z2: -s, front: true },
+      { x1: s, z1: -s, x2: s, z2: s, front: false },
+      { x1: s, z1: s, x2: -s, z2: s, front: false },
+      { x1: -s, z1: s, x2: -s, z2: -s, front: false }
+    ];
+
+    for (const sd of sides) {
+      const len = Math.hypot(sd.x2 - sd.x1, sd.z2 - sd.z1);
+      const alongX = Math.abs(sd.x2 - sd.x1) > 0.01;
+      function pos(u) {
+        if (alongX) return [sd.x1 + (sd.x2 - sd.x1) * u / len, sd.z1];
+        return [sd.x1, sd.z1 + (sd.z2 - sd.z1) * u / len];
+      }
+
+      const a = s - OPEN, b = s + OPEN;
+      const gateUs = (sd.front && openFront) ? [a, b] : [];
+      let bounds = [0, len, len / 4, len / 2, 3 * len / 4, ...gateUs];
+      if (sd.front && openFront) {
+        bounds = bounds.filter(u => !(u > a + 0.01 && u < b - 0.01));
+      }
+      bounds = Array.from(new Set(bounds.map(v => Math.round(v * 1000) / 1000))).sort((p, q) => p - q);
+
+      // posts (corners handled separately)
+      for (const u of bounds) {
+        if (u < 0.01 || u > len - 0.01) continue;
+        const isGate = gateUs.some(g => Math.abs(u - g) < 0.01);
+        const p = pos(u);
+        if (isGate) postItems.push([p[0], F + 0.57, p[1], 0.20, 1.14, 0.20, 0]);
+        else postItems.push([p[0], F + 0.55, p[1], 0.10, 1.10, 0.10, 0]);
+      }
+
+      // slats + rails per segment
+      for (let k = 0; k < bounds.length - 1; k++) {
+        const u0 = bounds[k], u1 = bounds[k + 1];
+        const mid = (u0 + u1) / 2;
+        if (sd.front && openFront && mid > a + 0.01 && mid < b - 0.01) continue;
+        const segLen = u1 - u0;
+        const p0 = pos(u0), p1 = pos(u1);
+        const cx = (p0[0] + p1[0]) / 2, cz = (p0[1] + p1[1]) / 2;
+        const m = Math.max(1, Math.round(segLen / 0.5));
+        for (let j = 0; j < m; j++) {
+          const u = u0 + (j + 0.5) * segLen / m;
+          const sp = pos(u);
+          slatItems.push([sp[0], F + 0.53, sp[1], 0.05, 0.86, 0.04, 0]);
+        }
+        if (alongX) {
+          topItems.push([cx, F + 1.00, cz, segLen, 0.12, 0.14, 0]);
+          botItems.push([cx, F + 0.12, cz, segLen, 0.10, 0.12, 0]);
+        } else {
+          topItems.push([cx, F + 1.00, cz, 0.14, 0.12, segLen, 0]);
+          botItems.push([cx, F + 0.12, cz, 0.12, 0.10, segLen, 0]);
+        }
+      }
+
+      // gate finials
+      if (sd.front && openFront) {
+        for (const g of gateUs) {
+          const gp = pos(g);
+          sphereItems.push([gp[0], F + 1.24, gp[1], 1]);
+        }
+      }
+    }
+
+    // corner posts + finials (once per corner)
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const x = sx * s, z = sz * s;
+      postItems.push([x, F + 0.55, z, 0.18, 1.10, 0.18, 0]);
+      sphereItems.push([x, F + 1.20, z, 1]);
+    }
+  }
+
+  flushBox(postItems, railWood, true);
+  flushBox(slatItems, railWood, true);
+  flushBox(topItems, railWood, true);
+  flushBox(botItems, railWood, true);
+  flushSphere(sphereItems, gold, true);
+
+  // ---- ground-floor door hardware / portal trim ----
+  const F0 = FLOORS[0], h0 = HALFS[0], dz = -h0;
+  flushBox([
+    [-0.7, F0 + 1.8, dz - 0.06, 0.06, 0.5, 0.10, 0],
+    [0.7, F0 + 1.8, dz - 0.06, 0.06, 0.5, 0.10, 0]
+  ], gold, true);
+  flushBox([[0, F0 + 3.2, dz - 0.04, 1.3, 0.45, 0.06, 0]], gold, true);
+  flushBox([[0, F0 + 3.2, dz - 0.06, 1.1, 0.30, 0.06, 0]], ivory, true);
+  flushBox([[0, F0 + 0.06, dz + 0.5, 2.4, 0.12, 0.8, 0]], stone, true);
+
+  group.updateMatrixWorld(true);
+  return group;
+}
+return createComponent(THREE);})());
+return root;
+}
+
+try {
+ const root=createGarden(THREE);
+ if(!root?.isGroup||root.name!=='garden-root')throw Error('Expected garden-root Group');
+ if(root.position.length()>1e-6||root.rotation.x||root.rotation.y||root.rotation.z||root.scale.distanceTo(new THREE.Vector3(1,1,1))>1e-6)throw Error('Root identity transform required');
+ const names=['terrain','structure','roofs','facade','landscape','details'];
+ for(const name of names){const c=root.children.find(x=>x.name===name);if(!c?.isGroup)throw Error('Missing named component Group: '+name);if(c.position.length()>1e-6||c.rotation.x||c.rotation.y||c.rotation.z||c.scale.distanceTo(new THREE.Vector3(1,1,1))>1e-6)throw Error('Component identity required: '+name);}
+ root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root);
+ const metrics={bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},components:{},meshes:0,triangles:0,motion:0};
+ if(bounds.isEmpty()||![...bounds.min.toArray(),...bounds.max.toArray()].every(Number.isFinite)||bounds.min.x< -56.01||bounds.max.x>56.01||bounds.min.z< -56.01||bounds.max.z>56.01||bounds.min.y< -.01||bounds.max.y>80.01)throw Error('Compact parcel bounds violation: '+JSON.stringify(metrics.bounds));
+ for(const child of root.children){const b=new THREE.Box3().setFromObject(child);metrics.components[child.name]={min:b.min.toArray(),max:b.max.toArray()};}
+ root.traverse(o=>{
+  if(o.isCamera||o.isLight)throw Error('Shared engine owns cameras/lights');
+  if(o.userData.motion){metrics.motion++;if(!root.children.find(x=>x.name==='landscape')?.getObjectById(o.id))throw Error('Motion permitted only under landscape');}
+  if(o.isMesh){metrics.meshes++;const p=o.geometry.attributes.position;if(!p?.count)throw Error('Mesh missing positions: '+o.name);for(let i=0;i<p.array.length;i++)if(!Number.isFinite(p.array[i]))throw Error('Nonfinite geometry: '+o.name);metrics.triangles+=(o.geometry.index?.count||p.count)/3*(o.isInstancedMesh?o.count:1);if(o.isInstancedMesh&&!Array.from(o.instanceMatrix.array).every(Number.isFinite))throw Error('Nonfinite instance matrix: '+o.name);}
+ });
+ if(!metrics.meshes||!metrics.motion)throw Error('Missing meshes or landscape motion');
+ if(metrics.meshes>3500||metrics.triangles>2000000)throw Error('Geometry budget exceeded: '+JSON.stringify({meshes:metrics.meshes,triangles:metrics.triangles}));
+ const copy=root.clone(true);copy.traverse(o=>{if(o.geometry){const g=new THREE.BufferGeometry();g.copy(o.geometry);o.geometry=g;}});const scene=new THREE.Scene();scene.add(copy);scene.updateMatrixWorld(true);
+ parent.postMessage({channel:'detailed-scene-export',scene:scene.toJSON(),metrics},'*');document.body.textContent='Exported';
+}catch(e){console.error(e);document.body.textContent=e.message;parent.postMessage({channel:'detailed-scene-export',error:e.message},'*');}
+</script></body></html>

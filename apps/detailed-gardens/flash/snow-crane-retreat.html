@@ -1,0 +1,1498 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script></head><body><script type="module">
+import * as THREE from 'three';function createGarden(THREE) {
+const root=new THREE.Group();root.name="garden-root";
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = 'terrain';
+
+  let seed = 20250214;
+  function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+  function rr(a, b) { return a + (b - a) * rnd(); }
+
+  const M = {};
+  function defMat(name, color, o) {
+    o = o || {};
+    M[name] = new THREE.MeshStandardMaterial({
+      color: color,
+      roughness: o.r !== undefined ? o.r : 0.85,
+      metalness: o.m || 0,
+      emissive: o.e || 0x000000,
+      emissiveIntensity: o.ei !== undefined ? o.ei : 1,
+      flatShading: true,
+      transparent: !!o.t,
+      opacity: o.o !== undefined ? o.o : 1,
+      depthWrite: o.dw !== undefined ? o.dw : true
+    });
+    return M[name];
+  }
+
+  defMat('ground', 0xeef2f7, { r: 0.95 });
+  defMat('snow', 0xf9fcff, { r: 0.9 });
+  defMat('path', 0xd9d3c2, { r: 0.85 });
+  defMat('stone', 0xbdb9ab, { r: 0.88 });
+  defMat('dormant', 0x8f8a6a, { r: 0.95 });
+
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const dummy = new THREE.Object3D();
+
+  function compose(x, y, z, sx, sy, sz, ry) {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    if (ry) q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry);
+    m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz));
+    return m;
+  }
+
+  function addIM(geo, mat, matrices, collidable, castShadow) {
+    if (!matrices.length) return;
+    const im = new THREE.InstancedMesh(geo, mat, matrices.length);
+    for (let i = 0; i < matrices.length; i++) im.setMatrixAt(i, matrices[i]);
+    im.instanceMatrix.needsUpdate = true;
+    if (im.computeBoundingSphere) im.computeBoundingSphere();
+    im.castShadow = !!castShadow;
+    im.receiveShadow = true;
+    im.userData.collidable = !!collidable;
+    group.add(im);
+  }
+
+  const ground = new THREE.Mesh(box, M.ground);
+  ground.position.set(0, 0.15, 0);
+  ground.scale.set(110, 0.3, 110);
+  ground.castShadow = false;
+  ground.receiveShadow = true;
+  ground.userData.collidable = true;
+  group.add(ground);
+
+  const pathMats = [];
+  function addPath(x, z, sx, sz) { pathMats.push(compose(x, 0.34, z, sx, 0.08, sz)); }
+  addPath(0, -35, 2.6, 30);
+  addPath(-24, -14, 36, 2.2);
+  addPath(24, -14, 36, 2.2);
+  addPath(28, -2.5, 2.2, 29);
+  addPath(28, 33, 2.2, 12);
+  addPath(42, 20, 8, 2.2);
+  addPath(-16, 0, 2.2, 34);
+  addPath(-19.5, 12, 7, 2.2);
+  addIM(box, M.path, pathMats, true, false);
+
+  const edgeMats = [];
+  edgeMats.push(compose(-1.55, 0.33, -35, 0.3, 0.06, 30));
+  edgeMats.push(compose(1.55, 0.33, -35, 0.3, 0.06, 30));
+  addIM(box, M.stone, edgeMats, true, false);
+
+  function clearGround(x, z) {
+    if (x < -54 || x > 54 || z < -54 || z > 54) return false;
+    if (Math.abs(x) < 12 && Math.abs(z) < 12) return false;
+    if (x > 16 && x < 40 && z > 11 && z < 29) return false;
+    if (x > 42 && x < 50 && z > 15 && z < 25) return false;
+    if (Math.abs(x) < 2 && z > -52 && z < -18) return false;
+    if (z > -16 && z < -12 && x > -43 && x < 43) return false;
+    if (x > 26 && x < 30 && z > -18 && z < 40) return false;
+    if (x > 37 && x < 47 && z > 18 && z < 22) return false;
+    if (x > -18 && x < -14 && z > -18 && z < 18) return false;
+    return true;
+  }
+
+  let placed = 0, guard = 0;
+  const dormantMats = [];
+  while (placed < 38 && guard < 1200) {
+    guard++;
+    const px = rr(-52, 52), pz = rr(-52, 52);
+    if (!clearGround(px, pz)) continue;
+    dormantMats.push(compose(px, 0.31, pz, rr(2, 5), 0.04, rr(1.6, 4)));
+    placed++;
+  }
+  addIM(box, M.dormant, dormantMats, false, false);
+
+  placed = 0; guard = 0;
+  const driftMats = [];
+  while (placed < 26 && guard < 900) {
+    guard++;
+    const dx = rr(-52, 52), dz = rr(-52, 52);
+    if (!clearGround(dx, dz)) continue;
+    driftMats.push(compose(dx, 0.32, dz, rr(2, 4), 0.05, rr(1.5, 3)));
+    placed++;
+  }
+  addIM(box, M.snow, driftMats, false, false);
+
+  return group;
+}
+
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = 'structure';
+
+  const floors = [2, 8, 14, 20, 26];
+  const half = [7, 6.1, 5.2, 4.3, 3.4];
+  const roofHalf = [10, 8.8, 7.6, 6.4, 5.2];
+  const bodyH = 4.0;
+  const deckProject = 1.15;
+  const groundTop = 0.3;
+
+  const M = {};
+  function defMat(name, color, o) {
+    o = o || {};
+    M[name] = new THREE.MeshStandardMaterial({
+      color: color,
+      roughness: o.r !== undefined ? o.r : 0.85,
+      metalness: o.m || 0,
+      emissive: o.e || 0x000000,
+      emissiveIntensity: o.ei !== undefined ? o.ei : 1,
+      flatShading: true
+    });
+    return M[name];
+  }
+
+  defMat('stone', 0xbdb9ab, { r: 0.88 });
+  defMat('step', 0xcfc9b8, { r: 0.85 });
+  defMat('snow', 0xf9fcff, { r: 0.9 });
+  defMat('deck', 0xe6e9ef, { r: 0.86 });
+  defMat('cedar', 0x4a2521, { r: 0.78 });
+  defMat('beam', 0x3a1f1c, { r: 0.75 });
+  defMat('red', 0x8e2a20, { r: 0.65 });
+  defMat('silver', 0xb4b8bd, { r: 0.45, m: 0.55 });
+
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const cyl = new THREE.CylinderGeometry(0.24, 0.30, 1, 12);
+  const UP = new THREE.Vector3(0, 1, 0);
+
+  function compose(x, y, z, sx, sy, sz, ry) {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    if (ry) q.setFromAxisAngle(UP, ry);
+    m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz));
+    return m;
+  }
+
+  function orientBox(x, y, z, dx, dy, dz, thickness) {
+    const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (!Number.isFinite(len) || len < 1e-6) return null;
+    const q = new THREE.Quaternion();
+    q.setFromUnitVectors(UP, new THREE.Vector3(dx / len, dy / len, dz / len));
+    const m = new THREE.Matrix4();
+    m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(thickness, len, thickness));
+    return m;
+  }
+
+  function addIM(geo, mat, matrices, collidable, castShadow) {
+    if (!matrices.length) return;
+    const im = new THREE.InstancedMesh(geo, mat, matrices.length);
+    for (let i = 0; i < matrices.length; i++) im.setMatrixAt(i, matrices[i]);
+    im.instanceMatrix.needsUpdate = true;
+    if (im.computeBoundingSphere) im.computeBoundingSphere();
+    im.castShadow = !!castShadow;
+    im.receiveShadow = true;
+    im.userData.collidable = !!collidable;
+    group.add(im);
+  }
+
+  const foundationMats = [];
+  foundationMats.push(compose(0, 1.07, 0, 17, 1.54, 17));
+  addIM(box, M.stone, foundationMats, true, true);
+
+  const stairMats = [];
+  const stairSideMats = [];
+  const N = 7;
+  const z0 = -20;
+  const z1 = -9;
+  const y0 = groundTop;
+  const y1 = 2;
+  const riser = (y1 - y0) / N;
+  const zStep = (z1 - z0) / N;
+  const zAbs = Math.abs(zStep);
+
+  for (let i = 0; i < N; i++) {
+    const yCenter = y0 + (i + 0.5) * riser;
+    const zCenter = z0 + (i + 0.5) * zStep;
+    stairMats.push(compose(0, yCenter, zCenter, 3.2, riser, zAbs));
+    stairSideMats.push(compose(1.72, yCenter, zCenter, 0.12, riser, zAbs));
+    stairSideMats.push(compose(-1.72, yCenter, zCenter, 0.12, riser, zAbs));
+  }
+
+  stairMats.push(compose(0, 1.92, -8.575, 4.0, 0.16, 0.85));
+  stairSideMats.push(compose(2.06, 1.92, -8.575, 0.12, 0.16, 0.85));
+  stairSideMats.push(compose(-2.06, 1.92, -8.575, 0.12, 0.16, 0.85));
+
+  addIM(box, M.step, stairMats, true, true);
+  addIM(box, M.stone, stairSideMats, true, true);
+
+  const columnMats = [];
+  const beamMats = [];
+  const silverMats = [];
+  const bracketMats = [];
+  const deckMats = [];
+  const trimMats = [];
+
+  for (let i = 0; i < floors.length; i++) {
+    const f = floors[i];
+    const h = half[i];
+    const rh = roofHalf[i];
+    const deckHalf = h + deckProject;
+    const deckWidth = 2 * deckHalf;
+
+    deckMats.push(compose(0, f - 0.08, 0, deckWidth, 0.16, deckWidth));
+
+    const frameLen = deckWidth - 0.2;
+    const frameY = f - 0.23;
+    const frameInset = deckHalf - 0.1;
+    beamMats.push(compose(0, frameY, -frameInset, frameLen, 0.12, 0.12));
+    beamMats.push(compose(0, frameY, frameInset, frameLen, 0.12, 0.12));
+    beamMats.push(compose(-frameInset, frameY, 0, 0.12, 0.12, frameLen));
+    beamMats.push(compose(frameInset, frameY, 0, 0.12, 0.12, frameLen));
+
+    const trimY = f - 0.045;
+    const trimInset = deckHalf - 0.04;
+    const trimLen = deckWidth - 0.08;
+    trimMats.push(compose(0, trimY, -trimInset, trimLen, 0.07, 0.08));
+    trimMats.push(compose(0, trimY, trimInset, trimLen, 0.07, 0.08));
+    trimMats.push(compose(-trimInset, trimY, 0, 0.08, 0.07, trimLen));
+    trimMats.push(compose(trimInset, trimY, 0, 0.08, 0.07, trimLen));
+
+    const colPos = [
+      [-h, -h], [h, -h], [-h, h], [h, h],
+      [0, -h], [0, h], [-h, 0], [h, 0]
+    ];
+
+    for (let c = 0; c < colPos.length; c++) {
+      const x = colPos[c][0];
+      const z = colPos[c][1];
+
+      columnMats.push(compose(x, f + 2, z, 1, bodyH, 1));
+
+      beamMats.push(compose(x, f - 0.10, z, 0.74, 0.16, 0.74));
+      beamMats.push(compose(x, f + 3.85, z, 0.78, 0.12, 0.78));
+      silverMats.push(compose(x, f + 3.93, z, 0.92, 0.12, 0.92));
+    }
+
+    beamMats.push(compose(0, f + 3.86, -h, 2 * h + 0.5, 0.22, 0.22));
+    beamMats.push(compose(0, f + 3.86, h, 2 * h + 0.5, 0.22, 0.22));
+    beamMats.push(compose(-h, f + 3.86, 0, 0.22, 0.22, 2 * h + 0.5));
+    beamMats.push(compose(h, f + 3.86, 0, 0.22, 0.22, 2 * h + 0.5));
+
+    beamMats.push(compose(0, f + 3.96, -rh, 2 * rh, 0.12, 0.12));
+    beamMats.push(compose(0, f + 3.96, rh, 2 * rh, 0.12, 0.12));
+    beamMats.push(compose(-rh, f + 3.96, 0, 0.12, 0.12, 2 * rh));
+    beamMats.push(compose(rh, f + 3.96, 0, 0.12, 0.12, 2 * rh));
+
+    const bracketLen = rh - h;
+    if (bracketLen > 0.35) {
+      const bracketMid = (rh + h) / 2;
+
+      for (let c = 0; c < colPos.length; c++) {
+        const x = colPos[c][0];
+        const z = colPos[c][1];
+
+        if (x === h) {
+          bracketMats.push(compose((h + rh) / 2, f + 3.98, z, bracketLen, 0.14, 0.18));
+          bracketMats.push(compose(rh, f + 3.98, z, 0.18, 0.12, 0.18));
+        }
+        if (x === -h) {
+          bracketMats.push(compose(-(h + rh) / 2, f + 3.98, z, bracketLen, 0.14, 0.18));
+          bracketMats.push(compose(-rh, f + 3.98, z, 0.18, 0.12, 0.18));
+        }
+        if (z === h) {
+          bracketMats.push(compose(x, f + 3.98, (h + rh) / 2, 0.18, 0.14, bracketLen));
+          bracketMats.push(compose(x, f + 3.98, rh, 0.18, 0.12, 0.18));
+        }
+        if (z === -h) {
+          bracketMats.push(compose(x, f + 3.98, -(h + rh) / 2, 0.18, 0.14, bracketLen));
+          bracketMats.push(compose(x, f + 3.98, -rh, 0.18, 0.12, 0.18));
+        }
+      }
+
+      const ps = [-h * 0.5, h * 0.5];
+      for (let pIndex = 0; pIndex < ps.length; pIndex++) {
+        const p = ps[pIndex];
+
+        bracketMats.push(compose(p, f + 3.98, -bracketMid, bracketLen, 0.14, 0.16));
+        bracketMats.push(compose(p, f + 3.98, -rh, 0.16, 0.12, 0.16));
+
+        bracketMats.push(compose(p, f + 3.98, bracketMid, bracketLen, 0.14, 0.16));
+        bracketMats.push(compose(p, f + 3.98, rh, 0.16, 0.12, 0.16));
+
+        bracketMats.push(compose(-bracketMid, f + 3.98, p, 0.16, 0.14, bracketLen));
+        bracketMats.push(compose(-rh, f + 3.98, p, 0.16, 0.12, 0.16));
+
+        bracketMats.push(compose(bracketMid, f + 3.98, p, 0.16, 0.14, bracketLen));
+        bracketMats.push(compose(rh, f + 3.98, p, 0.16, 0.12, 0.16));
+      }
+
+      for (let sx = -1; sx <= 1; sx += 2) {
+        for (let sz = -1; sz <= 1; sz += 2) {
+          const dx = sx * (rh - h);
+          const dz = sz * (rh - h);
+          const dy = 0.13;
+          const midX = sx * (h + rh) / 2;
+          const midZ = sz * (h + rh) / 2;
+          const midY = f + 3.985;
+          const m = orientBox(midX, midY, midZ, dx, dy, dz, 0.16);
+          if (m) bracketMats.push(m);
+        }
+      }
+    }
+  }
+
+  addIM(cyl, M.cedar, columnMats, true, true);
+  addIM(box, M.beam, beamMats, true, true);
+  addIM(box, M.silver, silverMats, true, true);
+  addIM(box, M.red, bracketMats, true, true);
+  addIM(box, M.deck, deckMats, true, true);
+  addIM(box, M.snow, trimMats, false, false);
+
+  return group;
+}
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = 'roofs';
+
+  const roofHalf = [10, 8.8, 7.6, 6.4, 5.2];
+  const roofBase = [6.2, 12.2, 18.2, 24.2, 30.2];
+  const thickness = 0.12;
+
+  const roofMat = new THREE.MeshStandardMaterial({
+    color: 0x1f4d44,
+    roughness: 0.66,
+    metalness: 0.12,
+    side: THREE.DoubleSide
+  });
+  const edgeMat = new THREE.MeshStandardMaterial({
+    color: 0xc9d3dd,
+    roughness: 0.28,
+    metalness: 0.72
+  });
+  const ribMat = new THREE.MeshStandardMaterial({
+    color: 0x173b34,
+    roughness: 0.72,
+    metalness: 0.08
+  });
+  const underRibMat = new THREE.MeshStandardMaterial({
+    color: 0x14332d,
+    roughness: 0.78,
+    metalness: 0.06
+  });
+  const finialMat = new THREE.MeshStandardMaterial({
+    color: 0xc9d3dd,
+    roughness: 0.24,
+    metalness: 0.78
+  });
+  const craneRedMat = new THREE.MeshStandardMaterial({
+    color: 0xc0392b,
+    roughness: 0.56,
+    metalness: 0.14
+  });
+
+  function roofHeight(u, v, base) {
+    const au = Math.abs(u);
+    const av = Math.abs(v);
+    const e = Math.max(au, av);
+    const c = au * av;
+    const a = Math.max(0, 1 - e);
+    return base + 1.5 * Math.pow(a, 1.4) + 0.65 * Math.pow(c, 1.4);
+  }
+
+  function makeRoofGeometry(h, base) {
+    const seg = 24;
+    const n = seg + 1;
+    const topCount = n * n;
+    const positions = [];
+    const indices = [];
+
+    for (let j = 0; j <= seg; j++) {
+      for (let i = 0; i <= seg; i++) {
+        const u = -1 + (2 * i) / seg;
+        const v = -1 + (2 * j) / seg;
+        positions.push(u * h, roofHeight(u, v, base), v * h);
+      }
+    }
+    for (let j = 0; j <= seg; j++) {
+      for (let i = 0; i <= seg; i++) {
+        const u = -1 + (2 * i) / seg;
+        const v = -1 + (2 * j) / seg;
+        positions.push(u * h, roofHeight(u, v, base) - thickness, v * h);
+      }
+    }
+
+    const ti = (i, j) => j * n + i;
+    const bi = (i, j) => topCount + j * n + i;
+
+    for (let j = 0; j < seg; j++) {
+      for (let i = 0; i < seg; i++) {
+        const a = ti(i, j), b = ti(i + 1, j), c = ti(i, j + 1), d = ti(i + 1, j + 1);
+        indices.push(a, c, b, c, d, b);
+      }
+    }
+    for (let j = 0; j < seg; j++) {
+      for (let i = 0; i < seg; i++) {
+        const a = bi(i, j), b = bi(i + 1, j), c = bi(i, j + 1), d = bi(i + 1, j + 1);
+        indices.push(a, b, c, c, d, b);
+      }
+    }
+
+    for (let i = 0; i < seg; i++) {
+      const tA = ti(i, 0), tB = ti(i + 1, 0), bA = bi(i, 0), bB = bi(i + 1, 0);
+      indices.push(tA, bA, tB, tB, bA, bB);
+    }
+    for (let i = 0; i < seg; i++) {
+      const tA = ti(i, seg), tB = ti(i + 1, seg), bA = bi(i, seg), bB = bi(i + 1, seg);
+      indices.push(tA, tB, bA, tB, bB, bA);
+    }
+    for (let j = 0; j < seg; j++) {
+      const tA = ti(0, j), tB = ti(0, j + 1), bA = bi(0, j), bB = bi(0, j + 1);
+      indices.push(tA, tB, bA, tB, bB, bA);
+    }
+    for (let j = 0; j < seg; j++) {
+      const tA = ti(seg, j), tB = ti(seg, j + 1), bA = bi(seg, j), bB = bi(seg, j + 1);
+      indices.push(tA, tB, bA, tB, bB, bA);
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  for (let i = 0; i < roofHalf.length; i++) {
+    const mesh = new THREE.Mesh(makeRoofGeometry(roofHalf[i], roofBase[i]), roofMat);
+    group.add(mesh);
+  }
+
+  function compose(x, y, z, sx, sy, sz, ry) {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    if (ry) q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry);
+    m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz));
+    return m;
+  }
+
+  function addInstanced(geometry, material, matrices) {
+    if (!matrices.length) return;
+    const im = new THREE.InstancedMesh(geometry, material, matrices.length);
+    for (let i = 0; i < matrices.length; i++) im.setMatrixAt(i, matrices[i]);
+    im.instanceMatrix.needsUpdate = true;
+    if (im.computeBoundingSphere) im.computeBoundingSphere();
+    if (im.computeBoundingBox) im.computeBoundingBox();
+    group.add(im);
+  }
+
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const sphereGeo = new THREE.SphereGeometry(0.16, 10, 8);
+
+  const edgeMatrices = [];
+  const cornerMatrices = [];
+  const topRibMatrices = [];
+  const underRibMatrices = [];
+
+  const N = 24;
+  const ribLines = [-0.72, -0.36, 0, 0.36, 0.72];
+  const ribSegments = 8;
+
+  for (let r = 0; r < roofHalf.length; r++) {
+    const h = roofHalf[r];
+    const base = roofBase[r];
+
+    for (const v of [-1, 1]) {
+      for (let s = 0; s < N; s++) {
+        const u0 = -1 + (2 * s) / N;
+        const u1 = -1 + (2 * (s + 1)) / N;
+        const um = (u0 + u1) / 2;
+        edgeMatrices.push(compose(um * h, roofHeight(um, v, base) - 0.055, v * h, (u1 - u0) * h + 0.03, 0.09, 0.18));
+      }
+    }
+
+    for (const u of [-1, 1]) {
+      for (let s = 0; s < N; s++) {
+        const v0 = -1 + (2 * s) / N;
+        const v1 = -1 + (2 * (s + 1)) / N;
+        const vm = (v0 + v1) / 2;
+        edgeMatrices.push(compose(u * h, roofHeight(u, vm, base) - 0.055, vm * h, (v1 - v0) * h + 0.03, 0.09, 0.18, Math.PI / 2));
+      }
+    }
+
+    for (const sx of [1, -1]) {
+      for (const sz of [1, -1]) {
+        cornerMatrices.push(compose(sx * h, roofHeight(1, 1, base) + 0.02, sz * h, 1, 1, 1));
+      }
+    }
+
+    const lines = [];
+    for (const val of ribLines) lines.push({ u: val, dir: 'z' });
+    for (const val of ribLines) lines.push({ v: val, dir: 'x' });
+
+    for (const line of lines) {
+      if (line.dir === 'z') {
+        const topOffset = 0.016;
+        const underOffset = -thickness - 0.020;
+        for (let s = 0; s < ribSegments; s++) {
+          const v0 = -1 + (2 * s) / ribSegments;
+          const v1 = -1 + (2 * (s + 1)) / ribSegments;
+          const vm = (v0 + v1) / 2;
+          topRibMatrices.push(compose(line.u * h, roofHeight(line.u, vm, base) + topOffset, vm * h, (v1 - v0) * h + 0.01, 0.06, 0.08, Math.PI / 2));
+          underRibMatrices.push(compose(line.u * h, roofHeight(line.u, vm, base) + underOffset, vm * h, (v1 - v0) * h + 0.01, 0.05, 0.07, Math.PI / 2));
+        }
+      } else {
+        const topOffset = 0.024;
+        const underOffset = -thickness - 0.014;
+        for (let s = 0; s < ribSegments; s++) {
+          const u0 = -1 + (2 * s) / ribSegments;
+          const u1 = -1 + (2 * (s + 1)) / ribSegments;
+          const um = (u0 + u1) / 2;
+          topRibMatrices.push(compose(um * h, roofHeight(um, line.v, base) + topOffset, line.v * h, (u1 - u0) * h + 0.01, 0.06, 0.08));
+          underRibMatrices.push(compose(um * h, roofHeight(um, line.v, base) + underOffset, line.v * h, (u1 - u0) * h + 0.01, 0.05, 0.07));
+        }
+      }
+    }
+  }
+
+  addInstanced(boxGeo, edgeMat, edgeMatrices);
+  addInstanced(sphereGeo, edgeMat, cornerMatrices);
+  addInstanced(boxGeo, ribMat, topRibMatrices);
+  addInstanced(boxGeo, underRibMat, underRibMatrices);
+
+  const topBase = roofBase[4];
+  const topCenterY = topBase + 1.5;
+
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 0.8, 10), finialMat);
+  shaft.position.y = topCenterY + 0.5;
+  group.add(shaft);
+
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), finialMat);
+  orb.position.y = topCenterY + 1.12;
+  group.add(orb);
+
+  const redCap = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), craneRedMat);
+  redCap.position.y = topCenterY + 1.44;
+  group.add(redCap);
+
+  return group;
+}
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = 'facade';
+
+  const floors = [2, 8, 14, 20, 26];
+  const half = [7, 6.1, 5.2, 4.3, 3.4];
+  const inset = 0.18;
+  const wallTh = 0.12;
+  const paneTh = 0.08;
+  const latticeTh = 0.04;
+  const trimTh = 0.06;
+  const doorTh = 0.1;
+  const bodyHeight = 4.0;
+  const windowBottom = 0.7;
+  const windowTop = 3.8;
+  const windowHeight = windowTop - windowBottom;
+  const doorHalf = 1.2;
+  const doorBottom = 0.08;
+  const doorTop = 2.7666666666666666;
+  const doorHeight = doorTop - doorBottom;
+  const doorLeafHalf = 0.6;
+  const doorLeafWidth = 1.12;
+
+  const M = {};
+  function defMat(name, color, o) {
+    o = o || {};
+    M[name] = new THREE.MeshStandardMaterial({
+      color: color,
+      roughness: o.r !== undefined ? o.r : 0.85,
+      metalness: o.m || 0,
+      emissive: o.e || 0x000000,
+      emissiveIntensity: o.ei !== undefined ? o.ei : 1,
+      flatShading: true
+    });
+    return M[name];
+  }
+
+  defMat('wall', 0xf4f8fc, { r: 0.9 });
+  defMat('trim', 0xe8eef6, { r: 0.86 });
+  defMat('pane', 0xf7ead3, { r: 0.45, e: 0xffd9a0, ei: 0.74 });
+  defMat('lattice', 0x242e38, { r: 0.68, m: 0.08 });
+  defMat('door', 0x2b343e, { r: 0.7 });
+
+  const box = new THREE.BoxGeometry(1, 1, 1);
+
+  function compose(x, y, z, sx, sy, sz, ry) {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    if (ry) q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry);
+    m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz));
+    return m;
+  }
+
+  function addIM(geo, mat, matrices, collidable, castShadow) {
+    if (!matrices.length) return;
+    const im = new THREE.InstancedMesh(geo, mat, matrices.length);
+    const bounds = new THREE.Box3();
+    const corner = new THREE.Vector3();
+
+    for (let i = 0; i < matrices.length; i++) {
+      im.setMatrixAt(i, matrices[i]);
+      for (let sx = -0.5; sx <= 0.5; sx += 0.5) {
+        for (let sy = -0.5; sy <= 0.5; sy += 0.5) {
+          for (let sz = -0.5; sz <= 0.5; sz += 0.5) {
+            corner.set(sx, sy, sz).applyMatrix4(matrices[i]);
+            bounds.expandByPoint(corner);
+          }
+        }
+      }
+    }
+
+    im.instanceMatrix.needsUpdate = true;
+    if (im.computeBoundingSphere) im.computeBoundingSphere();
+    im.userData.bounds = { min: bounds.min, max: bounds.max };
+    im.castShadow = !!castShadow;
+    im.receiveShadow = true;
+    im.userData.collidable = !!collidable;
+    group.add(im);
+  }
+
+  const wallMats = [];
+  const trimMats = [];
+  const paneMats = [];
+  const latticeMats = [];
+  const doorMats = [];
+
+  function addPanel(axis, sign, h, f, minT, maxT) {
+    const width = maxT - minT;
+    if (width <= 0.1) return;
+    const center = (minT + maxT) / 2;
+    const innerH = h - inset;
+    const wallCoord = sign * innerH;
+    const paneCoord = sign * (innerH + 0.06);
+    const latticeCoord = sign * (innerH + 0.12);
+    const trimCoord = sign * (innerH + 0.03);
+
+    if (axis === 'z') {
+      wallMats.push(compose(center, f + 2, wallCoord, width, bodyHeight, wallTh));
+      trimMats.push(compose(center, f + 0.64, trimCoord, width, 0.12, trimTh));
+      trimMats.push(compose(center, f + 3.86, trimCoord, width, 0.12, trimTh));
+    } else {
+      wallMats.push(compose(wallCoord, f + 2, center, wallTh, bodyHeight, width));
+      trimMats.push(compose(trimCoord, f + 0.64, center, trimTh, 0.12, width));
+      trimMats.push(compose(trimCoord, f + 3.86, center, trimTh, 0.12, width));
+    }
+
+    const cols = Math.max(2, Math.min(8, Math.round(width / 2.0)));
+    const rows = 3;
+    const cellW = width / cols;
+    const cellH = windowHeight / rows;
+
+    for (let r = 0; r < rows; r++) {
+      const pcY = f + windowBottom + (r + 0.5) * cellH;
+      for (let c = 0; c < cols; c++) {
+        const tc = minT + (c + 0.5) * cellW;
+        const pw = Math.max(0.2, cellW - 0.14);
+        const ph = Math.max(0.2, cellH - 0.14);
+        if (axis === 'z') {
+          paneMats.push(compose(tc, pcY, paneCoord, pw, ph, paneTh));
+        } else {
+          paneMats.push(compose(paneCoord, pcY, tc, paneTh, ph, pw));
+        }
+      }
+    }
+
+    for (let c = 0; c <= cols; c++) {
+      const tb = minT + c * cellW;
+      if (axis === 'z') {
+        latticeMats.push(compose(tb, f + 2.25, latticeCoord, 0.05, windowHeight, latticeTh));
+      } else {
+        latticeMats.push(compose(latticeCoord, f + 2.25, tb, latticeTh, windowHeight, 0.05));
+      }
+    }
+
+    for (let r = 0; r <= rows; r++) {
+      const y = f + windowBottom + r * cellH;
+      if (axis === 'z') {
+        latticeMats.push(compose(center, y, latticeCoord, width, 0.05, latticeTh));
+      } else {
+        latticeMats.push(compose(latticeCoord, y, center, latticeTh, 0.05, width));
+      }
+    }
+
+    if (cellW > 1.6) {
+      for (let c = 0; c < cols; c++) {
+        const tc = minT + (c + 0.5) * cellW;
+        if (axis === 'z') {
+          latticeMats.push(compose(tc, f + 2.25, latticeCoord, 0.04, windowHeight, latticeTh));
+        } else {
+          latticeMats.push(compose(latticeCoord, f + 2.25, tc, latticeTh, windowHeight, 0.04));
+        }
+      }
+    }
+  }
+
+  function addDoorAssembly(f, h) {
+    const innerH = h - inset;
+    const wallCoord = -innerH;
+    const doorCoord = -(innerH + 0.04);
+    const paneCoord = -(innerH + 0.06);
+    const latticeCoord = -(innerH + 0.12);
+
+    wallMats.push(compose(0, f + 3.9, wallCoord, doorHalf * 2, 0.2, wallTh));
+
+    const doorCenterY = f + doorBottom + doorHeight / 2;
+    doorMats.push(compose(-doorLeafHalf, doorCenterY, doorCoord, doorLeafWidth, doorHeight, doorTh));
+    doorMats.push(compose(doorLeafHalf, doorCenterY, doorCoord, doorLeafWidth, doorHeight, doorTh));
+
+    const doorFrameHeight = doorTop - doorBottom;
+    const doorFrameCenterY = f + doorBottom + doorFrameHeight / 2;
+    latticeMats.push(compose(-doorHalf, doorFrameCenterY, latticeCoord, 0.06, doorFrameHeight, latticeTh));
+    latticeMats.push(compose(doorHalf, doorFrameCenterY, latticeCoord, 0.06, doorFrameHeight, latticeTh));
+
+    latticeMats.push(compose(0, f + doorTop + 0.03, latticeCoord, doorHalf * 2, 0.06, latticeTh));
+    latticeMats.push(compose(0, f + windowTop, latticeCoord, doorHalf * 2, 0.06, latticeTh));
+
+    const transomFrameHeight = windowTop - doorTop;
+    const transomFrameCenterY = f + doorTop + transomFrameHeight / 2;
+    latticeMats.push(compose(0, transomFrameCenterY, latticeCoord, 0.05, transomFrameHeight, latticeTh));
+    latticeMats.push(compose(0, transomFrameCenterY, latticeCoord, doorHalf * 2 - 0.08, 0.04, latticeTh));
+
+    const transomPaneBottom = f + doorTop + 0.06;
+    const transomPaneTop = f + windowTop - 0.03;
+    const transomPaneH = transomPaneTop - transomPaneBottom;
+    const transomPaneW = doorHalf * 2 - 0.14;
+    if (transomPaneH > 0.2 && transomPaneW > 0.2) {
+      paneMats.push(compose(0, (transomPaneBottom + transomPaneTop) / 2, paneCoord, transomPaneW, transomPaneH, paneTh));
+    }
+  }
+
+  for (let i = 0; i < floors.length; i++) {
+    const f = floors[i];
+    const h = half[i];
+    const innerH = h - inset;
+
+    if (i === 0) {
+      addPanel('z', -1, h, f, -innerH, -doorHalf);
+      addPanel('z', -1, h, f, doorHalf, innerH);
+      addDoorAssembly(f, h);
+    } else {
+      addPanel('z', -1, h, f, -innerH, innerH);
+    }
+
+    addPanel('z', 1, h, f, -innerH, innerH);
+    addPanel('x', -1, h, f, -innerH, innerH);
+    addPanel('x', 1, h, f, -innerH, innerH);
+  }
+
+  addIM(box, M.wall, wallMats, true, true);
+  addIM(box, M.trim, trimMats, false, false);
+  addIM(box, M.pane, paneMats, false, false);
+  addIM(box, M.lattice, latticeMats, false, false);
+  addIM(box, M.door, doorMats, true, true);
+
+  return group;
+}
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = 'landscape';
+
+  let seed = 20250214;
+  function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+
+  const M = {};
+  function defMat(name, color, o) {
+    o = o || {};
+    M[name] = new THREE.MeshStandardMaterial({
+      color: color,
+      roughness: o.r !== undefined ? o.r : 0.85,
+      metalness: o.m || 0,
+      emissive: o.e || 0x000000,
+      emissiveIntensity: o.ei !== undefined ? o.ei : 1,
+      flatShading: true,
+      transparent: !!o.t,
+      opacity: o.o !== undefined ? o.o : 1,
+      depthWrite: o.dw !== undefined ? o.dw : true
+    });
+    return M[name];
+  }
+
+  defMat('basin', 0x46586a, { r: 0.8 });
+  defMat('iceEdge', 0xe8f7ff, { r: 0.2, t: true, o: 0.9, dw: false });
+  defMat('ice', 0x8fd0ee, { r: 0.1, t: true, o: 0.9, dw: false });
+  defMat('floe', 0xd8f0fb, { r: 0.25, t: true, o: 0.85, dw: false });
+  defMat('iceCrack', 0x5a7f92, { r: 0.35, t: true, o: 0.7, dw: false });
+  defMat('snow', 0xf9fcff, { r: 0.9 });
+  defMat('snowDk', 0xe8f2f8, { r: 0.92 });
+  defMat('cedar', 0x33241a, { r: 0.8 });
+  defMat('red', 0xc0392b, { r: 0.6 });
+  defMat('redDk', 0x8e2a20, { r: 0.65 });
+  defMat('stone', 0xbdb9ab, { r: 0.88 });
+  defMat('stoneDk', 0x9a978c, { r: 0.9 });
+  defMat('step', 0xcfc9b8, { r: 0.85 });
+  defMat('bark', 0x463527, { r: 0.9 });
+  defMat('barkLt', 0x604c38, { r: 0.9 });
+  defMat('pine', 0x2c5a45, { r: 0.9 });
+  defMat('pineDk', 0x21463a, { r: 0.9 });
+  defMat('pineLt', 0x3d7358, { r: 0.9 });
+  defMat('glow', 0xffd9a0, { r: 0.5, e: 0xff9a3c, ei: 1.6 });
+  defMat('reed', 0xcbb98c, { r: 0.9 });
+  defMat('craneW', 0xfafaf5, { r: 0.7 });
+  defMat('craneBk', 0x26262b, { r: 0.7 });
+  defMat('lime', 0xf1eee4, { r: 0.9 });
+  defMat('shrub', 0x2f624b, { r: 0.9 });
+  defMat('grass', 0x8fae7b, { r: 0.9 });
+
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
+  const cone12 = new THREE.ConeGeometry(0.5, 1, 12);
+
+  function compose(x, y, z, sx, sy, sz, ry) {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    if (ry) q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry);
+    m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz));
+    return m;
+  }
+
+  function addIM(geo, mat, matrices, collidable, castShadow, target) {
+    if (!matrices.length) return;
+    const im = new THREE.InstancedMesh(geo, mat, matrices.length);
+    for (let i = 0; i < matrices.length; i++) im.setMatrixAt(i, matrices[i]);
+    im.instanceMatrix.needsUpdate = true;
+    if (im.computeBoundingSphere) im.computeBoundingSphere();
+    im.castShadow = !!castShadow;
+    im.receiveShadow = true;
+    im.userData.collidable = !!collidable;
+    (target || group).add(im);
+  }
+
+  addIM(box, M.basin, [compose(28, 0.36, 20, 20.4, 0.08, 14.4)], true, false);
+  addIM(box, M.iceEdge, [
+    compose(28, 0.56, 12.8, 20.8, 0.5, 0.5),
+    compose(28, 0.56, 27.2, 20.8, 0.5, 0.5),
+    compose(17.8, 0.56, 20, 0.5, 0.5, 14.8),
+    compose(38.2, 0.56, 20, 0.5, 0.5, 14.8)
+  ], false, false);
+  addIM(box, M.snow, [
+    compose(28, 0.86, 12.8, 20.8, 0.06, 0.5),
+    compose(28, 0.86, 27.2, 20.8, 0.06, 0.5),
+    compose(17.8, 0.86, 20, 0.5, 0.06, 14.8),
+    compose(38.2, 0.86, 20, 0.5, 0.06, 14.8)
+  ], false, true);
+  addIM(box, M.ice, [compose(28, 0.46, 20, 19.6, 0.06, 13.6)], false, false);
+  addIM(box, M.floe, [
+    compose(23.5, 0.57, 16.5, 2.6, 0.12, 1.8),
+    compose(32.5, 0.57, 23.5, 2.4, 0.12, 1.6),
+    compose(31.5, 0.58, 16.0, 1.8, 0.12, 1.4),
+    compose(22.5, 0.57, 24.5, 2.0, 0.12, 1.5),
+    compose(28, 0.59, 20, 3.0, 0.12, 2.2),
+    compose(26, 0.57, 21.5, 1.6, 0.12, 1.2),
+    compose(30, 0.58, 18.5, 1.4, 0.12, 1.1)
+  ], false, false);
+  addIM(box, M.iceCrack, [
+    compose(20.5, 0.53, 20, 0.08, 0.02, 3.2),
+    compose(35.5, 0.53, 20, 0.08, 0.02, 3.2),
+    compose(28, 0.53, 14.2, 4.2, 0.02, 0.08),
+    compose(28, 0.53, 25.8, 4.2, 0.02, 0.08),
+    compose(24.5, 0.53, 26.2, 2.2, 0.02, 0.08),
+    compose(31.5, 0.53, 13.8, 2.2, 0.02, 0.08)
+  ], false, false);
+  addIM(box, M.snowDk, [
+    compose(16, 0.42, 14, 3.2, 0.04, 2.2),
+    compose(40, 0.42, 14, 3.2, 0.04, 2.2),
+    compose(16, 0.42, 26, 3.2, 0.04, 2.2),
+    compose(40, 0.42, 26, 3.2, 0.04, 2.2),
+    compose(20, 0.42, 30, 4.0, 0.04, 2.0),
+    compose(36, 0.42, 30, 4.0, 0.04, 2.0),
+    compose(28, 0.42, 31, 5.0, 0.04, 1.8),
+    compose(28, 0.42, 9, 5.0, 0.04, 1.8)
+  ], false, true);
+
+  addIM(box, M.cedar, [compose(28, 0.9, 20, 2.4, 0.2, 14)], true, true);
+  addIM(box, M.snow, [compose(28, 1.06, 20, 2.2, 0.08, 13.6)], false, true);
+  addIM(box, M.red, [
+    compose(26.85, 1.95, 20, 0.12, 0.12, 14),
+    compose(29.15, 1.95, 20, 0.12, 0.12, 14)
+  ], true, true);
+  addIM(box, M.redDk, [
+    compose(26.85, 1.45, 20, 0.08, 0.08, 14),
+    compose(29.15, 1.45, 20, 0.08, 0.08, 14)
+  ], true, true);
+  const bridgePostMats = [];
+  const bridgePostSnow = [];
+  for (let bi = 0; bi < 8; bi++) {
+    const bz = 13.5 + bi * 1.7;
+    bridgePostMats.push(compose(26.85, 1.4, bz, 0.14, 1.0, 0.14));
+    bridgePostMats.push(compose(29.15, 1.4, bz, 0.14, 1.0, 0.14));
+    bridgePostSnow.push(compose(26.85, 1.94, bz, 0.18, 0.04, 0.18));
+    bridgePostSnow.push(compose(29.15, 1.94, bz, 0.18, 0.04, 0.18));
+  }
+  addIM(box, M.redDk, bridgePostMats, true, true);
+  addIM(box, M.snow, bridgePostSnow, false, true);
+  addIM(box, M.snow, [
+    compose(26.85, 2.06, 20, 0.16, 0.06, 14),
+    compose(29.15, 2.06, 20, 0.16, 0.06, 14)
+  ], false, true);
+  addIM(box, M.stone, [
+    compose(28, 0.4, 12.6, 2.6, 0.8, 1.0),
+    compose(28, 0.4, 27.4, 2.6, 0.8, 1.0)
+  ], true, true);
+  addIM(box, M.step, [
+    compose(28, 0.45, 12.0, 2.4, 0.3, 1.2),
+    compose(28, 0.92, 11.6, 2.4, 0.6, 1.2),
+    compose(28, 0.45, 28.0, 2.4, 0.3, 1.2),
+    compose(28, 0.92, 28.4, 2.4, 0.6, 1.2)
+  ], true, true);
+
+  addIM(cyl, M.cedar, [
+    compose(-1.9, 1.7, -50, 0.56, 2.8, 0.56),
+    compose(1.9, 1.7, -50, 0.56, 2.8, 0.56)
+  ], true, true);
+  addIM(box, M.stone, [
+    compose(-1.9, 0.45, -50, 1.0, 0.3, 1.0),
+    compose(1.9, 0.45, -50, 1.0, 0.3, 1.0)
+  ], true, true);
+  addIM(box, M.red, [compose(0, 3.05, -50, 4.4, 0.12, 0.5)], true, true);
+  addIM(box, M.cedar, [compose(0, 3.25, -50, 4.8, 0.35, 0.7)], true, true);
+  addIM(box, M.snow, [
+    compose(-1.9, 3.14, -50, 0.62, 0.04, 0.62),
+    compose(1.9, 3.14, -50, 0.62, 0.04, 0.62),
+    compose(0, 3.17, -50, 4.5, 0.06, 0.55),
+    compose(0, 3.48, -50, 4.9, 0.06, 0.75)
+  ], false, true);
+  addIM(box, M.craneW, [
+    compose(0, 3.0, -50.3, 1.2, 0.1, 0.1),
+    compose(0.5, 3.15, -50.3, 0.12, 0.3, 0.12),
+    compose(-0.5, 3.15, -50.3, 0.12, 0.3, 0.12)
+  ], false, false);
+  addIM(box, M.craneBk, [
+    compose(0.62, 3.15, -50.3, 0.06, 0.06, 0.2),
+    compose(-0.62, 3.15, -50.3, 0.06, 0.06, 0.2)
+  ], false, false);
+  addIM(box, M.red, [
+    compose(0.5, 3.32, -50.3, 0.14, 0.1, 0.14),
+    compose(-0.5, 3.32, -50.3, 0.14, 0.1, 0.14)
+  ], false, false);
+
+  addIM(box, M.lime, [compose(46, 0.45, 20, 7, 0.3, 7)], true, true);
+  addIM(box, M.snow, [compose(46, 0.65, 20, 6.8, 0.06, 6.8)], false, true);
+  const pavCols = [];
+  for (let px = 0; px < 2; px++) {
+    for (let pz = 0; pz < 2; pz++) {
+      pavCols.push(compose(44.2 + px * 3.6, 1.9, 18.2 + pz * 3.6, 0.44, 2.6, 0.44));
+    }
+  }
+  addIM(cyl, M.cedar, pavCols, true, true);
+  addIM(box, M.cedar, [
+    compose(46, 3.15, 18.2, 7, 0.08, 0.08),
+    compose(46, 3.15, 21.8, 7, 0.08, 0.08),
+    compose(44.2, 3.15, 20, 0.08, 0.08, 7),
+    compose(47.8, 3.15, 20, 0.08, 0.08, 7)
+  ], true, true);
+  addIM(box, M.snow, [
+    compose(46, 3.25, 18.2, 7, 0.06, 0.10),
+    compose(46, 3.25, 21.8, 7, 0.06, 0.10),
+    compose(44.2, 3.25, 20, 0.10, 0.06, 7),
+    compose(47.8, 3.25, 20, 0.10, 0.06, 7)
+  ], false, true);
+  addIM(box, M.step, [compose(44, 0.45, 20.5, 1.4, 0.3, 2.4)], true, true);
+
+  const rockMats = [];
+  const rockSnowMats = [];
+  function rock(x, z, gy) {
+    rockMats.push(compose(x, gy + 0.3, z, 1.3, 0.6, 1.1));
+    rockMats.push(compose(x + 0.9, gy + 0.2, z + 0.4, 0.9, 0.4, 0.8));
+    rockMats.push(compose(x - 0.7, gy + 0.22, z + 0.5, 0.8, 0.44, 0.7));
+    rockSnowMats.push(compose(x + 0.1, gy + 0.72, z + 0.1, 1.0, 0.12, 0.85));
+    rockSnowMats.push(compose(x + 0.9, gy + 0.52, z + 0.4, 0.7, 0.1, 0.6));
+  }
+  rock(-28, -12, 0.3); rock(-36, 2, 0.3); rock(-31, 14, 0.3);
+  rock(14, 12, 0.3); rock(40, 12, 0.3); rock(24, 34, 0.3);
+  rock(-20, 36, 0.3); rock(44, -10, 0.3); rock(-44, -28, 0.3); rock(48, 24, 0.3);
+  rock(-14, 18, 0.3); rock(14, 18, 0.3); rock(-12, 14, 0.3); rock(12, 14, 0.3);
+  rock(12, 24, 0.3); rock(39, 31, 0.3); rock(26, 31, 0.3); rock(-34, 30, 0.3);
+  addIM(box, M.stone, rockMats, true, true);
+  addIM(box, M.snow, rockSnowMats, false, true);
+
+  const lanternStone = [];
+  const lanternGlow = [];
+  const lanternCap = [];
+  const lanternSnow = [];
+  function lantern(x, z, gy) {
+    lanternStone.push(compose(x, gy + 0.3, z, 0.6, 0.6, 0.6));
+    lanternGlow.push(compose(x, gy + 1.02, z, 0.5, 0.8, 0.5));
+    lanternCap.push(compose(x, gy + 1.6, z, 0.7, 0.18, 0.7));
+    lanternSnow.push(compose(x, gy + 1.75, z, 0.6, 0.08, 0.6));
+  }
+  lantern(2.6, -46, 0.3); lantern(-2.6, -42, 0.3);
+  lantern(2.6, -38, 0.3); lantern(-2.6, -34, 0.3);
+  lantern(2.6, -30, 0.3); lantern(-2.6, -26, 0.3);
+  lantern(-30, -15.4, 0.3); lantern(-12, -15.4, 0.3); lantern(12, -15.4, 0.3); lantern(30, -15.4, 0.3);
+  lantern(26.4, -8, 0.3); lantern(26.4, 4, 0.3); lantern(26.4, 10, 0.3);
+  lantern(30, 30, 0.3); lantern(30, 36, 0.3);
+  lantern(-17.6, -8, 0.3); lantern(-17.6, 4, 0.3); lantern(-17.6, 12, 0.3);
+  lantern(16, 12, 0.3); lantern(40, 12, 0.3); lantern(16, 28, 0.3); lantern(40, 28, 0.3);
+  lantern(-3, 12.9, 0.3); lantern(3, 12.9, 0.3);
+  lantern(44, 16, 0.3); lantern(48, 16, 0.3);
+  addIM(box, M.stone, lanternStone, true, true);
+  addIM(box, M.glow, lanternGlow, false, false);
+  addIM(box, M.stoneDk, lanternCap, true, true);
+  addIM(box, M.snow, lanternSnow, false, true);
+
+  function reedGroup(name, gx, gz, count, phase) {
+    const sg = new THREE.Group();
+    sg.name = name;
+    sg.position.set(gx, 0.36, gz);
+    sg.userData.collidable = false;
+    sg.userData.motion = { type: 'sway', amplitude: 0.015, speed: 0.5, phase: phase };
+    const reedMats = [];
+    const snowMats = [];
+    for (let ri = 0; ri < count; ri++) {
+      const rx = (rnd() - 0.5) * 2.2;
+      const rz = (rnd() - 0.5) * 2.2;
+      const rh = 0.9 + rnd() * 0.9;
+      reedMats.push(compose(rx, rh / 2, rz, 0.13, rh, 0.13));
+      snowMats.push(compose(rx, rh + 0.08, rz, 0.2, 0.08, 0.2));
+    }
+    addIM(box, M.reed, reedMats, false, true, sg);
+    addIM(box, M.snow, snowMats, false, false, sg);
+    group.add(sg);
+  }
+  reedGroup('reeds-pool-n', 28, 12.4, 9, 0);
+  reedGroup('reeds-pool-s', 28, 27.6, 8, 2.1);
+  reedGroup('reeds-entrance', -4.5, -47, 7, 3.4);
+  reedGroup('reeds-west', -33, 12, 6, 4.2);
+
+  function shrubCluster(name, gx, gz, count, phase) {
+    const sg = new THREE.Group();
+    sg.name = name;
+    sg.position.set(gx, 0.3, gz);
+    sg.userData.collidable = false;
+    sg.userData.motion = { type: 'sway', amplitude: 0.015, speed: 0.5, phase: phase };
+    const shrubMats = [];
+    const snowMats = [];
+    for (let i = 0; i < count; i++) {
+      const rx = (rnd() - 0.5) * 3.4;
+      const rz = (rnd() - 0.5) * 3.4;
+      const sh = 0.45 + rnd() * 0.55;
+      const sr = 0.55 + rnd() * 0.5;
+      shrubMats.push(compose(rx, sh / 2, rz, sr, sh, sr));
+      snowMats.push(compose(rx, sh + 0.10, rz, sr * 0.75, 0.12, sr * 0.75));
+    }
+    addIM(box, M.shrub, shrubMats, false, true, sg);
+    addIM(box, M.snow, snowMats, false, false, sg);
+    group.add(sg);
+  }
+  const shrubs = [
+    ['shrub-pond-n', 18, 10, 6, 0.2],
+    ['shrub-pond-s', 38, 30, 6, 1.1],
+    ['shrub-pond-w', 18, 30, 5, 2.0],
+    ['shrub-pav', 42, 26, 5, 3.1],
+    ['shrub-west', -30, 18, 6, 4.0],
+    ['shrub-west2', -24, 28, 5, 4.8],
+    ['shrub-north', 20, 34, 5, 5.6],
+    ['shrub-entrance', -18, -30, 5, 6.4],
+    ['shrub-entrance2', 18, -30, 5, 7.2]
+  ];
+  for (let i = 0; i < shrubs.length; i++) {
+    const s = shrubs[i];
+    shrubCluster(s[0], s[1], s[2], s[3], s[4]);
+  }
+
+  function grassCluster(name, gx, gz, count, phase) {
+    const sg = new THREE.Group();
+    sg.name = name;
+    sg.position.set(gx, 0.3, gz);
+    sg.userData.collidable = false;
+    sg.userData.motion = { type: 'sway', amplitude: 0.015, speed: 0.5, phase: phase };
+    const mats = [];
+    for (let i = 0; i < count; i++) {
+      const rx = (rnd() - 0.5) * 2.8;
+      const rz = (rnd() - 0.5) * 2.8;
+      const gh = 0.35 + rnd() * 0.4;
+      mats.push(compose(rx, gh / 2, rz, 0.05, gh, 0.05));
+    }
+    addIM(box, M.grass, mats, false, false, sg);
+    group.add(sg);
+  }
+  const grassClusters = [
+    ['grass-pond-n', 22, 10, 8, 0.7],
+    ['grass-pond-s', 34, 30, 8, 1.6],
+    ['grass-pav', 44, 16, 7, 2.4],
+    ['grass-west', -34, 12, 7, 3.2],
+    ['grass-north', 28, 34, 7, 4.1],
+    ['grass-entrance', -14, -42, 6, 4.9],
+    ['grass-entrance2', 14, -42, 6, 5.7],
+    ['grass-east', 48, 24, 6, 6.5]
+  ];
+  for (let i = 0; i < grassClusters.length; i++) {
+    const g = grassClusters[i];
+    grassCluster(g[0], g[1], g[2], g[3], g[4]);
+  }
+
+  function pineGroup(x, z, gy, s, big, phase) {
+    const tg = new THREE.Group();
+    tg.position.set(x, gy, z);
+    tg.userData.collidable = false;
+    tg.userData.motion = { type: 'sway', amplitude: 0.015, speed: 0.5, phase: phase };
+
+    const th = big ? 2.6 : 1.6;
+
+    const bark = new THREE.Mesh(cyl, M.bark);
+    bark.position.y = th / 2;
+    bark.scale.set(0.5 * s, th, 0.5 * s);
+    bark.castShadow = true;
+    bark.receiveShadow = true;
+    bark.userData.collidable = false;
+    tg.add(bark);
+
+    if (big) {
+      const b1 = new THREE.Mesh(cyl, M.barkLt);
+      b1.position.set(-0.7 * s, th + 0.3, 0);
+      b1.scale.set(0.3 * s, 0.3, 0.9 * s);
+      b1.rotation.z = 0.5;
+      b1.castShadow = true;
+      b1.receiveShadow = true;
+      b1.userData.collidable = false;
+      tg.add(b1);
+
+      const b2 = new THREE.Mesh(cyl, M.barkLt);
+      b2.position.set(0.7 * s, th + 0.7, 0);
+      b2.scale.set(0.3 * s, 0.3, 0.9 * s);
+      b2.rotation.z = -0.5;
+      b2.castShadow = true;
+      b2.receiveShadow = true;
+      b2.userData.collidable = false;
+      tg.add(b2);
+
+      const T = [[1.5, 1.6, 0.8], [1.15, 1.4, 1.9], [0.8, 1.2, 2.9], [0.5, 1.0, 3.8]];
+      for (let i = 0; i < T.length; i++) {
+        const r = T[i][0] * s, h = T[i][1] * s, yy = th + T[i][2] * s;
+        const cone = new THREE.Mesh(cone12, i % 2 === 0 ? M.pine : M.pineDk);
+        cone.position.y = yy;
+        cone.scale.set(r * 2, h, r * 2);
+        cone.castShadow = true;
+        cone.receiveShadow = true;
+        cone.userData.collidable = false;
+        tg.add(cone);
+
+        const snow = new THREE.Mesh(cone12, M.snow);
+        snow.position.y = yy + h * 0.32;
+        snow.scale.set(r * 1.5, h * 0.4, r * 1.5);
+        snow.castShadow = false;
+        snow.receiveShadow = true;
+        snow.userData.collidable = false;
+        tg.add(snow);
+      }
+    } else {
+      const T = [[1.1, 1.3, 0.6], [0.8, 1.1, 1.5], [0.5, 0.9, 2.3]];
+      for (let i = 0; i < T.length; i++) {
+        const r = T[i][0] * s, h = T[i][1] * s, yy = th + T[i][2] * s;
+        const cone = new THREE.Mesh(cone12, i % 2 === 0 ? M.pine : M.pineLt);
+        cone.position.y = yy;
+        cone.scale.set(r * 2, h, r * 2);
+        cone.castShadow = true;
+        cone.receiveShadow = true;
+        cone.userData.collidable = false;
+        tg.add(cone);
+
+        const snow = new THREE.Mesh(cone12, M.snow);
+        snow.position.y = yy + h * 0.32;
+        snow.scale.set(r * 1.5, h * 0.4, r * 1.5);
+        snow.castShadow = false;
+        snow.receiveShadow = true;
+        snow.userData.collidable = false;
+        tg.add(snow);
+      }
+    }
+    group.add(tg);
+  }
+
+  const pines = [
+    [-8, -44, 1.0, true], [8, -44, 0.9, false], [-12, -36, 0.9, false], [12, -36, 0.9, false],
+    [-24, -10, 1.0, true], [-30, 6, 0.9, false], [-24, 18, 0.9, false], [-34, -24, 1.0, true],
+    [-36, 24, 0.9, false], [44, -6, 1.0, true], [46, 10, 0.9, false], [44, 30, 0.9, false],
+    [38, 34, 0.9, false], [16, 34, 0.9, false], [-10, 30, 0.9, false], [10, 32, 1.0, true],
+    [0, 36, 0.9, false], [-16, 34, 0.9, false], [16, 36, 0.9, false], [-24, 40, 0.9, false],
+    [24, 40, 0.9, false], [-34, 40, 1.0, true], [34, 40, 0.9, false], [-40, 10, 1.0, true],
+    [40, -20, 0.9, false], [-40, -20, 0.9, false], [15, 15, 0.85, false], [-15, 15, 0.85, false],
+    [15, -15, 0.85, false], [-15, -15, 0.85, false]
+  ];
+  for (let i = 0; i < pines.length; i++) {
+    const p = pines[i];
+    pineGroup(p[0], p[1], 0.3, p[2], p[3], i * 0.37);
+  }
+
+  function bareTreeGroup(x, z, gy, s, phase) {
+    const tg = new THREE.Group();
+    tg.position.set(x, gy, z);
+    tg.userData.collidable = false;
+    tg.userData.motion = { type: 'sway', amplitude: 0.015, speed: 0.5, phase: phase };
+
+    const trunk = new THREE.Mesh(cyl, M.bark);
+    trunk.position.y = 1.1 * s;
+    trunk.scale.set(0.4 * s, 2.2 * s, 0.4 * s);
+    trunk.castShadow = true;
+    trunk.receiveShadow = true;
+    trunk.userData.collidable = false;
+    tg.add(trunk);
+
+    for (let i = 0; i < 4; i++) {
+      const yaw = i * 1.6 + 0.5;
+      const branch = new THREE.Mesh(box, M.barkLt);
+      branch.position.set(Math.cos(yaw) * 0.5 * s, (2.0 + i * 0.25) * s, Math.sin(yaw) * 0.5 * s);
+      branch.scale.set(0.09, 0.09, 1.3 * s);
+      branch.rotation.y = yaw;
+      branch.rotation.x = 0.6;
+      branch.castShadow = true;
+      branch.receiveShadow = true;
+      branch.userData.collidable = false;
+      tg.add(branch);
+    }
+
+    const snowCap = new THREE.Mesh(box, M.snow);
+    snowCap.position.y = 2.1 * s;
+    snowCap.scale.set(0.5 * s, 0.08, 0.5 * s);
+    snowCap.castShadow = false;
+    snowCap.receiveShadow = true;
+    snowCap.userData.collidable = false;
+    tg.add(snowCap);
+
+    group.add(tg);
+  }
+  const bareTrees = [
+    [-40, -24, 1.0], [40, -24, 1.0], [-44, 20, 1.1], [48, 28, 1.0],
+    [-16, 44, 0.9], [16, 44, 0.9], [48, -36, 1.0], [-48, -36, 1.0]
+  ];
+  for (let i = 0; i < bareTrees.length; i++) {
+    const t = bareTrees[i];
+    bareTreeGroup(t[0], t[1], 0.3, t[2], i * 0.51);
+  }
+
+  return group;
+}
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = 'details';
+
+  const floors = [2, 8, 14, 20, 26];
+  const half = [7, 6.1, 5.2, 4.3, 3.4];
+
+  const M = {};
+  function defMat(name, color, o) {
+    o = o || {};
+    M[name] = new THREE.MeshStandardMaterial({
+      color: color,
+      roughness: o.r !== undefined ? o.r : 0.85,
+      metalness: o.m || 0,
+      emissive: o.e || 0x000000,
+      emissiveIntensity: o.ei !== undefined ? o.ei : 1,
+      flatShading: true
+    });
+    return M[name];
+  }
+
+  defMat('rail', 0x8a2b22, { r: 0.62 });
+  defMat('railDk', 0x4a2521, { r: 0.7 });
+  defMat('silver', 0xc9d3dd, { r: 0.32, m: 0.62 });
+  defMat('red', 0xc0392b, { r: 0.58 });
+  defMat('redGlow', 0xff4a26, { r: 0.5, e: 0xff2a10, ei: 0.8 });
+
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const sphere = new THREE.SphereGeometry(0.5, 10, 8);
+
+  function compose(x, y, z, sx, sy, sz, ry) {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    if (ry) q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry);
+    m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz));
+    return m;
+  }
+
+  function addIM(geo, mat, matrices, collidable, castShadow) {
+    if (!matrices.length) return;
+    const im = new THREE.InstancedMesh(geo, mat, matrices.length);
+    for (let i = 0; i < matrices.length; i++) im.setMatrixAt(i, matrices[i]);
+    im.instanceMatrix.needsUpdate = true;
+    if (im.computeBoundingSphere) im.computeBoundingSphere();
+    im.castShadow = !!castShadow;
+    im.receiveShadow = true;
+    im.userData.collidable = !!collidable;
+    group.add(im);
+  }
+
+  const postMats = [];
+  const slatMats = [];
+  const topRailMats = [];
+  const bottomRailMats = [];
+  const newelMats = [];
+  const capMats = [];
+
+  const step = 0.68;
+  const inset = 0.12;
+
+  function addRailSide(axis, sign, r, f, entrance) {
+    const startPost = -r + step;
+    const endPost = r - step;
+
+    for (let p = startPost; p <= endPost + 1e-6; p += step) {
+      if (entrance && Math.abs(p) < 1.4) continue;
+      if (axis === 'z') {
+        postMats.push(compose(p, f + 0.525, sign * r, 0.11, 1.05, 0.11));
+      } else {
+        postMats.push(compose(sign * r, f + 0.525, p, 0.11, 1.05, 0.11));
+      }
+    }
+
+    const startSlat = -r + step * 0.5;
+    const endSlat = r - step * 0.5;
+
+    for (let p = startSlat; p < endSlat + 1e-6; p += step) {
+      if (entrance && Math.abs(p) < 1.4) continue;
+      if (axis === 'z') {
+        slatMats.push(compose(p, f + 0.66, sign * r, 0.055, 0.62, 0.055));
+      } else {
+        slatMats.push(compose(sign * r, f + 0.66, p, 0.055, 0.62, 0.055));
+      }
+    }
+
+    function addSegment(a, b) {
+      a = Math.max(a, -r + inset);
+      b = Math.min(b, r - inset);
+      if (b - a <= 0.05) return;
+
+      const len = b - a;
+      const center = (a + b) / 2;
+
+      if (axis === 'z') {
+        topRailMats.push(compose(center, f + 1.01, sign * r, len, 0.08, 0.12));
+        bottomRailMats.push(compose(center, f + 0.32, sign * r, len, 0.06, 0.10));
+      } else {
+        topRailMats.push(compose(sign * r, f + 1.01, center, 0.12, 0.08, len));
+        bottomRailMats.push(compose(sign * r, f + 0.32, center, 0.10, 0.06, len));
+      }
+    }
+
+    if (entrance) {
+      addSegment(-r, -1.4);
+      addSegment(1.4, r);
+    } else {
+      addSegment(-r, r);
+    }
+  }
+
+  for (let i = 0; i < floors.length; i++) {
+    const f = floors[i];
+    const h = half[i];
+    const r = h + 1;
+
+    addRailSide('z', -1, r, f, i === 0);
+    addRailSide('z', 1, r, f, false);
+    addRailSide('x', -1, r, f, false);
+    addRailSide('x', 1, r, f, false);
+
+    for (const sx of [1, -1]) {
+      for (const sz of [1, -1]) {
+        newelMats.push(compose(sx * r, f + 0.525, sz * r, 0.16, 1.05, 0.16));
+        capMats.push(compose(sx * r, f + 1.12, sz * r, 0.24, 0.14, 0.24));
+      }
+    }
+  }
+
+  addIM(box, M.rail, postMats, true, true);
+  addIM(box, M.railDk, slatMats, false, true);
+  addIM(box, M.rail, topRailMats, true, true);
+  addIM(box, M.railDk, bottomRailMats, true, true);
+  addIM(box, M.rail, newelMats, true, true);
+  addIM(box, M.red, capMats, false, true);
+
+  const doorZ = -7.05;
+
+  const doorFrameMats = [];
+  doorFrameMats.push(compose(-1.15, 3.6, doorZ, 0.16, 2.8, 0.16));
+  doorFrameMats.push(compose(1.15, 3.6, doorZ, 0.16, 2.8, 0.16));
+  doorFrameMats.push(compose(0, 5.0, doorZ, 2.46, 0.16, 0.16));
+  doorFrameMats.push(compose(0, 2.25, doorZ, 2.46, 0.12, 0.16));
+  addIM(box, M.red, doorFrameMats, true, true);
+
+  const thresholdCapMats = [
+    compose(0, 2.34, doorZ, 2.30, 0.04, 0.14)
+  ];
+  addIM(box, M.silver, thresholdCapMats, false, true);
+
+  const lintelCapMats = [
+    compose(0, 5.11, doorZ, 2.30, 0.04, 0.14)
+  ];
+  addIM(box, M.silver, lintelCapMats, false, true);
+
+  const leafX = 1.31;
+  const leafZ = doorZ - 0.45;
+
+  const leafMats = [
+    compose(-leafX, 3.55, leafZ, 0.14, 2.4, 0.80),
+    compose(leafX, 3.55, leafZ, 0.14, 2.4, 0.80)
+  ];
+  addIM(box, M.railDk, leafMats, true, true);
+
+  const leafTrimMats = [];
+  for (const x of [-leafX, leafX]) {
+    leafTrimMats.push(compose(x, 4.71, leafZ, 0.14, 0.08, 0.82));
+    leafTrimMats.push(compose(x, 3.55, leafZ, 0.14, 0.06, 0.82));
+    leafTrimMats.push(compose(x, 2.39, leafZ, 0.14, 0.08, 0.82));
+  }
+  addIM(box, M.red, leafTrimMats, false, true);
+
+  const handleMats = [
+    compose(-leafX, 3.55, doorZ - 0.82, 0.08, 0.22, 0.06),
+    compose(leafX, 3.55, doorZ - 0.82, 0.08, 0.22, 0.06)
+  ];
+  addIM(box, M.silver, handleMats, false, true);
+
+  const hingeMats = [];
+  for (const x of [-1.28, 1.28]) {
+    hingeMats.push(compose(x, 2.5, doorZ - 0.02, 0.10, 0.18, 0.10));
+    hingeMats.push(compose(x, 3.55, doorZ - 0.02, 0.10, 0.18, 0.10));
+    hingeMats.push(compose(x, 4.6, doorZ - 0.02, 0.10, 0.18, 0.10));
+  }
+  addIM(box, M.silver, hingeMats, false, false);
+
+  const doorAccentMats = [
+    compose(0, 5.18, doorZ, 1.8, 0.08, 0.12),
+    compose(0, 5.34, doorZ, 0.34, 0.16, 0.16)
+  ];
+  addIM(box, M.red, doorAccentMats, false, true);
+
+  addIM(sphere, M.redGlow, [
+    compose(-1.75, 4.2, doorZ - 0.12, 0.36, 0.44, 0.36),
+    compose(1.75, 4.2, doorZ - 0.12, 0.36, 0.44, 0.36)
+  ], false, false);
+
+  return group;
+}
+return createComponent(THREE);})());
+return root;
+}
+
+try {
+ const root=createGarden(THREE);
+ if(!root?.isGroup||root.name!=='garden-root')throw Error('Expected garden-root Group');
+ if(root.position.length()>1e-6||root.rotation.x||root.rotation.y||root.rotation.z||root.scale.distanceTo(new THREE.Vector3(1,1,1))>1e-6)throw Error('Root identity transform required');
+ const names=['terrain','structure','roofs','facade','landscape','details'];
+ for(const name of names){const c=root.children.find(x=>x.name===name);if(!c?.isGroup)throw Error('Missing named component Group: '+name);if(c.position.length()>1e-6||c.rotation.x||c.rotation.y||c.rotation.z||c.scale.distanceTo(new THREE.Vector3(1,1,1))>1e-6)throw Error('Component identity required: '+name);}
+ root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root);
+ const metrics={bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},components:{},meshes:0,triangles:0,motion:0};
+ if(bounds.isEmpty()||![...bounds.min.toArray(),...bounds.max.toArray()].every(Number.isFinite)||bounds.min.x< -56.01||bounds.max.x>56.01||bounds.min.z< -56.01||bounds.max.z>56.01||bounds.min.y< -.01||bounds.max.y>80.01)throw Error('Compact parcel bounds violation: '+JSON.stringify(metrics.bounds));
+ for(const child of root.children){const b=new THREE.Box3().setFromObject(child);metrics.components[child.name]={min:b.min.toArray(),max:b.max.toArray()};}
+ root.traverse(o=>{
+  if(o.isCamera||o.isLight)throw Error('Shared engine owns cameras/lights');
+  if(o.userData.motion){metrics.motion++;if(!root.children.find(x=>x.name==='landscape')?.getObjectById(o.id))throw Error('Motion permitted only under landscape');}
+  if(o.isMesh){metrics.meshes++;const p=o.geometry.attributes.position;if(!p?.count)throw Error('Mesh missing positions: '+o.name);for(let i=0;i<p.array.length;i++)if(!Number.isFinite(p.array[i]))throw Error('Nonfinite geometry: '+o.name);metrics.triangles+=(o.geometry.index?.count||p.count)/3*(o.isInstancedMesh?o.count:1);if(o.isInstancedMesh&&!Array.from(o.instanceMatrix.array).every(Number.isFinite))throw Error('Nonfinite instance matrix: '+o.name);}
+ });
+ if(!metrics.meshes||!metrics.motion)throw Error('Missing meshes or landscape motion');
+ if(metrics.meshes>3500||metrics.triangles>2000000)throw Error('Geometry budget exceeded: '+JSON.stringify({meshes:metrics.meshes,triangles:metrics.triangles}));
+ const copy=root.clone(true);copy.traverse(o=>{if(o.geometry){const g=new THREE.BufferGeometry();g.copy(o.geometry);o.geometry=g;}});const scene=new THREE.Scene();scene.add(copy);scene.updateMatrixWorld(true);
+ parent.postMessage({channel:'detailed-scene-export',scene:scene.toJSON(),metrics},'*');document.body.textContent='Exported';
+}catch(e){console.error(e);document.body.textContent=e.message;parent.postMessage({channel:'detailed-scene-export',error:e.message},'*');}
+</script></body></html>

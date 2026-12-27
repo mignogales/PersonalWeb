@@ -1,0 +1,76 @@
+{
+  "parcels": [
+    {
+      "id": "nano-jade-cloud-monastery",
+      "name": "Jade Cloud Monastery \u00b7 Mistral 5 Nano",
+      "x": -238,
+      "z": -124,
+      "file": "jade-cloud-monastery.html",
+      "source_sha256": "a9ac90c9a2c902c01faf1ceeb6d68e7fff8ddb2d68288f40a85656666d32efcb",
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "nano-moonwater-pavilion",
+      "name": "Moonwater Pavilion \u00b7 Mistral 5 Nano",
+      "x": -122,
+      "z": -124,
+      "file": "moonwater-pavilion.html",
+      "source_sha256": "791da5ba4539f000f4e26be96003eba44ecc408ae80a928556a3c13ad7ab9a1e",
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "nano-ember-maple-sanctuary",
+      "name": "Ember Maple Sanctuary \u00b7 Mistral 5 Nano",
+      "x": -238,
+      "z": -4,
+      "file": "ember-maple-sanctuary.html",
+      "source_sha256": "2ea82a39d1040680b95aacc746bce30b6d418f12e7b7e8e41370ea7052221978",
+      "rotation": 0
+    },
+    {
+      "id": "nano-wisteria-cascade",
+      "name": "Wisteria Cascade \u00b7 Mistral 5 Nano",
+      "x": -122,
+      "z": -4,
+      "file": "wisteria-cascade.html",
+      "source_sha256": "612464f82af6493db8aaffa1d76830d7063eb02604a1bec959a1ea56765705dd",
+      "rotation": 0
+    },
+    {
+      "id": "nano-snow-crane-retreat",
+      "name": "Snow Crane Retreat \u00b7 Mistral 5 Nano",
+      "x": -6,
+      "z": -124,
+      "rotation": 3.141592653589793,
+      "file": "snow-crane-retreat.html",
+      "source_sha256": "731780f13a5287f91b6da9204f0bb3e7662c07943a12af616c12663475116341"
+    },
+    {
+      "id": "nano-amber-dune-temple",
+      "name": "Amber Dune Temple \u00b7 Mistral 5 Nano",
+      "x": 110,
+      "z": -124,
+      "rotation": 3.141592653589793,
+      "file": "amber-dune-temple.html",
+      "source_sha256": "e34ad546fbf5a7e93eeedfae5dde45a9e6b20a661c6bfdc47311d26f07d93903"
+    },
+    {
+      "id": "nano-obsidian-rain-sanctuary",
+      "name": "Obsidian Rain Sanctuary \u00b7 Mistral 5 Nano",
+      "x": -6,
+      "z": -4,
+      "rotation": 0,
+      "file": "obsidian-rain-sanctuary.html",
+      "source_sha256": "db69cee84fe8386bf8d6eb9a45fa0c79bb1dcaa2a77cb7bd3236c53914bdcb5c"
+    },
+    {
+      "id": "nano-coral-tide-pavilion",
+      "name": "Coral Tide Pavilion \u00b7 Mistral 5 Nano",
+      "x": 110,
+      "z": -4,
+      "rotation": 0,
+      "file": "coral-tide-pavilion.html",
+      "source_sha256": "5c2864b928b291ae8654b3978e7a4095b6e3080a2525205c508cffdcbe4f6ae3"
+    }
+  ]
+}

@@ -1,0 +1,817 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script></head><body><script type="module">
+import * as THREE from 'three';function createGarden(THREE) {
+const root=new THREE.Group();root.name="garden-root";
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = "terrain";
+
+  // ---- frozen shared constants (Ember Maple Sanctuary) ----
+  const GROUND_TOP = 0.3;
+  const HALF = 55; // square courtyard halfwidth (~55.5 target, within [-56,56])
+
+  // ---- seeded rng (matches original garden seed) ----
+  let _s = 20240517 >>> 0;
+  function rnd() {
+    _s |= 0; _s = _s + 0x6D2B79F5 | 0;
+    let t = Math.imul(_s ^ _s >>> 15, 1 | _s);
+    t = t + Math.imul(t ^ _s >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  }
+
+  // ---- stream centerline (identity anchor from original) ----
+  const streamPts = [[-54, 22], [-40, 20], [-24, 23], [-8, 18], [8, 20], [22, 16], [36, 20], [54, 18]];
+  function distToStream(x, z) {
+    let best = 1e9;
+    for (let i = 0; i < streamPts.length - 1; i++) {
+      const x1 = streamPts[i][0], z1 = streamPts[i][1], x2 = streamPts[i + 1][0], z2 = streamPts[i + 1][1];
+      const dx = x2 - x1, dz = z2 - z1, l2 = dx * dx + dz * dz;
+      let t = ((x - x1) * dx + (z - z1) * dz) / l2;
+      t = Math.max(0, Math.min(1, t));
+      const px = x1 + dx * t - x, pz = z1 + dz * t - z;
+      const d = px * px + pz * pz;
+      if (d < best) best = d;
+    }
+    return Math.sqrt(best);
+  }
+  function isChannel(x, z) { return distToStream(x, z) < 2.2; }
+
+  function isPath(x, z) {
+    if (Math.abs(x) <= 1 && z >= -50 && z <= -12) return true;                 // entrance
+    const r = Math.hypot(x, z);
+    if (r >= 12 && r <= 14) return true;                                        // courtyard ring (clears roof)
+    if (Math.abs(z + 6) <= 1 && x >= 10 && x <= 24) return true;                // east to tea pavilion
+    if (Math.abs(z - 12) <= 1 && x >= 12 && x <= 24) return true;               // south to pond
+    if (Math.abs(x) <= 1 && z >= 24 && z <= 30) return true;                    // north to bridge
+    if (Math.abs(x) <= 1 && Math.abs(z - 14) <= 1) return true;                 // north spur
+    if (Math.abs((x + 12) * 0.6 + (z - 0) * 0.8 - 0) <= 1.4 && x >= -34 && x <= -12 && z >= -2 && z <= 16) return true; // west path
+    return false;
+  }
+
+  // ---- materials ----
+  function std(c, o) {
+    const p = { color: c, roughness: 0.88, metalness: 0.0, flatShading: true };
+    if (o) for (const k in o) p[k] = o[k];
+    return new THREE.MeshStandardMaterial(p);
+  }
+  const grass1 = std(0x8fa85c), grass2 = std(0x7a9a4a), grass3 = std(0x6b8a42), grass4 = std(0x93a963);
+  const gravel = std(0xc2b494, { roughness: 0.95 });
+  const warm = std(0xb98a4a, { roughness: 0.95 });
+
+  // ---- base ground slab (layered surface base) ----
+  const base = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2, GROUND_TOP, HALF * 2), grass1);
+  base.position.y = GROUND_TOP / 2;
+  base.receiveShadow = true;
+  group.add(base);
+
+  // ---- instanced patch / path / warm tiles ----
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const dummy = new THREE.Object3D();
+  const buckets = new Map();
+  function bucket(mat) {
+    let b = buckets.get(mat.uuid);
+    if (!b) { b = { mat: mat, items: [] }; buckets.set(mat.uuid, b); }
+    return b;
+  }
+  function tile(x, y, z, sx, sy, sz, mat) {
+    bucket(mat).items.push(x, y, z, sx, sy, sz);
+  }
+  function flush(mat, collidable) {
+    const b = buckets.get(mat.uuid);
+    if (!b || !b.items.length) return;
+    const n = b.items.length / 6;
+    const im = new THREE.InstancedMesh(boxGeo, mat, n);
+    for (let i = 0; i < n; i++) {
+      const o = i * 6;
+      dummy.position.set(b.items[o], b.items[o + 1], b.items[o + 2]);
+      dummy.scale.set(b.items[o + 3], b.items[o + 4], b.items[o + 5]);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = false;
+    im.receiveShadow = true;
+    im.userData.collidable = collidable !== false;
+    if (im.computeBoundingSphere) im.computeBoundingSphere();
+    group.add(im);
+  }
+
+  const grassMats = [grass1, grass2, grass3, grass4];
+  for (let x = -54; x <= 54; x += 2) {
+    for (let z = -54; z <= 54; z += 2) {
+      if (isChannel(x, z)) continue; // base grass shows; landscape adds water + rim
+      const path = isPath(x, z);
+      if (path) {
+        tile(x, GROUND_TOP + 0.02, z, 1.96, 0.04, 1.96, gravel);
+        continue;
+      }
+      const h = ((x * 7 + z * 13) % 11 + 11) % 11;
+      const m = grassMats[h % 4];
+      tile(x, GROUND_TOP + 0.01, z, 1.96, 0.02, 1.96, m);
+      if (h === 3 && rnd() < 0.18) tile(x, GROUND_TOP + 0.025, z, 1.4, 0.02, 1.4, warm);
+    }
+  }
+  for (const m of grassMats) flush(m, true);
+  flush(gravel, true);
+  flush(warm, true);
+
+  group.updateMatrixWorld(true);
+  return group;
+}
+
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = "structure";
+
+  // ---- frozen shared constants ----
+  const F = [2, 8, 14, 20, 26];
+  const W = [7, 6.1, 5.2, 4.3, 3.4];
+  const BODY_H = 4.0;
+  const PROJ = 1.15;
+  const D = W.map((w) => w + PROJ);
+  const ROOF_BASE = [6.2, 12.2, 18.2, 24.2, 30.2];
+
+  function std(c, o) {
+    const p = { color: c, roughness: 0.8, metalness: 0.0, flatShading: true };
+    if (o) for (const k in o) p[k] = o;
+    return new THREE.MeshStandardMaterial(p);
+  }
+  const stone = std(0x8a8d92), stone2 = std(0x76797e);
+  const deckWood = std(0x7a4a2e, { roughness: 0.7 });
+  const redCol = std(0x9e2b20, { roughness: 0.6 });
+  const redBeam = std(0xb03a2a, { roughness: 0.6 });
+  const bracket = std(0x8e2418, { roughness: 0.65 });
+  const gold = std(0xc9a227, { roughness: 0.3, metalness: 0.7 });
+
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), AX = new THREE.Vector3(0, 1, 0);
+  function compose(x, y, z, sx, sy, sz, ry) {
+    Q.setFromAxisAngle(AX, ry || 0);
+    return new THREE.Matrix4().compose(V.set(x, y, z), Q, S.set(sx, sy, sz));
+  }
+  function addInstanced(mat, mats, collidable) {
+    if (!mats.length) return;
+    const im = new THREE.InstancedMesh(boxGeo, mat, mats.length);
+    for (let i = 0; i < mats.length; i++) im.setMatrixAt(i, mats[i]);
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = true;
+    im.receiveShadow = true;
+    im.userData.collidable = collidable !== false;
+    if (im.computeBoundingSphere) im.computeBoundingSphere();
+    group.add(im);
+  }
+
+  // ---- tier 0 stepped base (wide back/sides, front cut for stair) ----
+  const baseStep = new THREE.Mesh(new THREE.BoxGeometry(19, 0.7, 18.5), stone);
+  baseStep.position.set(0, 0.65, 0.25); baseStep.castShadow = true; baseStep.receiveShadow = true; group.add(baseStep);
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(D[0] * 2, 0.7, D[0] * 2), stone2);
+  plinth.position.set(0, 1.35, 0); plinth.castShadow = true; plinth.receiveShadow = true; group.add(plinth);
+
+  // ---- per-tier decks, fascia, columns, eave beams, gold trim, bracket joinery, balcony stringers/posts ----
+  const deckM = [], fasciaM = [], colM = [], eaveM = [], trimM = [], brkM = [], strM = [], postM = [], topBrkM = [];
+  for (let i = 0; i < 5; i++) {
+    const f = F[i], w = W[i], d = D[i];
+    deckM.push(compose(0, f - 0.15, 0, d * 2, 0.3, d * 2));
+    fasciaM.push(compose(0, f - 0.15, d + 0.02, d * 2 + 0.04, 0.3, 0.15));
+    fasciaM.push(compose(0, f - 0.15, -(d + 0.02), d * 2 + 0.04, 0.3, 0.15));
+    fasciaM.push(compose(d + 0.02, f - 0.15, 0, 0.15, 0.3, d * 2 + 0.04));
+    fasciaM.push(compose(-(d + 0.02), f - 0.15, 0, 0.15, 0.3, d * 2 + 0.04));
+
+    const cols = [[w, w], [w, -w], [-w, w], [-w, -w], [w, 0], [-w, 0], [0, w], [0, -w]];
+    for (const c of cols) {
+      if (i === 0 && c[0] === 0 && c[1] === -w) continue; // door opening
+      colM.push(compose(c[0], f + BODY_H / 2, c[1], 0.5, BODY_H, 0.5));
+    }
+
+    const er = w + 0.35;
+    eaveM.push(compose(0, f + 3.95, er, er * 2, 0.2, 0.3));
+    eaveM.push(compose(0, f + 3.95, -er, er * 2, 0.2, 0.3));
+    eaveM.push(compose(er, f + 3.95, 0, 0.3, 0.2, er * 2));
+    eaveM.push(compose(-er, f + 3.95, 0, 0.3, 0.2, er * 2));
+    trimM.push(compose(0, f + 4.02, er, er * 2 + 0.05, 0.08, 0.34));
+    trimM.push(compose(0, f + 4.02, -er, er * 2 + 0.05, 0.08, 0.34));
+    trimM.push(compose(er, f + 4.02, 0, 0.34, 0.08, er * 2 + 0.05));
+    trimM.push(compose(-er, f + 4.02, 0, 0.34, 0.08, er * 2 + 0.05));
+
+    // two-tier bracket capitals at every column; upper tier is wider than the
+    // column so it visibly bridges the 0.35m gap into the eave beam ring,
+    // replacing the old hidden 0.45 stubs (and the orphan block over the door).
+    for (const c of cols) {
+      if (i === 0 && c[0] === 0 && c[1] === -w) continue;
+      brkM.push(compose(c[0], f + 3.62, c[1], 0.74, 0.16, 0.74));
+      brkM.push(compose(c[0], f + 3.78, c[1], 0.94, 0.16, 0.94));
+    }
+
+    // balcony load path: continuous edge stringers just under the deck,
+    // carried by posts rising out of the lower roof with a bracket block
+    // at each post top (small joinery, no new slabs).
+    if (i >= 1) {
+      const pt = f - 0.3, pb = F[i - 1] + 4.2;
+      const sh = 0.26, sy = pt - sh / 2 - 0.015;
+      strM.push(compose(0, sy, d - 0.05, d * 2, sh, 0.2));
+      strM.push(compose(0, sy, -(d - 0.05), d * 2, sh, 0.2));
+      strM.push(compose(d - 0.05, sy, 0, 0.2, sh, d * 2));
+      strM.push(compose(-(d - 0.05), sy, 0, 0.2, sh, d * 2));
+      const pp = [[d, d], [d, -d], [-d, d], [-d, -d], [d, 0], [-d, 0], [0, d], [0, -d]];
+      const ph = pt - sh - pb;
+      for (const c of pp) {
+        postM.push(compose(c[0], pb + ph / 2, c[1], 0.26, ph, 0.26));
+        topBrkM.push(compose(c[0], pt - sh - 0.08, c[1], 0.5, 0.16, 0.5));
+      }
+    }
+  }
+  addInstanced(deckWood, deckM, true);
+  addInstanced(gold, fasciaM, true);
+  addInstanced(redCol, colM, true);
+  addInstanced(redBeam, eaveM, true);
+  addInstanced(gold, trimM, true);
+  addInstanced(bracket, brkM, true);
+  addInstanced(redBeam, strM, true);
+  addInstanced(redCol, postM, true);
+  addInstanced(bracket, topBrkM, true);
+
+  // ---- stair: z -20 -> -9 flight, landing to deck front, low cheeks ----
+  const stepM = [];
+  const steps = 8, rise = (2.0 - 0.3) / steps, tread = 11 / steps;
+  for (let k = 1; k <= steps; k++) {
+    const top = 0.3 + k * rise;
+    const zc = -20 + (k - 0.5) * tread;
+    stepM.push(compose(0, top / 2, zc, 3.5, top, tread + 0.06));
+  }
+  addInstanced(stone2, stepM, true);
+  const landing = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.3, 0.85), stone2);
+  landing.position.set(0, 1.85, -8.575); landing.castShadow = true; landing.receiveShadow = true; group.add(landing);
+  const cheekM = [compose(1.9, 0.25, -14.075, 0.3, 0.5, 11.85), compose(-1.9, 0.25, -14.075, 0.3, 0.5, 11.85)];
+  addInstanced(stone, cheekM, true);
+
+  group.updateMatrixWorld(true);
+  return group;
+}
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = "roofs";
+
+  // ---- frozen shared constants ----
+  const roofHalf = [10, 8.8, 7.6, 6.4, 5.2];
+  const roofBase = [6.2, 12.2, 18.2, 24.2, 30.2];
+  const thickness = 0.12;
+
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x23282b, roughness: 0.7, metalness: 0.12, side: THREE.DoubleSide });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.3, metalness: 0.8 });
+  const ribMat = new THREE.MeshStandardMaterial({ color: 0x16191b, roughness: 0.78, metalness: 0.05, side: THREE.DoubleSide });
+
+  function roofHeight(u, v, base) {
+    const e = Math.max(Math.abs(u), Math.abs(v));
+    const c = Math.abs(u) * Math.abs(v);
+    const a = Math.max(0, 1 - e);
+    return base + 1.5 * Math.pow(a, 1.4) + 0.65 * Math.pow(c, 1.4);
+  }
+  function makeRoofGeometry(h, base) {
+    const seg = 20, n = seg + 1, topCount = n * n;
+    const positions = [], indices = [];
+    for (let j = 0; j <= seg; j++) for (let i = 0; i <= seg; i++) {
+      const u = -1 + (2 * i) / seg, v = -1 + (2 * j) / seg;
+      positions.push(u * h, roofHeight(u, v, base), v * h);
+    }
+    for (let j = 0; j <= seg; j++) for (let i = 0; i <= seg; i++) {
+      const u = -1 + (2 * i) / seg, v = -1 + (2 * j) / seg;
+      positions.push(u * h, roofHeight(u, v, base) - thickness, v * h);
+    }
+    const ti = (i, j) => j * n + i, bi = (i, j) => topCount + j * n + i;
+    for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) {
+      const a = ti(i, j), b = ti(i + 1, j), c = ti(i, j + 1), d = ti(i + 1, j + 1);
+      indices.push(a, c, b, c, d, b);
+    }
+    for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) {
+      const a = bi(i, j), b = bi(i + 1, j), c = bi(i, j + 1), d = bi(i + 1, j + 1);
+      indices.push(a, b, c, c, d, b);
+    }
+    for (let i = 0; i < seg; i++) { const a = ti(i, 0), b = ti(i + 1, 0), c = bi(i, 0), d = bi(i + 1, 0); indices.push(a, c, b, b, c, d); }
+    for (let i = 0; i < seg; i++) { const a = ti(i, seg), b = ti(i + 1, seg), c = bi(i, seg), d = bi(i + 1, seg); indices.push(a, b, c, b, d, c); }
+    for (let j = 0; j < seg; j++) { const a = ti(0, j), b = ti(0, j + 1), c = bi(0, j), d = bi(0, j + 1); indices.push(a, b, c, b, d, c); }
+    for (let j = 0; j < seg; j++) { const a = ti(seg, j), b = ti(seg, j + 1), c = bi(seg, j), d = bi(seg, j + 1); indices.push(a, b, c, b, d, c); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  for (let i = 0; i < roofHalf.length; i++) {
+    const m = new THREE.Mesh(makeRoofGeometry(roofHalf[i], roofBase[i]), roofMat);
+    m.castShadow = true; m.receiveShadow = true;
+    group.add(m);
+  }
+
+  const V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), AX = new THREE.Vector3(0, 1, 0);
+  function compose(x, y, z, sx, sy, sz, ry) { Q.setFromAxisAngle(AX, ry || 0); return new THREE.Matrix4().compose(V.set(x, y, z), Q, S.set(sx, sy, sz)); }
+  function addInstanced(geo, mat, mats) {
+    if (!mats.length) return;
+    const im = new THREE.InstancedMesh(geo, mat, mats.length);
+    for (let i = 0; i < mats.length; i++) im.setMatrixAt(i, mats[i]);
+    im.instanceMatrix.needsUpdate = true; im.castShadow = true; im.receiveShadow = true;
+    if (im.computeBoundingSphere) im.computeBoundingSphere();
+    group.add(im);
+  }
+
+  const edgeM = [], cornerM = [], ribM = [], N = 20;
+  for (let r = 0; r < roofHalf.length; r++) {
+    const h = roofHalf[r], base = roofBase[r];
+    for (const v of [-1, 1]) for (let s = 0; s < N; s++) {
+      const u0 = -1 + (2 * s) / N, u1 = -1 + (2 * (s + 1)) / N, um = (u0 + u1) / 2;
+      edgeM.push(compose(um * h, roofHeight(um, v, base) - 0.03, v * h, (u1 - u0) * h + 0.02, 0.05, 0.14));
+    }
+    for (const u of [-1, 1]) for (let s = 0; s < N; s++) {
+      const v0 = -1 + (2 * s) / N, v1 = -1 + (2 * (s + 1)) / N, vm = (v0 + v1) / 2;
+      edgeM.push(compose(u * h, roofHeight(u, vm, base) - 0.03, vm * h, (v1 - v0) * h + 0.02, 0.05, 0.14, Math.PI / 2));
+    }
+    for (const sx of [1, -1]) for (const sz of [1, -1]) cornerM.push(compose(sx * h, roofHeight(1, 1, base) + 0.05, sz * h, 1, 1, 1));
+    const lines = [{ u: 0, dir: "z" }, { u: 0.45, dir: "z" }, { u: -0.45, dir: "z" }, { v: 0, dir: "x" }, { v: 0.45, dir: "x" }, { v: -0.45, dir: "x" }];
+    for (const line of lines) {
+      if (line.dir === "z") for (let s = 0; s < 6; s++) {
+        const v0 = -1 + (2 * s) / 6, v1 = -1 + (2 * (s + 1)) / 6, vm = (v0 + v1) / 2;
+        ribM.push(compose(line.u * h, roofHeight(line.u, vm, base) - 0.025, vm * h, (v1 - v0) * h + 0.01, 0.04, 0.08, Math.PI / 2));
+      } else for (let s = 0; s < 6; s++) {
+        const u0 = -1 + (2 * s) / 6, u1 = -1 + (2 * (s + 1)) / 6, um = (u0 + u1) / 2;
+        ribM.push(compose(um * h, roofHeight(um, line.v, base) - 0.025, line.v * h, (u1 - u0) * h + 0.01, 0.04, 0.08));
+      }
+    }
+  }
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  addInstanced(boxGeo, goldMat, edgeM);
+  addInstanced(new THREE.SphereGeometry(0.18, 10, 8), goldMat, cornerM);
+  addInstanced(boxGeo, ribMat, ribM);
+
+  // ---- small gold finial at top center ----
+  const topCenterY = roofBase[4] + 1.5;
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 0.9, 8), goldMat);
+  shaft.position.y = topCenterY + 0.45; shaft.castShadow = true; group.add(shaft);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.12, 10), goldMat);
+  ring.position.y = topCenterY + 0.95; group.add(ring);
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), goldMat);
+  orb.position.y = topCenterY + 1.15; orb.castShadow = true; group.add(orb);
+
+  group.updateMatrixWorld(true);
+  return group;
+}
+
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = "facade";
+
+  // ---- frozen shared constants ----
+  const F = [2, 8, 14, 20, 26];
+  const W = [7, 6.1, 5.2, 4.3, 3.4];
+
+  const paneMat = new THREE.MeshStandardMaterial({ color: 0xf6ecd2, roughness: 0.55, emissive: 0x33260e, emissiveIntensity: 0.5 });
+  const latticeMat = new THREE.MeshStandardMaterial({ color: 0x241209, roughness: 0.7 });
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x5e1a10, roughness: 0.6 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.55, roughness: 0.35 });
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0x4a2412, roughness: 0.55 });
+
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), AX = new THREE.Vector3(0, 1, 0);
+  function compose(x, y, z, sx, sy, sz, ry) { Q.setFromAxisAngle(AX, ry || 0); return new THREE.Matrix4().compose(V.set(x, y, z), Q, S.set(sx, sy, sz)); }
+  function addInstanced(mat, mats, collidable) {
+    if (!mats.length) return;
+    const im = new THREE.InstancedMesh(boxGeo, mat, mats.length);
+    for (let i = 0; i < mats.length; i++) im.setMatrixAt(i, mats[i]);
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = true; im.receiveShadow = true;
+    im.userData.collidable = collidable !== false;
+    if (im.computeBoundingSphere) im.computeBoundingSphere();
+    group.add(im);
+  }
+
+  const bandBot = 0.7, bandTop = 3.8, bandH = bandTop - bandBot;
+  const paneT = 0.06, mullT = 0.05, frameT = 0.14;
+
+  const paneM = [], latticeM = [], frameM = [], goldM = [], doorM = [];
+
+  const SIDES = [
+    { n: [0, -1], t: [1, 0] },
+    { n: [0, 1], t: [1, 0] },
+    { n: [1, 0], t: [0, 1] },
+    { n: [-1, 0], t: [0, 1] }
+  ];
+
+  // axis-aligned placement: d = distance from axis along normal, off = shift along tangent
+  function place(list, n, t, d, off, y, len, h, thick) {
+    const x = n[0] * d + t[0] * off, z = n[1] * d + t[1] * off;
+    list.push(compose(x, y, z, t[0] * len + t[1] * thick, h, t[0] * thick + t[1] * len));
+  }
+
+  // framed lattice window unit: recessed pane, proud timber frame, corner blocks, visible mullions
+  function windowUnit(n, t, dP, dM, dF, off, paneLen, f) {
+    const cy = f + (bandBot + bandTop) / 2;
+    place(paneM, n, t, dP, off, cy, paneLen, bandH, paneT);
+    place(frameM, n, t, dF, off, f + bandBot + 0.09, paneLen + 0.18, 0.18, frameT);
+    place(frameM, n, t, dF, off, f + bandTop - 0.09, paneLen + 0.18, 0.18, frameT);
+    const po = paneLen / 2 + 0.09;
+    place(frameM, n, t, dF, off - po, cy, 0.18, bandH, frameT);
+    place(frameM, n, t, dF, off + po, cy, 0.18, bandH, frameT);
+    const cb = 0.24;
+    place(frameM, n, t, dF, off - po, f + bandBot + 0.09, cb, cb, frameT + 0.04);
+    place(frameM, n, t, dF, off + po, f + bandBot + 0.09, cb, cb, frameT + 0.04);
+    place(frameM, n, t, dF, off - po, f + bandTop - 0.09, cb, cb, frameT + 0.04);
+    place(frameM, n, t, dF, off + po, f + bandTop - 0.09, cb, cb, frameT + 0.04);
+    const mullH = bandH - 0.34;
+    const cols = Math.max(4, Math.min(8, Math.round(paneLen / 1.9)));
+    for (let k = 1; k < cols; k++) {
+      const mo = -paneLen / 2 + (k * paneLen) / cols;
+      place(latticeM, n, t, dM, off + mo, cy, mullT, mullH, mullT);
+    }
+    const inner = paneLen - 0.3;
+    place(latticeM, n, t, dM, off, f + bandBot + bandH / 3, inner, mullT, mullT);
+    place(latticeM, n, t, dM, off, f + bandBot + (2 * bandH) / 3, inner, mullT, mullT);
+  }
+
+  function frontGround(n, t, w, dP, dM, dF, f) {
+    const cy = f + (bandBot + bandTop) / 2;
+    const doorHalf = 1.3;
+    const edge = w - 0.17;
+    const sideLen = edge - (doorHalf + 0.12);
+    const off = doorHalf + 0.12 + sideLen / 2;
+    windowUnit(n, t, dP, dM, dF, -off, sideLen, f);
+    windowUnit(n, t, dP, dM, dF, off, sideLen, f);
+    // door jambs + lintel + transom rail
+    place(frameM, n, t, dF, -doorHalf - 0.1, cy, 0.2, bandH, frameT);
+    place(frameM, n, t, dF, doorHalf + 0.1, cy, 0.2, bandH, frameT);
+    place(frameM, n, t, dF, 0, f + bandTop - 0.08, doorHalf * 2 + 0.4, 0.16, frameT);
+    place(frameM, n, t, dF, 0, f + bandBot + 2.5, 2.7, 0.1, frameT);
+    // door leaves
+    const leafH = 2.42, leafY = f + bandBot + 0.03 + leafH / 2;
+    place(doorM, n, t, dP - 0.01, -0.67, leafY, 1.28, leafH, 0.1);
+    place(doorM, n, t, dP - 0.01, 0.67, leafY, 1.28, leafH, 0.1);
+    // transom pane + mullions
+    place(paneM, n, t, dP, 0, f + bandBot + 2.7, 2.5, 0.4, paneT);
+    for (let k = -1; k <= 1; k++) place(latticeM, n, t, dM, k * 0.83, f + bandBot + 2.7, mullT, 0.4, mullT);
+    // gold hardware: plaque, handles, threshold
+    place(goldM, n, t, dP - 0.07, 0, f + bandBot + 1.75, 0.55, 0.34, 0.05);
+    place(goldM, n, t, dP - 0.075, -0.28, f + bandBot + 1.05, 0.07, 0.5, 0.05);
+    place(goldM, n, t, dP - 0.075, 0.28, f + bandBot + 1.05, 0.07, 0.5, 0.05);
+    place(goldM, n, t, dF, 0, f + bandBot + 0.04, 2.76, 0.08, 0.12);
+  }
+
+  for (let i = 0; i < 5; i++) {
+    const f = F[i], w = W[i];
+    const dP = w - 0.16;
+    const dM = dP + paneT / 2 + mullT / 2 + 0.006;
+    const dF = dP + paneT / 2 + frameT / 2 + 0.004;
+    const fullLen = 2 * w - 0.36;
+    for (let s = 0; s < 4; s++) {
+      const n = SIDES[s].n, t = SIDES[s].t;
+      if (i === 0 && s === 0) { frontGround(n, t, w, dP, dM, dF, f); continue; }
+      windowUnit(n, t, dP, dM, dF, 0, fullLen, f);
+    }
+  }
+
+  addInstanced(paneMat, paneM, true);
+  addInstanced(latticeMat, latticeM, true);
+  addInstanced(frameMat, frameM, true);
+  addInstanced(goldMat, goldM, true);
+  addInstanced(doorMat, doorM, true);
+
+  group.updateMatrixWorld(true);
+  return group;
+}
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = "landscape";
+
+  // ---- frozen shared constants ----
+  const F = [2, 8, 14, 20, 26];
+  const W = [7, 6.1, 5.2, 4.3, 3.4];
+  const PROJ = 1.15;
+  const D = W.map((w) => w + PROJ);
+  const ROOF_BASE = [6.2, 12.2, 18.2, 24.2, 30.2];
+
+  let _s = 20240517 >>> 0;
+  function rnd() { _s |= 0; _s = _s + 0x6D2B79F5 | 0; let t = Math.imul(_s ^ _s >>> 15, 1 | _s); t = t + Math.imul(t ^ _s >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  function rr(a, b) { return a + rnd() * (b - a); }
+
+  const streamPts = [[-54, 22], [-40, 20], [-24, 23], [-8, 18], [8, 20], [22, 16], [36, 20], [54, 18]];
+  function distToStream(x, z) {
+    let best = 1e9;
+    for (let i = 0; i < streamPts.length - 1; i++) {
+      const x1 = streamPts[i][0], z1 = streamPts[i][1], x2 = streamPts[i + 1][0], z2 = streamPts[i + 1][1];
+      const dx = x2 - x1, dz = z2 - z1, l2 = dx * dx + dz * dz;
+      let t = ((x - x1) * dx + (z - z1) * dz) / l2; t = Math.max(0, Math.min(1, t));
+      const px = x1 + dx * t - x, pz = z1 + dz * t - z; const d = px * px + pz * pz; if (d < best) best = d;
+    }
+    return Math.sqrt(best);
+  }
+
+  function std(c, o) { const p = { color: c, roughness: 0.85, metalness: 0.0, flatShading: true }; if (o) for (const k in o) p[k] = o[k]; return new THREE.MeshStandardMaterial(p); }
+  const water = std(0x5a9abf, { roughness: 0.25, transparent: true, opacity: 0.75, depthWrite: false, emissive: 0x16324e, emissiveIntensity: 0.3 });
+  const stone1 = std(0x8a8d92), stone2 = std(0x7a7d82), stone3 = std(0x9a9da2);
+  const trunk = std(0x5c3d2e), trunk2 = std(0x4a3020);
+  const leaf = {
+    c1: std(0xc0392b), c2: std(0xb83a2a), o1: std(0xb86b3a), o2: std(0xc47a45),
+    g1: std(0xd4a843), g2: std(0xc99a35), n1: std(0x6b8a4a), n2: std(0x7a9a55)
+  };
+  const lantern = std(0x6a6d72), lanternGlow = std(0xffd27a, { emissive: 0xffb347, emissiveIntensity: 0.9, roughness: 0.5 });
+  const bridge = std(0x9a9da2), bridge2 = std(0x8a8d92);
+  const lily = std(0x5f7d3a);
+
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), AX = new THREE.Vector3(0, 1, 0);
+  function compose(x, y, z, sx, sy, sz, ry) { Q.setFromAxisAngle(AX, ry || 0); return new THREE.Matrix4().compose(V.set(x, y, z), Q, S.set(sx, sy, sz)); }
+  function addInstanced(parent, geo, mat, mats, collidable, castShadow) {
+    if (!mats.length) return;
+    const im = new THREE.InstancedMesh(geo, mat, mats.length);
+    for (let i = 0; i < mats.length; i++) im.setMatrixAt(i, mats[i]);
+    im.instanceMatrix.needsUpdate = true; im.castShadow = castShadow !== false; im.receiveShadow = true;
+    im.userData.collidable = collidable !== false;
+    if (im.computeBoundingSphere) im.computeBoundingSphere();
+    parent.add(im);
+  }
+
+  // ---- thin horizontal water ribbon (stream) ----
+  (function stream() {
+    const pos = [], idx = [];
+    for (let i = 0; i < streamPts.length; i++) {
+      const p = streamPts[i], a = streamPts[Math.max(0, i - 1)], b = streamPts[Math.min(streamPts.length - 1, i + 1)];
+      let dx = b[0] - a[0], dz = b[1] - a[1]; const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
+      const px = -dz, pz = dx;
+      pos.push(p[0] + px * 1.5, 0.33, p[1] + pz * 1.5, p[0] - px * 1.5, 0.33, p[1] - pz * 1.5);
+    }
+    for (let i = 0; i < streamPts.length - 1; i++) { const a = 2 * i, b = 2 * i + 1, c = 2 * i + 2, d = 2 * i + 3; idx.push(a, c, b, b, c, d); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, water); m.userData.collidable = false; m.castShadow = false; m.receiveShadow = false;
+    group.add(m);
+  })();
+
+  // ---- basin / rock rim (coping) along stream ----
+  const copingM = [];
+  for (let i = 0; i < streamPts.length - 1; i++) {
+    const x1 = streamPts[i][0], z1 = streamPts[i][1], x2 = streamPts[i + 1][0], z2 = streamPts[i + 1][1];
+    const len = Math.hypot(x2 - x1, z2 - z1); const n = Math.max(1, Math.round(len / 2));
+    for (let s = 0; s < n; s++) {
+      const t = (s + 0.5) / n, x = x1 + (x2 - x1) * t, z = z1 + (z2 - z1) * t;
+      const dx = (x2 - x1) / len, dz = (z2 - z1) / len, yaw = Math.atan2(dx, dz);
+      copingM.push(compose(x - dz * 1.8, 0.36, z + dx * 1.8, 0.6, 0.16, 1.5, yaw));
+      copingM.push(compose(x + dz * 1.8, 0.36, z - dx * 1.8, 0.6, 0.16, 1.5, yaw));
+    }
+  }
+  addInstanced(group, boxGeo, stone3, copingM, true, true);
+
+  // ---- small round pond (identity) with rim + lily pads ----
+  (function pond() {
+    const cx = 24, cz = 12, R = 3.2;
+    const rimM = [];
+    for (let a = 0; a < 16; a++) { const ang = (a / 16) * Math.PI * 2; rimM.push(compose(cx + Math.cos(ang) * R, 0.36, cz + Math.sin(ang) * R, 0.8, 0.16, 0.8, ang)); }
+    addInstanced(group, boxGeo, stone2, rimM, true, true);
+    const pondWater = new THREE.Mesh(new THREE.CircleGeometry(R - 0.2, 24), water);
+    pondWater.rotation.x = -Math.PI / 2; pondWater.position.set(cx, 0.33, cz);
+    pondWater.userData.collidable = false; pondWater.castShadow = false; pondWater.receiveShadow = false;
+    group.add(pondWater);
+    const lilyM = [];
+    for (let i = 0; i < 6; i++) { const a = rnd() * 6.28, r = rnd() * (R - 1); lilyM.push(compose(cx + Math.cos(a) * r, 0.345, cz + Math.sin(a) * r, 0.7, 0.04, 0.7, rnd() * 3)); }
+    addInstanced(group, boxGeo, lily, lilyM, false, false);
+  })();
+
+  // ---- arched bridge over stream (identity) ----
+  (function bridgeBuild() {
+    const z0 = 16, z1 = 22, deckM = [], postM = [], railM = [];
+    for (let i = 0; i < 8; i++) { const t = (i + 0.5) / 8, z = z0 + (z1 - z0) * t, top = 0.34 + 0.26 * Math.sin(Math.PI * t); deckM.push(compose(0, top - 0.1, z, 2.6, 0.2, 0.85)); }
+    for (let i = 0; i <= 4; i++) {
+      const t = i / 4, z = z0 + (z1 - z0) * t, top = 0.34 + 0.26 * Math.sin(Math.PI * t);
+      postM.push(compose(-1.25, top + 0.5, z, 0.15, 1.0, 0.15)); postM.push(compose(1.25, top + 0.5, z, 0.15, 1.0, 0.15));
+      if (i < 4) { const t2 = (i + 1) / 4, z2 = z0 + (z1 - z0) * t2, top2 = 0.34 + 0.26 * Math.sin(Math.PI * t2), zm = (z + z2) / 2, tm = (top + top2) / 2; railM.push(compose(-1.25, tm + 1.0, zm, 0.12, 0.12, z2 - z)); railM.push(compose(1.25, tm + 1.0, zm, 0.12, 0.12, z2 - z)); }
+    }
+    addInstanced(group, boxGeo, bridge, deckM, true, true);
+    addInstanced(group, boxGeo, bridge2, postM, true, true);
+    addInstanced(group, boxGeo, bridge2, railM, true, true);
+  })();
+
+  // ---- maples: whole tree/branch grouping sways from anchored base ----
+  function maple(x, z, h, c1, c2, seed, swayPhase) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.userData.collidable = false;
+    const trunkM = [];
+    trunkM.push(compose(0, 0.5, 0, 1.3, 0.4, 1.3));
+    for (let y = 0; y < h; y++) trunkM.push(compose(0, 0.8 + y, 0, 0.9, 1, 0.9, 0));
+    const nBr = 2 + (seed % 3), branches = [];
+    for (let i = 0; i < nBr; i++) {
+      const bh = Math.round(h * (0.35 + i * 0.2)), ang = ((seed * 37 + i * 97) % 360) * Math.PI / 180;
+      const bx = Math.round(Math.cos(ang) * 1.5), bz = Math.round(Math.sin(ang) * 1.5);
+      if (bx !== 0 || bz !== 0) { trunkM.push(compose(Math.sign(bx) * 0.5, 0.3 + bh, Math.sign(bz) * 0.5, 0.6, 0.6, 0.6)); trunkM.push(compose(bx, 0.3 + bh, bz, 0.7, 0.7, 0.7)); branches.push([bx, 0.3 + bh + 0.5, bz]); }
+    }
+    addInstanced(g, boxGeo, trunk, trunkM, false, true);
+    const topY = h + 1, rx = 3, ry = 2, rz = 3, a1 = [], a2 = [];
+    for (let dx = -rx; dx <= rx; dx++) for (let dz = -rz; dz <= rz; dz++) for (let dy = -ry + 1; dy <= ry; dy++) {
+      const nx = dx / rx, ny = (dy - 0.5) / ry, nz = dz / rz, d = nx * nx + ny * ny + nz * nz;
+      const noise = Math.sin(dx * 2.7 + seed * 1.1) * Math.cos(dz * 3.1 + seed * 0.7) * 0.3 + Math.sin(dy * 2.3 + seed * 1.7) * 0.15;
+      if (d <= 1.0 + noise && d > 0.1) { const t = (dx + dz + dy) / (rx + rz + ry); (t > 0.2 ? a2 : a1).push(compose(dx, 0.3 + topY + dy, dz, 0.95, 0.95, 0.95)); }
+    }
+    for (const b of branches) for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (let dy = 0; dy <= 1; dy++)
+      if (dx * dx + dz * dz + dy * dy <= 2.5) ((dx + dz + dy) % 2 ? a2 : a1).push(compose(b[0] + dx, b[1] + dy, b[2] + dz, 0.9, 0.9, 0.9));
+    addInstanced(g, boxGeo, leaf[c1], a1, false, true);
+    addInstanced(g, boxGeo, leaf[c2], a2, false, true);
+    g.userData.motion = { type: "sway", amplitude: 0.015, speed: 0.5, phase: swayPhase };
+    group.add(g);
+  }
+  const trees = [
+    [-18, -14, 6, "c1", "c2", 1, 0], [-22, -10, 5, "o1", "o2", 2, 0.7], [-16, -8, 4, "g1", "g2", 3, 1.4],
+    [-20, 4, 6, "o1", "g1", 4, 2.1], [-22, 10, 5, "c2", "o1", 5, 2.8], [-26, 16, 5, "g1", "c2", 6, 3.5],
+    [16, -18, 5, "c1", "o1", 7, 4.2], [19, -12, 6, "o1", "g1", 8, 4.9], [18, -6, 4, "g1", "c2", 9, 5.6],
+    [16, 26, 5, "g1", "c2", 10, 0.3], [20, 24, 4, "o1", "n1", 11, 1.0], [24, 28, 5, "c1", "g1", 12, 1.7],
+    [-8, -24, 4, "n1", "n2", 13, 2.4], [8, -24, 5, "c2", "o1", 14, 3.1], [-12, -30, 4, "o2", "g1", 15, 3.8],
+    [12, -30, 4, "g1", "c1", 16, 4.5], [-12, 26, 5, "c1", "g2", 17, 5.2], [10, 26, 4, "n1", "c2", 18, 5.9],
+    [-6, -34, 4, "o1", "g1", 19, 0.5], [6, -34, 5, "c2", "n1", 20, 1.2]
+  ];
+  trees.forEach((t) => maple(t[0], t[1], t[2], t[3], t[4], t[5], t[6]));
+
+  // ---- shrubs ----
+  const bushM = [];
+  const bushes = [[8, 10, "c1", "c2"], [-8, 11, "o1", "g1"], [10, -11, "g1", "c1"], [-10, -11, "n1", "c2"], [20, -10, "o2", "g2"], [-16, 12, "c1", "o1"], [28, -4, "g1", "o2"], [-28, 14, "c2", "n1"]];
+  for (const b of bushes) for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (let dy = 0; dy <= 1; dy++)
+    if (dx * dx + dz * dz + (dy - 0.5) * (dy - 0.5) <= 2.2) bushM.push(compose(b[0] + dx, 0.8 + dy, b[1] + dz, 0.9, 0.9, 0.9, 0));
+  addInstanced(group, boxGeo, leaf[bushes[0][2]], bushM, false, true);
+
+  // ---- modest grass clusters ----
+  const grassM = [];
+  for (let i = 0; i < 40; i++) { const x = rr(-50, 50), z = rr(-50, 50); if (distToStream(x, z) < 2.6 || (Math.abs(x) < 12 && Math.abs(z) < 12)) continue; grassM.push(compose(x, 0.4, z, 0.5, 0.5, 0.5, rnd() * 3)); }
+  addInstanced(group, boxGeo, leaf.n2, grassM, false, false);
+
+  // ---- stone lantern bodies (warm glow) ----
+  const lanBase = [], lanPost = [], lanGlow = [], lanCap = [];
+  for (const p of [[-20, 5], [-23, 8], [-20, 11], [-17, 8], [3, -48], [-3, -48]]) {
+    lanBase.push(compose(p[0], 0.5, p[1], 0.9, 0.4, 0.9)); lanPost.push(compose(p[0], 1.1, p[1], 0.4, 0.8, 0.4));
+    lanGlow.push(compose(p[0], 1.8, p[1], 0.75, 0.6, 0.75)); lanCap.push(compose(p[0], 2.35, p[1], 0.95, 0.25, 0.95));
+  }
+  addInstanced(group, boxGeo, stone2, lanBase, true, true);
+  addInstanced(group, boxGeo, lantern, lanPost, true, true);
+  addInstanced(group, boxGeo, lanternGlow, lanGlow, false, false);
+  addInstanced(group, boxGeo, lantern, lanCap, true, true);
+
+  // ---- ground leaf piles (autumn) ----
+  const pile1 = [], pile2 = [], pile3 = [];
+  for (let i = 0; i < 48; i++) { const x = rr(-50, 50), z = rr(-50, 50); if (distToStream(x, z) < 2.6 || (Math.abs(x) < 12 && Math.abs(z) < 12)) continue; (i % 3 === 0 ? pile1 : i % 3 === 1 ? pile2 : pile3).push(compose(x, 0.32, z, rr(0.5, 1.1), 0.12, rr(0.5, 1.1), rr(0, 3))); }
+  addInstanced(group, boxGeo, leaf.c1, pile1, false, false);
+  addInstanced(group, boxGeo, leaf.o1, pile2, false, false);
+  addInstanced(group, boxGeo, leaf.g1, pile3, false, false);
+
+  // ---- small tea pavilion (garden feature, identity) ----
+  (function pavilion() {
+    const px = 24, pz = -6;
+    const slab = new THREE.Mesh(boxGeo, stone3); slab.scale.set(8, 0.12, 8); slab.position.set(px, 0.36, pz); slab.castShadow = true; slab.receiveShadow = true; group.add(slab);
+    const colM = []; for (const sx of [-3.5, 3.5]) for (const sz of [-3.5, 3.5]) colM.push(compose(px + sx, 1.7, pz + sz, 0.5, 2.6, 0.5));
+    addInstanced(group, boxGeo, std(0x9e2b20), colM, true, true);
+    const beamM = [compose(px, 3.1, pz - 3.5, 7.6, 0.3, 0.4), compose(px, 3.1, pz + 3.5, 7.6, 0.3, 0.4), compose(px - 3.5, 3.1, pz, 0.4, 0.3, 7.6), compose(px + 3.5, 3.1, pz, 0.4, 0.3, 7.6)];
+    addInstanced(group, boxGeo, std(0xb03a2a), beamM, true, true);
+    const roof = new THREE.Mesh(boxGeo, std(0x23282b, { roughness: 0.7 })); roof.scale.set(9, 0.4, 9); roof.position.set(px, 3.5, pz); roof.castShadow = true; group.add(roof);
+  })();
+
+  group.updateMatrixWorld(true);
+  return group;
+}
+
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = "details";
+
+  // ---- frozen shared constants ----
+  const F = [2, 8, 14, 20, 26];
+  const W = [7, 6.1, 5.2, 4.3, 3.4];
+  const PROJ = 1.15;
+  const D = W.map((w) => w + PROJ);
+  const RAIL_H = 1.05, CC = 1.0;
+
+  // seeded rng for subtle deterministic variation
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const rnd = mulberry32(20261019);
+
+  function std(c, o) { const p = { color: c, roughness: 0.6, metalness: 0.0, flatShading: true }; if (o) for (const k in o) p[k] = o[k]; return new THREE.MeshStandardMaterial(p); }
+  const railRed = std(0x8e2418, { roughness: 0.55 });
+  const darkRed = std(0x571410, { roughness: 0.6 });
+  const gold = std(0xc9a227, { roughness: 0.3, metalness: 0.7 });
+
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const sphGeo = new THREE.SphereGeometry(1, 10, 8);
+  const V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), AX = new THREE.Vector3(0, 1, 0);
+  function compose(x, y, z, sx, sy, sz, ry) { Q.setFromAxisAngle(AX, ry || 0); return new THREE.Matrix4().compose(V.set(x, y, z), Q, S.set(sx, sy, sz)); }
+  function addInstanced(geo, mat, mats, collidable) {
+    if (!mats.length) return;
+    const im = new THREE.InstancedMesh(geo, mat, mats.length);
+    for (let i = 0; i < mats.length; i++) im.setMatrixAt(i, mats[i]);
+    im.instanceMatrix.needsUpdate = true; im.castShadow = true; im.receiveShadow = true;
+    im.userData.collidable = collidable !== false;
+    if (im.computeBoundingSphere) im.computeBoundingSphere();
+    group.add(im);
+  }
+
+  // ---- balcony rails: dense balusters, mid/bottom rails, gold cap, corner posts + finials ----
+  const topM = [], capM = [], midM = [], botM = [], balM = [], postM = [], finM = [], jambM = [];
+  const sides = [
+    { n: [0, -1], t: [1, 0], front: true },
+    { n: [0, 1], t: [1, 0], front: false },
+    { n: [1, 0], t: [0, 1], front: false },
+    { n: [-1, 0], t: [0, 1], front: false }
+  ];
+
+  for (let i = 0; i < 5; i++) {
+    const f = F[i], c = W[i] + CC;
+    for (const sd of sides) {
+      const n = sd.n, t = sd.t;
+      const segs = (i === 0 && sd.front) ? [[-c, -1.75], [1.75, c]] : [[-c, c]];
+      for (const seg of segs) {
+        const d0 = seg[0], d1 = seg[1], len = d1 - d0, dm = (d0 + d1) / 2;
+        const px = n[0] * c + t[0] * dm, pz = n[1] * c + t[1] * dm;
+        topM.push(compose(px, f + RAIL_H - 0.07, pz, t[0] * len + t[1] * 0.2, 0.14, t[0] * 0.2 + t[1] * len));
+        capM.push(compose(px, f + RAIL_H + 0.025, pz, t[0] * (len + 0.03) + t[1] * 0.22, 0.05, t[0] * 0.22 + t[1] * (len + 0.03)));
+        midM.push(compose(px, f + 0.6, pz, t[0] * len + t[1] * 0.12, 0.07, t[0] * 0.12 + t[1] * len));
+        botM.push(compose(px, f + 0.06, pz, t[0] * len + t[1] * 0.14, 0.1, t[0] * 0.14 + t[1] * len));
+        const cnt = Math.max(2, Math.round(len / 0.36));
+        for (let s = 0; s < cnt; s++) {
+          const dd = d0 + (s + 0.5) * len / cnt;
+          balM.push(compose(n[0] * c + t[0] * dd, f + 0.55, n[1] * c + t[1] * dd, 0.05, 0.8, 0.05));
+        }
+      }
+    }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      postM.push(compose(sx * c, f + RAIL_H / 2, sz * c, 0.2, RAIL_H, 0.2));
+      const r = 0.115 + rnd() * 0.02;
+      finM.push(compose(sx * c, f + RAIL_H + 0.12, sz * c, r, r, r));
+    }
+  }
+
+  // door jamb posts at the front ground-floor rail gap
+  const c0 = W[0] + CC;
+  jambM.push(compose(-1.75, F[0] + RAIL_H / 2, -c0, 0.16, RAIL_H, 0.16));
+  jambM.push(compose(1.75, F[0] + RAIL_H / 2, -c0, 0.16, RAIL_H, 0.16));
+  jambM.push(compose(-1.75, F[0] + RAIL_H + 0.05, -c0, 0.24, 0.08, 0.24));
+  jambM.push(compose(1.75, F[0] + RAIL_H + 0.05, -c0, 0.24, 0.08, 0.24));
+
+  // ---- door frame + hardware (proud of facade wall, no coplanar overlap) ----
+  const dz = -7.14;
+  const frameM = [], goldM = [];
+  frameM.push(compose(-1.45, F[0] + 3.9, dz, 0.16, 2.4, 0.1));
+  frameM.push(compose(1.45, F[0] + 3.9, dz, 0.16, 2.4, 0.1));
+  frameM.push(compose(0, F[0] + 5.2, dz, 3.06, 0.2, 0.12));
+  goldM.push(compose(0, F[0] + 5.38, dz, 3.2, 0.07, 0.1));
+  goldM.push(compose(-0.42, F[0] + 3.9, -7.1, 0.07, 0.55, 0.07));
+  goldM.push(compose(0.42, F[0] + 3.9, -7.1, 0.07, 0.55, 0.07));
+  goldM.push(compose(0, F[0] + 5.62, -7.12, 0.5, 0.3, 0.05));
+
+  // ---- decorative deck corner brackets ----
+  const cornerM = [];
+  for (let i = 0; i < 5; i++) {
+    const f = F[i], d = D[i];
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) cornerM.push(compose(sx * d, f - 0.13, sz * d, 0.26, 0.26, 0.26));
+  }
+
+  addInstanced(boxGeo, railRed, topM, true);
+  addInstanced(boxGeo, gold, capM, true);
+  addInstanced(boxGeo, railRed, midM, true);
+  addInstanced(boxGeo, darkRed, botM, true);
+  addInstanced(boxGeo, railRed, balM, true);
+  addInstanced(boxGeo, darkRed, postM, true);
+  addInstanced(sphGeo, gold, finM, true);
+  addInstanced(boxGeo, railRed, jambM, true);
+  addInstanced(boxGeo, darkRed, frameM, true);
+  addInstanced(boxGeo, gold, goldM, true);
+  addInstanced(boxGeo, gold, cornerM, true);
+
+  group.updateMatrixWorld(true);
+  return group;
+}
+return createComponent(THREE);})());
+return root;
+}
+
+try {
+ const root=createGarden(THREE);
+ if(!root?.isGroup||root.name!=='garden-root')throw Error('Expected garden-root Group');
+ if(root.position.length()>1e-6||root.rotation.x||root.rotation.y||root.rotation.z||root.scale.distanceTo(new THREE.Vector3(1,1,1))>1e-6)throw Error('Root identity transform required');
+ const names=['terrain','structure','roofs','facade','landscape','details'];
+ for(const name of names){const c=root.children.find(x=>x.name===name);if(!c?.isGroup)throw Error('Missing named component Group: '+name);if(c.position.length()>1e-6||c.rotation.x||c.rotation.y||c.rotation.z||c.scale.distanceTo(new THREE.Vector3(1,1,1))>1e-6)throw Error('Component identity required: '+name);}
+ root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root);
+ const metrics={bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},components:{},meshes:0,triangles:0,motion:0};
+ if(bounds.isEmpty()||![...bounds.min.toArray(),...bounds.max.toArray()].every(Number.isFinite)||bounds.min.x< -56.01||bounds.max.x>56.01||bounds.min.z< -56.01||bounds.max.z>56.01||bounds.min.y< -.01||bounds.max.y>80.01)throw Error('Compact parcel bounds violation: '+JSON.stringify(metrics.bounds));
+ for(const child of root.children){const b=new THREE.Box3().setFromObject(child);metrics.components[child.name]={min:b.min.toArray(),max:b.max.toArray()};}
+ root.traverse(o=>{
+  if(o.isCamera||o.isLight)throw Error('Shared engine owns cameras/lights');
+  if(o.userData.motion){metrics.motion++;if(!root.children.find(x=>x.name==='landscape')?.getObjectById(o.id))throw Error('Motion permitted only under landscape');}
+  if(o.isMesh){metrics.meshes++;const p=o.geometry.attributes.position;if(!p?.count)throw Error('Mesh missing positions: '+o.name);for(let i=0;i<p.array.length;i++)if(!Number.isFinite(p.array[i]))throw Error('Nonfinite geometry: '+o.name);metrics.triangles+=(o.geometry.index?.count||p.count)/3*(o.isInstancedMesh?o.count:1);if(o.isInstancedMesh&&!Array.from(o.instanceMatrix.array).every(Number.isFinite))throw Error('Nonfinite instance matrix: '+o.name);}
+ });
+ if(!metrics.meshes||!metrics.motion)throw Error('Missing meshes or landscape motion');
+ if(metrics.meshes>3500||metrics.triangles>2000000)throw Error('Geometry budget exceeded: '+JSON.stringify({meshes:metrics.meshes,triangles:metrics.triangles}));
+ const copy=root.clone(true);copy.traverse(o=>{if(o.geometry){const g=new THREE.BufferGeometry();g.copy(o.geometry);o.geometry=g;}});const scene=new THREE.Scene();scene.add(copy);scene.updateMatrixWorld(true);
+ parent.postMessage({channel:'detailed-scene-export',scene:scene.toJSON(),metrics},'*');document.body.textContent='Exported';
+}catch(e){console.error(e);document.body.textContent=e.message;parent.postMessage({channel:'detailed-scene-export',error:e.message},'*');}
+</script></body></html>

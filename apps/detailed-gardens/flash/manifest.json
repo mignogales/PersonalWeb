@@ -1,0 +1,76 @@
+{
+  "parcels": [
+    {
+      "id": "flash-jade-cloud-monastery",
+      "name": "Jade Cloud Monastery \u00b7 Qwen Flash",
+      "x": -238,
+      "z": -124,
+      "file": "jade-cloud-monastery.html",
+      "source_sha256": "9ccb0f60280319910173c0b44de6bdfd7738409b73e71c6bb1db34677982b0aa",
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "flash-moonwater-pavilion",
+      "name": "Moonwater Pavilion \u00b7 Qwen Flash",
+      "x": -122,
+      "z": -124,
+      "file": "moonwater-pavilion.html",
+      "source_sha256": "b074d83fa5aa8cf17b1a3e3baa14667fca2c37dd34a68031713c714c86bca494",
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "flash-ember-maple-sanctuary",
+      "name": "Ember Maple Sanctuary \u00b7 Qwen Flash",
+      "x": -238,
+      "z": -4,
+      "file": "ember-maple-sanctuary.html",
+      "source_sha256": "8db91ee3898c6cdc85a3a959c711c902e6fb86f8d3c702772f6e2eb3110a325e",
+      "rotation": 0
+    },
+    {
+      "id": "flash-wisteria-cascade",
+      "name": "Wisteria Cascade \u00b7 Qwen Flash",
+      "x": -122,
+      "z": -4,
+      "file": "wisteria-cascade.html",
+      "source_sha256": "0fff0bb0982cd150499571bd762e76eee07b190fd81b5eb2836157790fc79028",
+      "rotation": 0
+    },
+    {
+      "id": "flash-snow-crane-retreat",
+      "name": "Snow Crane Retreat \u00b7 Qwen Flash",
+      "x": -6,
+      "z": -124,
+      "rotation": 3.141592653589793,
+      "file": "snow-crane-retreat.html",
+      "source_sha256": "af4b178952162b754bbbe18464af0ae371a4b1565cf58656a0b647cdf24927bd"
+    },
+    {
+      "id": "flash-amber-dune-temple",
+      "name": "Amber Dune Temple \u00b7 Qwen Flash",
+      "x": 110,
+      "z": -124,
+      "rotation": 3.141592653589793,
+      "file": "amber-dune-temple.html",
+      "source_sha256": "bc0e2ce33b27ecf4f200eea4aff13a4d3eba2e7948fc8a06c0deed2320178f00"
+    },
+    {
+      "id": "flash-obsidian-rain-sanctuary",
+      "name": "Obsidian Rain Sanctuary \u00b7 Qwen Flash",
+      "x": -6,
+      "z": -4,
+      "rotation": 0,
+      "file": "obsidian-rain-sanctuary.html",
+      "source_sha256": "ab50b605b0168c8cee1a3dbeb6997a758e6c0c0999b31aad071c9ffa25351365"
+    },
+    {
+      "id": "flash-coral-tide-pavilion",
+      "name": "Coral Tide Pavilion \u00b7 Qwen Flash",
+      "x": 110,
+      "z": -4,
+      "rotation": 0,
+      "file": "coral-tide-pavilion.html",
+      "source_sha256": "366a19796c72f52bbfdbe8393e76dd704e381ebbd6ec5c991c33508657a69f79"
+    }
+  ]
+}

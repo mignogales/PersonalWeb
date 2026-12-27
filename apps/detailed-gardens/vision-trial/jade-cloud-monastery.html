@@ -1,0 +1,572 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script></head><body><script type="module">
+import * as THREE from 'three';function createGarden(THREE) {
+const root=new THREE.Group();root.name="garden-root";
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = 'terrain';
+
+  let seed = 20240607;
+  function rnd(){ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }
+  function rr(a,b){ return a+(b-a)*rnd(); }
+
+  const M={};
+  function defMat(name,color,o){ o=o||{}; M[name]=new THREE.MeshStandardMaterial({color:color,roughness:o.r!==undefined?o.r:0.85,metalness:o.m||0,emissive:o.e||0x000000,emissiveIntensity:o.ei!==undefined?o.ei:1,flatShading:true,transparent:!!o.t,opacity:o.o!==undefined?o.o:1,depthWrite:o.dw!==undefined?o.dw:true}); return M[name]; }
+  defMat('ground',0x9cb287,{r:0.95});
+  defMat('groundLt',0xb7c99b,{r:0.95});
+  defMat('groundDk',0x84a06e,{r:0.95});
+  defMat('cliff',0xcac5b2,{r:0.9});
+  defMat('cliffDk',0xaaa492,{r:0.92});
+  defMat('cap',0xdedad0,{r:0.85});
+  defMat('path',0xd9d2bf,{r:0.8});
+  defMat('stone',0xb5b09e,{r:0.85});
+
+  const unitBox=new THREE.BoxGeometry(1,1,1);
+  const dummy=new THREE.Object3D();
+  const items=[];
+  function add(mat,x,y,z,sx,sy,sz,ry){ items.push({mat,x,y,z,sx,sy,sz,ry:ry||0}); }
+
+  // square 55.5m halfwidth courtyard, groundtop 0.3, underside 0
+  add('ground',0,0.15,0,111,0.3,111);
+
+  // seeded ground patches
+  for(let i=0;i<18;i++){
+    const px=Math.round(rr(-50,50));
+    const pz=Math.round(rr(-50,50));
+    const s=rr(3,7);
+    add(i%2?'groundLt':'groundDk',px,0.315,pz,s,0.03,s*rr(0.7,1.0));
+  }
+
+  // terraced pale-stone monastery terrace (+x side, waterfall source)
+  add('cliff',20,1.5,-1,20,3,18);
+  add('cap',20,3.03,-1,20.4,0.08,18.4);
+  add('cliffDk',20,3.5,-1,16,2,10);
+  add('cap',20,5.03,-1,16.4,0.08,10.4);
+  add('cliff',20,5.5,2,12,2,8);
+  add('cap',20,7.03,2,12.4,0.08,8.4);
+
+  // monastic entrance path + edges
+  add('path',0,0.34,-35,2.6,0.08,30);
+  add('stone',-1.55,0.33,-35,0.3,0.06,30);
+  add('stone',1.55,0.33,-35,0.3,0.06,30);
+  // terrace front walk + pool walk
+  add('path',20,0.34,-9,18,0.08,2.2);
+  add('path',22,0.34,14,2.2,0.08,10);
+
+  const byMat={};
+  for(const it of items){ (byMat[it.mat]=byMat[it.mat]||[]).push(it); }
+  for(const mat in byMat){
+    const list=byMat[mat];
+    const im=new THREE.InstancedMesh(unitBox,M[mat],list.length);
+    for(let i=0;i<list.length;i++){ const b=list[i]; dummy.position.set(b.x,b.y,b.z); dummy.rotation.set(0,b.ry,0); dummy.scale.set(b.sx,b.sy,b.sz); dummy.updateMatrix(); im.setMatrixAt(i,dummy.matrix); }
+    im.instanceMatrix.needsUpdate=true; im.castShadow=true; im.receiveShadow=true; im.userData.collidable=true; im.computeBoundingSphere();
+    group.add(im);
+  }
+  return group;
+}
+
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group=new THREE.Group(); group.name='structure';
+  const FLOORS=[2,8,14,20,26];
+  const BODY_HW=[7,6.1,5.2,4.3,3.4];
+  const BODY_H=4.0;
+  const BALC=1.15;
+
+  const M={};
+  function defMat(name,color,o){o=o||{};M[name]=new THREE.MeshStandardMaterial({color:color,roughness:o.r!==undefined?o.r:0.85,metalness:o.m||0,emissive:o.e||0x000000,emissiveIntensity:o.ei!==undefined?o.ei:1,flatShading:true});return M[name];}
+  defMat('stone',0xb5b09e,{r:0.85});
+  defMat('stoneDk',0x8f8a7a,{r:0.88});
+  defMat('deck',0xdedad0,{r:0.8});
+  defMat('cedar',0x4a3524,{r:0.75});
+  defMat('cedarLt',0x6b4a30,{r:0.75});
+  defMat('step',0xcfc9b6,{r:0.85});
+
+  const unitBox=new THREE.BoxGeometry(1,1,1);
+  const dummy=new THREE.Object3D();
+  const items=[];
+  function add(mat,x,y,z,sx,sy,sz,ry){ items.push({mat,x,y,z,sx,sy,sz,ry:ry||0}); }
+
+  // tier foundations (ground floor)
+  add('stone',0,0.65,0,18,0.7,18);
+  add('stoneDk',0,1.35,0,17,0.7,17);
+
+  // balcony decks (deck top = floor elevation, project 1.15 beyond body)
+  for(let i=0;i<5;i++){
+    const hw=BODY_HW[i]+BALC;
+    add('deck',0,FLOORS[i]-0.15,0,hw*2,0.3,hw*2);
+  }
+
+  // frame columns at body edges (8 per floor)
+  const colPos=[[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
+  for(let i=0;i<5;i++){
+    const hw=BODY_HW[i];
+    const cy=FLOORS[i]+BODY_H/2;
+    for(const p of colPos){ add('cedar',p[0]*hw,cy,p[1]*hw,0.5,BODY_H,0.5); }
+  }
+
+  // beams (top + bottom ring per floor)
+  for(let i=0;i<5;i++){
+    const hw=BODY_HW[i];
+    for(const y of [FLOORS[i]+BODY_H-0.15, FLOORS[i]+0.15]){
+      add('cedar',0,y,-hw,hw*2+0.5,0.45,0.5);
+      add('cedar',0,y,hw,hw*2+0.5,0.45,0.5);
+      add('cedar',-hw,y,0,0.5,0.45,hw*2+0.5);
+      add('cedar',hw,y,0,0.5,0.45,hw*2+0.5);
+    }
+  }
+
+  // visible bracket assemblies (column tops + eave dougong)
+  for(let i=0;i<5;i++){
+    const hw=BODY_HW[i];
+    const yb=FLOORS[i]+BODY_H-0.2;
+    for(const p of colPos){ add('cedarLt',p[0]*hw,yb,p[1]*hw,0.6,0.3,0.6); }
+    for(const s of [-1,1]){
+      for(const t of [-0.5,0.5]){
+        add('cedarLt',s*hw,yb,t*hw,0.45,0.22,0.45);
+        add('cedarLt',t*hw,yb,s*hw,0.45,0.22,0.45);
+      }
+    }
+  }
+
+  // stair z=-20..-9 to floor0 deck, risers <=0.25, width >=3
+  const N=7, z0=-20, z1=-9, y0=0.3, y1=2.0, w=3.2, tread=(z1-z0)/N;
+  for(let i=1;i<=N;i++){
+    const t=i/N, z=z0+(z1-z0)*t, yTop=y0+(y1-y0)*t;
+    add('step',0,yTop/2,z,w,yTop,tread+0.06);
+  }
+  add('step',0,1.85,-8.6,w,0.3,1.0); // landing to deck
+  add('stone',-w/2,1.15,-14.5,0.3,1.7,11);
+  add('stone',w/2,1.15,-14.5,0.3,1.7,11);
+
+  const byMat={};
+  for(const it of items){ (byMat[it.mat]=byMat[it.mat]||[]).push(it); }
+  for(const mat in byMat){
+    const list=byMat[mat];
+    const im=new THREE.InstancedMesh(unitBox,M[mat],list.length);
+    for(let i=0;i<list.length;i++){ const b=list[i]; dummy.position.set(b.x,b.y,b.z); dummy.rotation.set(0,b.ry,0); dummy.scale.set(b.sx,b.sy,b.sz); dummy.updateMatrix(); im.setMatrixAt(i,dummy.matrix); }
+    im.instanceMatrix.needsUpdate=true; im.castShadow=true; im.receiveShadow=true; im.userData.collidable=true; im.computeBoundingSphere();
+    group.add(im);
+  }
+  return group;
+}
+
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group=new THREE.Group(); group.name='roofs';
+  const ROOF_HW=[10,8.8,7.6,6.4,5.2];
+  const ROOF_BASE=[6.2,12.2,18.2,24.2,30.2];
+  const TH=0.12;
+
+  const roofMat=new THREE.MeshStandardMaterial({color:0x2f8f58,roughness:0.5,metalness:0.12,side:THREE.DoubleSide,flatShading:true});
+  const goldMat=new THREE.MeshStandardMaterial({color:0xd9a944,roughness:0.3,metalness:0.6,flatShading:true});
+  const ribMat=new THREE.MeshStandardMaterial({color:0x1f6b41,roughness:0.7,metalness:0.08,flatShading:true});
+
+  function roofHeight(u,v,base){
+    const e=Math.max(Math.abs(u),Math.abs(v));
+    const c=Math.abs(u)*Math.abs(v);
+    const a=Math.max(0,1-e);
+    return base+1.5*Math.pow(a,1.4)+0.65*Math.pow(c,1.4);
+  }
+  function makeRoofGeometry(h,base){
+    const seg=20,n=seg+1,topCount=n*n;
+    const pos=[],idx=[];
+    for(let j=0;j<=seg;j++)for(let i=0;i<=seg;i++){ const u=-1+(2*i)/seg,v=-1+(2*j)/seg; pos.push(u*h,roofHeight(u,v,base),v*h); }
+    for(let j=0;j<=seg;j++)for(let i=0;i<=seg;i++){ const u=-1+(2*i)/seg,v=-1+(2*j)/seg; pos.push(u*h,roofHeight(u,v,base)-TH,v*h); }
+    const ti=(i,j)=>j*n+i, bi=(i,j)=>topCount+j*n+i;
+    for(let j=0;j<seg;j++)for(let i=0;i<seg;i++){ const a=ti(i,j),b=ti(i+1,j),c=ti(i,j+1),d=ti(i+1,j+1); idx.push(a,c,b,c,d,b); }
+    for(let j=0;j<seg;j++)for(let i=0;i<seg;i++){ const a=bi(i,j),b=bi(i+1,j),c=bi(i,j+1),d=bi(i+1,j+1); idx.push(a,b,c,c,d,b); }
+    for(let i=0;i<seg;i++){ const tA=ti(i,0),tB=ti(i+1,0),bA=bi(i,0),bB=bi(i+1,0); idx.push(tA,bA,tB,tB,bA,bB); }
+    for(let i=0;i<seg;i++){ const tA=ti(i,seg),tB=ti(i+1,seg),bA=bi(i,seg),bB=bi(i+1,seg); idx.push(tA,tB,bA,tB,bB,bA); }
+    for(let j=0;j<seg;j++){ const tA=ti(0,j),tB=ti(0,j+1),bA=bi(0,j),bB=bi(0,j+1); idx.push(tA,tB,bA,tB,bB,bA); }
+    for(let j=0;j<seg;j++){ const tA=ti(seg,j),tB=ti(seg,j+1),bA=bi(seg,j),bB=bi(seg,j+1); idx.push(tA,tB,bA,tB,bB,bA); }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  }
+  for(let i=0;i<ROOF_HW.length;i++){ group.add(new THREE.Mesh(makeRoofGeometry(ROOF_HW[i],ROOF_BASE[i]),roofMat)); }
+
+  function compose(x,y,z,sx,sy,sz,ry){ const m=new THREE.Matrix4(); const q=new THREE.Quaternion(); if(ry)q.setFromAxisAngle(new THREE.Vector3(0,1,0),ry); m.compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(sx,sy,sz)); return m; }
+  function addInst(geo,mat,mats){ if(!mats.length)return; const im=new THREE.InstancedMesh(geo,mat,mats.length); for(let i=0;i<mats.length;i++)im.setMatrixAt(i,mats[i]); im.instanceMatrix.needsUpdate=true; im.castShadow=true; im.receiveShadow=true; im.userData.collidable=true; im.computeBoundingSphere(); group.add(im); }
+
+  const edgeM=[],cornerM=[],ribM=[],N=20;
+  for(let r=0;r<ROOF_HW.length;r++){
+    const h=ROOF_HW[r],base=ROOF_BASE[r];
+    for(const v of [-1,1])for(let s=0;s<N;s++){ const u0=-1+(2*s)/N,u1=-1+(2*(s+1))/N,um=(u0+u1)/2; edgeM.push(compose(um*h,roofHeight(um,v,base)-0.03,v*h,(u1-u0)*h+0.02,0.05,0.14)); }
+    for(const u of [-1,1])for(let s=0;s<N;s++){ const v0=-1+(2*s)/N,v1=-1+(2*(s+1))/N,vm=(v0+v1)/2; edgeM.push(compose(u*h,roofHeight(u,vm,base)-0.03,vm*h,0.14,0.05,(v1-v0)*h+0.02)); }
+    for(const sx of [1,-1])for(const sz of [1,-1]){ cornerM.push(compose(sx*h,roofHeight(1,1,base)+0.05,sz*h,1,1,1)); }
+    const lines=[{u:0,d:'z'},{u:0.45,d:'z'},{u:-0.45,d:'z'},{v:0,d:'x'},{v:0.45,d:'x'},{v:-0.45,d:'x'}];
+    for(const L of lines){
+      if(L.d==='z'){ for(let s=0;s<6;s++){ const v0=-1+(2*s)/6,v1=-1+(2*(s+1))/6,vm=(v0+v1)/2; ribM.push(compose(L.u*h,roofHeight(L.u,vm,base)-0.025,vm*h,0.08,0.04,(v1-v0)*h+0.01)); } }
+      else { for(let s=0;s<6;s++){ const u0=-1+(2*s)/6,u1=-1+(2*(s+1))/6,um=(u0+u1)/2; ribM.push(compose(um*h,roofHeight(um,L.v,base)-0.025,L.v*h,(u1-u0)*h+0.01,0.04,0.08)); } }
+    }
+  }
+  const box=new THREE.BoxGeometry(1,1,1);
+  addInst(box,goldMat,edgeM);
+  addInst(new THREE.SphereGeometry(0.18,10,8),goldMat,cornerM);
+  addInst(box,ribMat,ribM);
+
+  const topC=ROOF_BASE[4]+1.5;
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.16,0.7,8),goldMat); shaft.position.y=topC+0.35; group.add(shaft);
+  const orb=new THREE.Mesh(new THREE.SphereGeometry(0.2,12,10),goldMat); orb.position.y=topC+0.78; group.add(orb);
+  const spire=new THREE.Mesh(new THREE.ConeGeometry(0.12,0.5,8),goldMat); spire.position.y=topC+1.05; group.add(spire);
+  return group;
+}
+
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group = new THREE.Group();
+  group.name = 'facade';
+  const FLOORS = [2, 8, 14, 20, 26];
+  const BODY_HW = [7, 6.1, 5.2, 4.3, 3.4];
+
+  const paneMat = new THREE.MeshStandardMaterial({ color: 0xf7f0dd, roughness: 0.7, metalness: 0, emissive: 0x3a2c12, emissiveIntensity: 0.5, flatShading: true });
+  const latMat = new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 0.8, metalness: 0, flatShading: true });
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 0.7, metalness: 0, flatShading: true });
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0xded4b8, roughness: 0.85, metalness: 0, flatShading: true });
+
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const paneM = [], latM = [], doorM = [], baseM = [];
+  function push(arr, x, y, z, sx, sy, sz) {
+    const m = new THREE.Matrix4();
+    m.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz));
+    arr.push(m);
+  }
+
+  function addLattice(axis, ns, npos, h0, h1, y0, y1) {
+    const L = h1 - h0, H = y1 - y0, off = ns * 0.06;
+    const nv = Math.max(2, Math.floor(L / 0.55) + 1);
+    const nh = Math.max(2, Math.floor(H / 0.55) + 1);
+    for (let k = 0; k < nv; k++) {
+      const h = h0 + (k * (L / (nv - 1)));
+      if (axis === 'x') push(latM, h, y0 + H / 2, npos + off, 0.05, H, 0.05);
+      else push(latM, npos + off, y0 + H / 2, h, 0.05, H, 0.05);
+    }
+    for (let j = 0; j < nh; j++) {
+      const y = y0 + (j * (H / (nh - 1)));
+      if (axis === 'x') push(latM, (h0 + h1) / 2, y, npos + off, L, 0.05, 0.05);
+      else push(latM, npos + off, y, (h0 + h1) / 2, 0.05, 0.05, L);
+    }
+  }
+
+  function pane(axis, ns, npos, h0, h1, y0, y1) {
+    const L = h1 - h0, H = y1 - y0;
+    if (axis === 'x') push(paneM, (h0 + h1) / 2, (y0 + y1) / 2, npos, L, H, 0.1);
+    else push(paneM, npos, (y0 + y1) / 2, (h0 + h1) / 2, 0.1, H, L);
+    addLattice(axis, ns, npos, h0, h1, y0, y1);
+  }
+
+  function base(axis, npos, h0, h1, yf) {
+    const L = h1 - h0;
+    if (axis === 'x') push(baseM, (h0 + h1) / 2, yf + 0.35, npos, L, 0.7, 0.1);
+    else push(baseM, npos, yf + 0.35, (h0 + h1) / 2, 0.1, 0.7, L);
+  }
+
+  for (let i = 0; i < 5; i++) {
+    const hw = BODY_HW[i], ins = hw - 0.3;
+    const y0 = FLOORS[i] + 0.7, y1 = FLOORS[i] + 3.8;
+    // back, left, right: full panes on their own tier wall planes
+    pane('x', 1, ins, -ins, ins, y0, y1);
+    pane('z', -1, -ins, -ins, ins, y0, y1);
+    pane('z', 1, ins, -ins, ins, y0, y1);
+    base('x', ins, -ins, ins, FLOORS[i]);
+    base('z', -ins, -ins, ins, FLOORS[i]);
+    base('z', ins, -ins, ins, FLOORS[i]);
+    // front
+    if (i === 0) {
+      const dw = 1.1, dy1 = FLOORS[i] + 2.6;
+      pane('x', -1, -ins, -ins, -dw, y0, y1);
+      pane('x', -1, -ins, dw, ins, y0, y1);
+      pane('x', -1, -ins, -dw, dw, dy1, y1);
+      base('x', -ins, -ins, -dw, FLOORS[i]);
+      base('x', -ins, dw, ins, FLOORS[i]);
+      // physically recessed two-leaf door, set back behind the pane plane
+      const leafW = dw - 0.05, leafH = dy1 - FLOORS[i] - 0.05;
+      const leafY = FLOORS[i] + 0.025 + leafH / 2;
+      push(doorM, -(leafW / 2 + 0.03), leafY, -ins + 0.14, leafW, leafH, 0.08);
+      push(doorM, leafW / 2 + 0.03, leafY, -ins + 0.14, leafW, leafH, 0.08);
+    } else {
+      pane('x', -1, -ins, -ins, ins, y0, y1);
+      base('x', -ins, -ins, ins, FLOORS[i]);
+    }
+  }
+
+  function addInst(geo, mat, mats) {
+    if (!mats.length) return;
+    const im = new THREE.InstancedMesh(geo, mat, mats.length);
+    for (let i = 0; i < mats.length; i++) im.setMatrixAt(i, mats[i]);
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = true;
+    im.receiveShadow = true;
+    im.userData.collidable = true;
+    im.computeBoundingSphere();
+    group.add(im);
+  }
+  addInst(unitBox, paneMat, paneM);
+  addInst(unitBox, latMat, latM);
+  addInst(unitBox, doorMat, doorM);
+  addInst(unitBox, baseMat, baseM);
+  return group;
+}
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group=new THREE.Group(); group.name='landscape';
+  let seed=20240607;
+  function rnd(){ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }
+  function rr(a,b){ return a+(b-a)*rnd(); }
+
+  const M={};
+  function defMat(name,color,o){o=o||{};M[name]=new THREE.MeshStandardMaterial({color:color,roughness:o.r!==undefined?o.r:0.85,metalness:o.m||0,emissive:o.e||0x000000,emissiveIntensity:o.ei!==undefined?o.ei:1,flatShading:true,transparent:!!o.t,opacity:o.o!==undefined?o.o:1,depthWrite:o.dw!==undefined?o.dw:true});return M[name];}
+  defMat('water',0x3ec9b8,{r:0.15,t:true,o:0.82,dw:false});
+  defMat('fall',0x9feee6,{r:0.2,t:true,o:0.7,dw:false});
+  defMat('foam',0xd9fff8,{r:0.25,t:true,o:0.85,dw:false});
+  defMat('stone',0xb5b09e,{r:0.85});
+  defMat('stoneDk',0x8f8a7a,{r:0.88});
+  defMat('red',0xc23a2b,{r:0.6});
+  defMat('redDk',0x8e2a20,{r:0.65});
+  defMat('rock',0x8b919a,{r:0.9});
+  defMat('rockDk',0x70767f,{r:0.9});
+  defMat('moss',0x5d8c46,{r:0.9});
+  defMat('mossLt',0x77a65a,{r:0.9});
+  defMat('pine',0x2f7a3c,{r:0.85});
+  defMat('pineDk',0x1f5a2c,{r:0.85});
+  defMat('pineLt',0x4a9751,{r:0.85});
+  defMat('bark',0x513b29,{r:0.9});
+  defMat('barkLt',0x6f5339,{r:0.9});
+  defMat('glow',0xffd27a,{r:0.5,e:0xffb347,ei:1.2});
+  defMat('dark',0x3a434f,{r:0.7});
+  defMat('cloud',0xffffff,{r:0.9,t:true,o:0.55,dw:false});
+  defMat('lily',0x4c9c4c,{r:0.8});
+  defMat('grass',0x6f9a58,{r:0.9});
+
+  const unitBox=new THREE.BoxGeometry(1,1,1);
+  const dummy=new THREE.Object3D();
+  function buildSet(parent,items,collidable,castShadow){
+    const g=new Map();
+    for(const b of items){ let l=g.get(b.m); if(!l){l=[];g.set(b.m,l);} l.push(b); }
+    g.forEach(function(list,matName){
+      if(!list.length)return;
+      const im=new THREE.InstancedMesh(unitBox,M[matName],list.length);
+      for(let i=0;i<list.length;i++){ const b=list[i]; dummy.position.set(b.x,b.y,b.z); dummy.rotation.set(0,0,0); dummy.scale.set(b.sx,b.sy,b.sz); dummy.updateMatrix(); im.setMatrixAt(i,dummy.matrix); }
+      im.instanceMatrix.needsUpdate=true; im.castShadow=castShadow; im.receiveShadow=true; im.userData.collidable=collidable; im.computeBoundingSphere();
+      parent.add(im);
+    });
+  }
+
+  const solid=[],decor=[],water=[];
+  function addS(m,x,y,z,sx,sy,sz){ solid.push({m,x,y,z,sx,sy,sz}); }
+  function addD(m,x,y,z,sx,sy,sz){ decor.push({m,x,y,z,sx,sy,sz}); }
+  function addW(m,x,y,z,sx,sy,sz){ water.push({m,x,y,z,sx,sy,sz}); }
+
+  // turquoise pool (thin horizontal water + rim)
+  addS('stoneDk',22,0.33,24,14.4,0.06,12.4);
+  addS('stone',22,0.55,17.6,16,0.5,1.2);
+  addS('stone',22,0.55,30.4,16,0.5,1.2);
+  addS('stone',14.6,0.55,24,1.2,0.5,12.4);
+  addS('stone',29.4,0.55,24,1.2,0.5,12.4);
+  addW('water',22,0.4,24,13.6,0.06,11.6);
+  // stream + connector (thin, separated >=0.02)
+  addW('water',21,0.36,13,6,0.04,6);
+  addW('water',22,0.36,18,4,0.04,4);
+  // waterfall cascade off terrace into stream
+  addW('fall',20,5.5,7,3,0.12,1.4);
+  addW('fall',20,4.0,8.5,3,0.12,1.4);
+  addW('fall',20,2.5,10,3,0.12,1.4);
+  addW('fall',20,1.2,11,0.3,2.4,2.0);
+  addW('foam',20,0.42,11.5,3,0.08,1.6);
+  addW('foam',21,0.42,13,3.4,0.06,1.6);
+
+  // lily pads
+  const lilyPos=[[18,20],[24,19.5],[21,26],[26,25],[19,27.5]];
+  for(const p of lilyPos){ addD('lily',p[0],0.46,p[1],1.2,0.05,1.2); }
+
+  // red bridge over stream
+  addS('stone',16,1.0,13,1.0,1.6,2.6);
+  addS('stone',26,1.0,13,1.0,1.6,2.6);
+  addS('red',21,1.5,13,10,0.24,2.4);
+  for(let i=0;i<9;i++){ const bx=16.5+i*1.12; addS('redDk',bx,2.0,11.85,0.18,1.0,0.18); addS('redDk',bx,2.0,14.15,0.18,1.0,0.18); }
+  addS('redDk',21,2.52,11.85,10,0.14,0.14);
+  addS('redDk',21,2.52,14.15,10,0.14,0.14);
+
+  // bonsai pines (grounded, outside roof footprint / entrance axis)
+  function pine(x,z,gy,s,big){
+    const th=big?2.2:1.4;
+    addD('bark',x,gy+th/2,z,0.5*s,th,0.5*s);
+    if(big){
+      addD('barkLt',x-0.7*s,gy+th+0.3,z,0.9*s,0.3,0.3*s);
+      addD('barkLt',x+0.7*s,gy+th+0.7,z,0.9*s,0.3,0.3*s);
+      addD('pine',x-1.1*s,gy+th+0.7,z,1.8*s,1.2*s,1.2*s);
+      addD('pineDk',x-1.9*s,gy+th+0.5,z,1.2*s,0.9*s,1.0*s);
+      addD('pineLt',x+1.1*s,gy+th+1.1,z,1.8*s,1.2*s,1.2*s);
+      addD('pine',x+1.9*s,gy+th+0.9,z,1.2*s,0.9*s,1.0*s);
+      addD('pine',x,gy+th+1.6,z,2.0*s,1.3*s,1.4*s);
+      addD('pineDk',x,gy+th+2.5,z,1.2*s,0.9*s,1.0*s);
+    } else {
+      addD('pine',x-0.8*s,gy+th+0.4,z,1.4*s,1.0*s,1.1*s);
+      addD('pineLt',x+0.8*s,gy+th+0.6,z,1.4*s,1.0*s,1.1*s);
+      addD('pineDk',x,gy+th+1.1,z,1.6*s,1.0*s,1.2*s);
+    }
+  }
+  pine(-16,-16,0.3,0.9,false); pine(-22,4,0.3,1.0,true); pine(-14,18,0.3,0.85,false);
+  pine(-26,28,0.3,1.0,true); pine(-30,-8,0.3,0.9,false); pine(-8,30,0.3,0.9,false);
+  pine(16,-22,0.3,1.0,true); pine(26,-16,0.3,0.9,false); pine(34,4,0.3,1.0,true);
+  pine(32,28,0.3,0.9,false); pine(12,34,0.3,0.9,false); pine(-2,34,0.3,0.9,false);
+  pine(16,2,7,0.8,false); pine(24,2,7,0.8,false);
+
+  // mossy rocks
+  function rock(x,z,gy){
+    addS('rock',x,gy+0.3,z,1.3,0.6,1.1);
+    addS('rockDk',x+0.9,gy+0.2,z+0.4,0.9,0.4,0.8);
+    addS('rock',x-0.7,gy+0.22,z+0.5,0.8,0.44,0.7);
+    addS('moss',x+0.1,gy+0.62,z+0.1,1.0,0.14,0.85);
+    addS('mossLt',x+0.9,gy+0.42,z+0.4,0.7,0.12,0.6);
+  }
+  rock(-10,-12,0.3); rock(-6,14,0.3); rock(10,-6,0.3); rock(34,16,0.3);
+  rock(-20,20,0.3); rock(16,12,0.3); rock(18,2,7); rock(28,10,0.3);
+
+  // lanterns
+  function lantern(x,z,gy){
+    addS('dark',x,gy+0.25,z,0.5,0.5,0.5);
+    addD('glow',x,gy+0.85,z,0.42,0.7,0.42);
+    addS('dark',x,gy+1.4,z,0.58,0.18,0.58);
+  }
+  lantern(2.6,-46,0.3); lantern(-2.6,-42,0.3); lantern(2.6,-38,0.3); lantern(-2.6,-34,0.3);
+  lantern(2.6,-30,0.3); lantern(-2.6,-26,0.3); lantern(12,10,0.3); lantern(28,18,0.3);
+  lantern(34,2,0.3); lantern(0,-48,0.3);
+
+  // seeded grass tufts on open ground
+  function clearGround(x,z){
+    if(x>9&&x<31&&z>-11&&z<9) return false;
+    if(x>13&&x<31&&z>15&&z<31) return false;
+    if(x>15&&x<27&&z>9&&z<17) return false;
+    if(Math.abs(x)<2.6&&z>-51&&z<-17) return false;
+    if(x>9&&x<31&&z>-10.5&&z<-7.5) return false;
+    if(x>19&&x<25&&z>8.5&&z<19.5) return false;
+    return true;
+  }
+  let placed=0,guard=0;
+  while(placed<70&&guard<900){ guard++; const gx=Math.round(rr(-48,48)),gz=Math.round(rr(-50,48)); if(!clearGround(gx,gz))continue; addD('grass',gx,0.5,gz,0.3,0.4,0.3); placed++; }
+
+  buildSet(group,solid,true,true);
+  buildSet(group,decor,false,true);
+  buildSet(group,water,false,false);
+
+  // clouds (bob, non-colliding)
+  const cloudOffs=[[0,0,0],[2,0.3,0],[1,1,0.4],[-1.4,0.2,0.8],[1.2,0.4,-1],[-0.6,1,0.9],[-2.2,0,0.2],[2.8,0.2,0.4],[-1,0.8,-0.6]];
+  const cloudDefs=[{x:-14,y:17,z:-8,s:1.0,ph:0.0},{x:16,y:21,z:-6,s:1.2,ph:1.1},{x:-10,y:24,z:14,s:0.9,ph:2.2},{x:18,y:26,z:10,s:1.1,ph:3.3},{x:-6,y:15,z:22,s:0.8,ph:4.4}];
+  for(let ci=0;ci<cloudDefs.length;ci++){
+    const cd=cloudDefs[ci], cg=new THREE.Group();
+    cg.name='cloud-'+ci; cg.position.set(cd.x,cd.y,cd.z);
+    cg.userData.collidable=false; cg.userData.motion={type:'bob',amplitude:0.12,speed:0.7,phase:cd.ph};
+    const its=[];
+    for(const o of cloudOffs){ const w=(1.6+rnd()*1.4)*cd.s,d=(1.2+rnd())*cd.s; its.push({m:'cloud',x:o[0]*cd.s,y:o[1]*cd.s,z:o[2]*cd.s,sx:w,sy:0.8*cd.s,sz:d}); }
+    buildSet(cg,its,false,false);
+    group.add(cg);
+  }
+
+  // reeds (sway from anchored base) - required landscape sway
+  const sway=new THREE.Group(); sway.name='reeds'; sway.position.set(16,0.36,15.5);
+  sway.userData.collidable=false; sway.userData.motion={type:'sway',amplitude:0.015,speed:0.5,phase:0};
+  const si=[];
+  for(let ri=0;ri<8;ri++){ const rx=(rnd()-0.5)*2.0,rz=(rnd()-0.5)*2.0,rh=0.9+rnd()*0.8; si.push({m:'grass',x:rx,y:rh/2,z:rz,sx:0.14,sy:rh,sz:0.14}); }
+  buildSet(sway,si,false,true);
+  group.add(sway);
+
+  return group;
+}
+
+return createComponent(THREE);})());
+root.add((()=>{
+function createComponent(THREE) {
+  const group=new THREE.Group(); group.name='details';
+  const FLOORS=[2,8,14,20,26];
+  const BODY_HW=[7,6.1,5.2,4.3,3.4];
+
+  const railMat=new THREE.MeshStandardMaterial({color:0x4a3524,roughness:0.7,metalness:0,flatShading:true});
+  const goldMat=new THREE.MeshStandardMaterial({color:0xd9a944,roughness:0.3,metalness:0.6,flatShading:true});
+
+  const unitBox=new THREE.BoxGeometry(1,1,1);
+  const slatM=[],postM=[],railM=[],hwM=[];
+  function push(arr,x,y,z,sx,sy,sz){ const m=new THREE.Matrix4(); m.compose(new THREE.Vector3(x,y,z),new THREE.Quaternion(),new THREE.Vector3(sx,sy,sz)); arr.push(m); }
+
+  for(let i=0;i<5;i++){
+    const hw=BODY_HW[i]+1.0, top=FLOORS[i];
+    const railH=1.05, gap=(i===0)?1.9:0;
+    // corner posts
+    for(const cx of [-hw,hw])for(const cz of [-hw,hw]) push(postM,cx,top+railH/2,cz,0.14,railH,0.14);
+    // slats per side (skip front-center gap on ground floor)
+    for(const side of [0,1,2,3]){
+      const isFront=(side===0);
+      const n=Math.floor((hw*2)/0.35);
+      for(let k=0;k<=n;k++){
+        const h=-hw+(k*(hw*2/n));
+        if(isFront&&Math.abs(h)<gap) continue;
+        if(side===0) push(slatM,h,top+0.5,-hw,0.06,0.85,0.06);
+        else if(side===1) push(slatM,h,top+0.5,hw,0.06,0.85,0.06);
+        else if(side===2) push(slatM,-hw,top+0.5,h,0.06,0.85,0.06);
+        else push(slatM,hw,top+0.5,h,0.06,0.85,0.06);
+      }
+      // top + bottom rails (split front on ground floor)
+      const yT=top+railH-0.04, yB=top+0.12;
+      if(side===0){
+        if(gap>0){
+          push(railM,-(hw+gap)/2,yT,-hw,(hw-gap),0.08,0.06);
+          push(railM,(hw+gap)/2,yT,-hw,(hw-gap),0.08,0.06);
+          push(railM,-(hw+gap)/2,yB,-hw,(hw-gap),0.06,0.06);
+          push(railM,(hw+gap)/2,yB,-hw,(hw-gap),0.06,0.06);
+          push(postM,-gap,top+railH/2,-hw,0.14,railH,0.14);
+          push(postM,gap,top+railH/2,-hw,0.14,railH,0.14);
+        } else { push(railM,0,yT,-hw,hw*2,0.08,0.06); push(railM,0,yB,-hw,hw*2,0.06,0.06); }
+      } else if(side===1){ push(railM,0,yT,hw,hw*2,0.08,0.06); push(railM,0,yB,hw,hw*2,0.06,0.06); }
+      else if(side===2){ push(railM,-hw,yT,0,0.08,0.06,hw*2); push(railM,-hw,yB,0,0.06,0.06,hw*2); }
+      else { push(railM,hw,yT,0,0.08,0.06,hw*2); push(railM,hw,yB,0,0.06,0.06,hw*2); }
+    }
+  }
+
+  // door hardware + frame (front ground floor)
+  const ins=BODY_HW[0]-0.3, dw=1.1;
+  push(hwM,-0.5,3.3,-ins-0.08,0.1,0.22,0.1);
+  push(hwM,0.5,3.3,-ins-0.08,0.1,0.22,0.1);
+  push(hwM,-dw,3.3,-ins-0.05,0.12,2.7,0.12);
+  push(hwM,dw,3.3,-ins-0.05,0.12,2.7,0.12);
+  push(hwM,0,4.65,-ins-0.05,dw*2+0.24,0.14,0.12);
+
+  function addInst(geo,mat,mats){ if(!mats.length)return; const im=new THREE.InstancedMesh(geo,mat,mats.length); for(let i=0;i<mats.length;i++)im.setMatrixAt(i,mats[i]); im.instanceMatrix.needsUpdate=true; im.castShadow=true; im.receiveShadow=true; im.userData.collidable=true; im.computeBoundingSphere(); group.add(im); }
+  addInst(unitBox,railMat,slatM);
+  addInst(unitBox,railMat,postM);
+  addInst(unitBox,railMat,railM);
+  addInst(unitBox,goldMat,hwM);
+  return group;
+}
+
+return createComponent(THREE);})());
+return root;
+}
+
+try {
+ const root=createGarden(THREE);
+ if(!root?.isGroup||root.name!=='garden-root')throw Error('Expected garden-root Group');
+ if(root.position.length()>1e-6||root.rotation.x||root.rotation.y||root.rotation.z||root.scale.distanceTo(new THREE.Vector3(1,1,1))>1e-6)throw Error('Root identity transform required');
+ const names=['terrain','structure','roofs','facade','landscape','details'];
+ for(const name of names){const c=root.children.find(x=>x.name===name);if(!c?.isGroup)throw Error('Missing named component Group: '+name);if(c.position.length()>1e-6||c.rotation.x||c.rotation.y||c.rotation.z||c.scale.distanceTo(new THREE.Vector3(1,1,1))>1e-6)throw Error('Component identity required: '+name);}
+ root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root);
+ const metrics={bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},components:{},meshes:0,triangles:0,motion:0};
+ if(bounds.isEmpty()||![...bounds.min.toArray(),...bounds.max.toArray()].every(Number.isFinite)||bounds.min.x< -56.01||bounds.max.x>56.01||bounds.min.z< -56.01||bounds.max.z>56.01||bounds.min.y< -.01||bounds.max.y>80.01)throw Error('Compact parcel bounds violation: '+JSON.stringify(metrics.bounds));
+ for(const child of root.children){const b=new THREE.Box3().setFromObject(child);metrics.components[child.name]={min:b.min.toArray(),max:b.max.toArray()};}
+ root.traverse(o=>{
+  if(o.isCamera||o.isLight)throw Error('Shared engine owns cameras/lights');
+  if(o.userData.motion){metrics.motion++;if(!root.children.find(x=>x.name==='landscape')?.getObjectById(o.id))throw Error('Motion permitted only under landscape');}
+  if(o.isMesh){metrics.meshes++;const p=o.geometry.attributes.position;if(!p?.count)throw Error('Mesh missing positions: '+o.name);for(let i=0;i<p.array.length;i++)if(!Number.isFinite(p.array[i]))throw Error('Nonfinite geometry: '+o.name);metrics.triangles+=(o.geometry.index?.count||p.count)/3*(o.isInstancedMesh?o.count:1);if(o.isInstancedMesh&&!Array.from(o.instanceMatrix.array).every(Number.isFinite))throw Error('Nonfinite instance matrix: '+o.name);}
+ });
+ if(!metrics.meshes||!metrics.motion)throw Error('Missing meshes or landscape motion');
+ if(metrics.meshes>3500||metrics.triangles>2000000)throw Error('Geometry budget exceeded: '+JSON.stringify({meshes:metrics.meshes,triangles:metrics.triangles}));
+ const copy=root.clone(true);copy.traverse(o=>{if(o.geometry){const g=new THREE.BufferGeometry();g.copy(o.geometry);o.geometry=g;}});const scene=new THREE.Scene();scene.add(copy);scene.updateMatrixWorld(true);
+ parent.postMessage({channel:'detailed-scene-export',scene:scene.toJSON(),metrics},'*');document.body.textContent='Exported';
+}catch(e){console.error(e);document.body.textContent=e.message;parent.postMessage({channel:'detailed-scene-export',error:e.message},'*');}
+</script></body></html>
