@@ -19,18 +19,31 @@
 }
 
 .paper-carousel-viewport .paper-card.paper-history::before {
-  background:
-    radial-gradient(circle at var(--pointer-x) var(--pointer-y), #ffffff2b, transparent 38%),
-    repeating-linear-gradient(123deg, #ffffff08 0 1px, transparent 1px 5px);
+  background: radial-gradient(circle at var(--pointer-x) var(--pointer-y), #ffffff2b, transparent 38%);
+  mix-blend-mode: normal;
+  transform: none;
 }
 
-/* A narrow glint instead of the collection's full-surface rainbow. */
+/* The abstract drawer has its own near-vertical stripe texture. */
+.topic-tsfm:has(.paper-history[aria-current]) ~ .paper-tooltip::before {
+  content: none;
+}
+
+/* Move a single soft reflection. Both sides fade out before the layer edges,
+   so tilting the card cannot expose a seam from a tiled background. */
 .paper-card.first-author.paper-history::after {
   inset: 0;
-  background: linear-gradient(115deg, transparent 40%, #af83ff29 46%, #fff6 49%,
-    #99eaff38 51%, transparent 58%) 160% 50% / 300% 100%;
-  mix-blend-mode: screen;
+  background: linear-gradient(90deg, transparent 25%, #af83ff24 41%, #fff5 49%,
+    #99eaff30 54%, transparent 75%) no-repeat;
+  transform: translateX(-110%) skewX(-24deg);
+  mix-blend-mode: normal;
   animation: none;
+}
+
+/* The companion's large foil layer otherwise repaints continuously behind the
+   active paper. Its normal effect resumes as soon as it is selected. */
+.topic-tsfm .paper-slide:not(.is-active) .first-author::after {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -40,8 +53,8 @@
 }
 
 @keyframes history-glint {
-  0%, 62% { background-position: 120% 50%; }
-  92%, 100% { background-position: -20% 50%; }
+  0%, 62% { transform: translateX(-110%) skewX(-24deg); }
+  92%, 100% { transform: translateX(110%) skewX(-24deg); }
 }
 
 .paper-history .paper-card-head {

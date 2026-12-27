@@ -137,7 +137,11 @@ let pointerTrail = [];
 let parallax = {
   y: 0
 };
-let prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+let prefersReducedMotion = motionPreference.matches;
+const historyPaper = document.querySelector(".paper-history");
+const studyCarousel = Boolean(document.querySelector(".paper-study"));
+const useStaticPaperBackdrop = () => prefersReducedMotion && (historyPaper || studyCarousel);
 let spaceshipBoostTimeoutId = null;
 let spaceshipFlightComplete = false;
 let spaceshipFlightActive = false;
@@ -586,6 +590,12 @@ function renderScene(time) {
 }
 
 function animate(time) {
+  // Keep the subtle sky at 20 fps behind the ICLR card. The card's tilt,
+  // reflection and carousel still run at the display's refresh rate.
+  if (historyPaper?.hasAttribute("aria-current") && lastAnimationTime !== null && time - lastAnimationTime < 1000 / 20 - 1) {
+    animationFrameId = requestAnimationFrame(animate);
+    return;
+  }
   const isScrollPaused = time < scrollPauseUntil;
   const shouldAnimateDuringScroll = currentTheme === THEMES.LIGHT;
   const elapsed = lastAnimationTime === null ? 0 : time - lastAnimationTime;
@@ -1197,11 +1207,11 @@ function handleResize() {
   updateSpaceshipVisibility();
   updateEarthPortalFocus();
   renderScene(sceneTime);
-  animationFrameId = requestAnimationFrame(animate);
+  if (!useStaticPaperBackdrop()) animationFrameId = requestAnimationFrame(animate);
 }
 
 function handlePointerMove(event) {
-  if (currentTheme !== THEMES.DARK) {
+  if (currentTheme !== THEMES.DARK || useStaticPaperBackdrop()) {
     return;
   }
 
@@ -2069,6 +2079,7 @@ function initTopicPaperCarousel() {
       const isActive = cardIndex === index;
       const title = card.querySelector("h3")?.textContent.trim() || `paper ${cardIndex + 1}`;
       slides[cardIndex].classList.toggle("is-active", isActive);
+      if (studyCarousel) card.tabIndex = isActive ? 0 : -1;
       card.setAttribute("role", isActive ? "link" : "button");
       card.setAttribute("aria-label", isActive ? card.dataset.originalLabel : `Show paper ${cardIndex + 1}: ${title}`);
       if (isActive) {
@@ -2116,6 +2127,7 @@ function initTopicPaperCarousel() {
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
       select(activeIndex + (event.key === "ArrowLeft" ? -1 : 1));
+      if (studyCarousel) cards[activeIndex].focus({ preventScroll: true });
       return;
     }
     const card = event.target.closest(".paper-card");
@@ -2182,4 +2194,17 @@ window.addEventListener("blur", handlePointerLeave);
 updateDeviceMode();
 resizeCanvas();
 applyTheme(getSavedTheme() || getDefaultTheme(), false);
-animationFrameId = requestAnimationFrame(animate);
+if (!useStaticPaperBackdrop()) animationFrameId = requestAnimationFrame(animate);
+if (historyPaper || studyCarousel) {
+  // The daytime backdrop needs one final draw once its cloud sprites load.
+  window.addEventListener("load", () => {
+    if (prefersReducedMotion) renderScene(sceneTime);
+  });
+  motionPreference.addEventListener("change", () => {
+    prefersReducedMotion = motionPreference.matches;
+    paperCards.forEach(clearCardTilt);
+    pointerTrail = [];
+    lastAnimationTime = null;
+    handleResize();
+  });
+}

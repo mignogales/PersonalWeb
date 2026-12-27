@@ -1,0 +1,158 @@
+/* The six studies share a frame. Keep the two rows anchored above the credit,
+   even when the question or its qualifier takes an extra line. */
+.topic-derma .paper-study {
+  --study-accent: #211404;
+  --study-ink: #1d1404;
+  --study-rule: #39200754;
+}
+
+.topic-pa .paper-study {
+  --study-accent: #93f5dc;
+  --study-ink: #f3fffc;
+  --study-rule: #92dec745;
+}
+
+.paper-study .paper-card-head {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2cqi 4cqi;
+  color: var(--study-ink);
+  letter-spacing: 0.045em;
+  line-height: 1;
+}
+
+.paper-study .paper-card-head .meta {
+  color: inherit;
+  font-size: 6.7cqi;
+  letter-spacing: inherit;
+}
+
+.paper-study .paper-card-year { font-size: 5.8cqi; }
+
+.paper-card.paper-study > img {
+  width: 94%;
+  margin: 0 auto;
+  border-color: var(--study-rule);
+  box-shadow: 0 0 0 2px var(--paper-metal-soft);
+}
+
+.paper-study .paper-card-body {
+  margin: 0 4cqi;
+  padding: 0;
+}
+
+.paper-study .paper-card-body h3 {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.15cqi;
+  margin: 0;
+  color: var(--study-ink);
+  font-size: 5.85cqi;
+  line-height: 1.04;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.paper-study h3 span {
+  color: var(--study-accent);
+  font-size: 7.3cqi;
+  line-height: 1;
+}
+
+.paper-study .paper-card-body h3.paper-title-long { font-size: 5.25cqi; }
+.paper-study .paper-title-long span { font-size: 6.4cqi; }
+
+.paper-study .paper-attacks li {
+  gap: 2.3cqi;
+  padding: 1.5cqi 0;
+  border-color: var(--study-rule);
+  font-size: 5.4cqi;
+  font-weight: 400;
+}
+
+.paper-study .paper-energy {
+  width: 7.6cqi;
+  height: 7.6cqi;
+  border-color: currentColor;
+  box-shadow: none;
+  color: var(--study-accent);
+  font-size: 4.7cqi;
+  line-height: 1;
+}
+
+.paper-study .paper-card-credit {
+  margin: 0 4cqi;
+  padding: 2.3cqi 0 2.7cqi;
+  border-color: var(--study-rule);
+  color: var(--study-ink);
+  font-size: 4.6cqi;
+}
+
+.paper-study .paper-card-credit p { color: inherit; }
+.paper-study .paper-credit-label { opacity: 1; }
+.paper-study .paper-source { color: var(--study-accent); }
+.paper-study:not(.has-card-link) .paper-source { display: none; }
+.paper-study:not(.has-card-link) .paper-links { display: flex; padding: 0; }
+
+/* Keep the original first-author foil behind the type and illustration. */
+.paper-study > * { z-index: 1; }
+.paper-carousel-viewport .paper-study::before { z-index: 0; }
+.paper-study.first-author::after {
+  z-index: 0;
+  opacity: 0.52;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .paper-slide.is-active .paper-study.first-author::after {
+    animation: study-foil 5.8s linear infinite;
+  }
+}
+
+@keyframes study-foil {
+  to { transform: translateZ(70px) rotate(360deg); }
+}
+
+/* When the introduction spans the page, keep the abstract beside the card.
+   The largest featured card is 384px wide. */
+@media (min-width: 761px) and (max-width: 960px) and (min-height: 551px) {
+  .research-topic-page .paper-tooltip.is-featured-tooltip {
+    width: calc(50vw - 202px);
+    padding: 14px;
+    overflow-wrap: anywhere;
+  }
+  .paper-tooltip-title, .paper-tooltip-text { font-size: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper-study:focus-within { --lift: 0px; --depth: 0px; }
+}
+
+/* In a shallow viewport the gallery fits beside the existing headings. */
+@media (max-height: 550px) and (orientation: landscape) {
+  .paper-carousel-ready :is(.topic-pa, .topic-derma) .topic-showcase {
+    grid-template-columns: min(39vw, 344px) minmax(0, 1fr);
+    grid-template-rows: 1fr repeat(4, auto) 1fr;
+    gap: 0 12px;
+    padding: 0;
+  }
+  .paper-carousel-ready :is(.topic-pa, .topic-derma) {
+    & .topic-papers { display: contents; }
+    & .topic-hero { grid-row: 2; margin-bottom: 12px; }
+    & .section-heading { grid-row: 3; }
+    & .topic-intro-toggle { grid-row: 4; justify-self: start; }
+    & .paper-carousel-toolbar { grid-row: 5; flex-wrap: wrap; gap: 6px; }
+    & .paper-carousel-viewport { grid-area: 1 / 2 / -1 / 3; }
+  }
+  .research-topic-page .paper-tooltip.is-featured-tooltip { width: min(39vw, 344px); }
+}
+
+@media (max-height: 550px) and (orientation: landscape) and (min-width: 481px) {
+  .paper-carousel-ready :is(.topic-pa, .topic-derma) .topic-showcase { padding-right: 64px; }
+}
+
+@media (max-height: 550px) and (orientation: landscape) and ((max-height: 365px) or (width > 960px)) {
+  .paper-carousel-ready :is(.topic-pa, .topic-derma) .topic-hero { display: none; }
+}

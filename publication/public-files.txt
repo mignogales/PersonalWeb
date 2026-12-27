@@ -171,16 +171,16 @@ assets/research/misc/sounds/Starbyte Run.mp3
 assets/research/misc/sun.png
 assets/research/misc/wingull 1.png
 assets/research/misc/wingull 2.png
-assets/research/paper-images/derma/KD.png
-assets/research/paper-images/derma/arxiv-derma.png
-assets/research/paper-images/derma/binary task.png
 assets/research/paper-images/derma/derma-thumbnail.png
+assets/research/paper-images/derma/knowledge-distillation.webp
+assets/research/paper-images/derma/learning-paths.webp
+assets/research/paper-images/derma/melanoma-depth.webp
 assets/research/paper-images/llm-efficiency/dynamax.png
-assets/research/paper-images/pa/canonical_volterra.png
-assets/research/paper-images/pa/preconditioning.png
+assets/research/paper-images/pa/matching-pursuit.webp
+assets/research/paper-images/pa/preconditioning.webp
 assets/research/paper-images/pa/predistortion-header-thumbnail.png
 assets/research/paper-images/pa/predistortion-header.png
-assets/research/paper-images/pa/stdomp.png
+assets/research/paper-images/pa/volterra.webp
 assets/research/paper-images/tsfm/context_saturation.png
 assets/research/paper-images/tsfm/context_saturation_poster.png
 assets/research/paper-images/tsfm/does-more-history-help.webp
@@ -262,6 +262,7 @@ calories/index.html
 calories/styles.css
 css/app-theme.css
 css/cv.css
+css/research-cards.css
 css/style.css
 css/tsfm.css
 css/village.css
