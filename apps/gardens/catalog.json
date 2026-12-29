@@ -434,6 +434,182 @@
         }
       ],
       "collection": "nano"
+    },
+    {
+      "id": "nano-saffron-oasis-court",
+      "name": "Saffron Oasis Court",
+      "number": 10,
+      "season": "Desert / saffron",
+      "palette": [
+        "#e3cfa4",
+        "#c4703f",
+        "#4e8f7b"
+      ],
+      "description": "A domed sandstone pavilion beside a reflecting oasis, with date palms, arcades, and floating lanterns.",
+      "status": "draft",
+      "thumbnail": "previews/nano/saffron-oasis-court.png",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-saffron-oasis-court",
+      "model": "Mistral 5 Nano",
+      "drafts": [
+        {
+          "id": "nano-vibe-2",
+          "status": "ready",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-saffron-oasis-court",
+          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-saffron-oasis-court&individual=1&embed=1",
+          "model": "Mistral 5 Nano"
+        }
+      ],
+      "collection": "nano"
+    },
+    {
+      "id": "nano-bamboo-whisper-terrace",
+      "name": "Bamboo Whisper Terrace",
+      "number": 11,
+      "season": "Grove / bamboo green",
+      "palette": [
+        "#7fa05e",
+        "#4e7a3e",
+        "#dcd7c9"
+      ],
+      "description": "A bamboo grove terrace with swaying culms, rock outcrops and stone lanterns.",
+      "status": "draft",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-bamboo-whisper-terrace",
+      "model": "Mistral 5 Nano",
+      "drafts": [
+        {
+          "id": "nano-vibe-3",
+          "status": "ready",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-bamboo-whisper-terrace",
+          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-bamboo-whisper-terrace&individual=1&embed=1",
+          "model": "Mistral 5 Nano"
+        }
+      ],
+      "collection": "nano"
+    },
+    {
+      "id": "nano-moon-gate-jasmine-court",
+      "name": "Moon Gate Jasmine Court",
+      "number": 12,
+      "season": "Court / moonlit white",
+      "palette": [
+        "#639148",
+        "#faf8f0",
+        "#3d6875"
+      ],
+      "description": "A moon-gate wall opening into a jasmine pergola court with a tsukubai water basin.",
+      "status": "draft",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-moon-gate-jasmine-court",
+      "model": "Mistral 5 Nano",
+      "drafts": [
+        {
+          "id": "nano-vibe-4",
+          "status": "ready",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-moon-gate-jasmine-court",
+          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-moon-gate-jasmine-court&individual=1&embed=1",
+          "model": "Mistral 5 Nano"
+        }
+      ],
+      "collection": "nano"
+    },
+    {
+      "id": "nano-indigo-lotus-sanctum",
+      "name": "Indigo Lotus Sanctum",
+      "number": 13,
+      "season": "Sanctum / indigo dusk",
+      "palette": [
+        "#5664a8",
+        "#7cae5e",
+        "#d6d1c2"
+      ],
+      "description": "An arched bridge crossing a lotus pool toward a shrine with an indigo curved roof and swaying willows.",
+      "status": "draft",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-indigo-lotus-sanctum",
+      "model": "Mistral 5 Nano",
+      "drafts": [
+        {
+          "id": "nano-vibe-5",
+          "status": "ready",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-indigo-lotus-sanctum",
+          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-indigo-lotus-sanctum&individual=1&embed=1",
+          "model": "Mistral 5 Nano"
+        }
+      ],
+      "collection": "nano"
+    },
+    {
+      "id": "nano-golden-ginkgo-court",
+      "name": "Golden Ginkgo Court",
+      "number": 14,
+      "season": "Court / autumn gold",
+      "palette": [
+        "#d9b45a",
+        "#83a05f",
+        "#46525e"
+      ],
+      "description": "Six golden ginkgo trees ringing a stone well with a curved roof, fallen-leaf carpets and a ring path.",
+      "status": "draft",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-golden-ginkgo-court",
+      "model": "Mistral 5 Nano",
+      "drafts": [
+        {
+          "id": "nano-vibe-6",
+          "status": "ready",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-golden-ginkgo-court",
+          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-golden-ginkgo-court&individual=1&embed=1",
+          "model": "Mistral 5 Nano"
+        }
+      ],
+      "collection": "nano"
+    },
+    {
+      "id": "nano-velvet-moss-amphitheater",
+      "name": "Velvet Moss Amphitheater",
+      "number": 15,
+      "season": "Amphitheater / velvet moss",
+      "palette": [
+        "#6f8f52",
+        "#a8a493",
+        "#5d7a47"
+      ],
+      "description": "Concentric moss-capped stone arcs forming an open amphitheater with standing stones, ferns and a stepping-stone rill.",
+      "status": "draft",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-velvet-moss-amphitheater",
+      "model": "Mistral 5 Nano",
+      "drafts": [
+        {
+          "id": "nano-vibe-7",
+          "status": "ready",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-velvet-moss-amphitheater",
+          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-velvet-moss-amphitheater&individual=1&embed=1",
+          "model": "Mistral 5 Nano"
+        }
+      ],
+      "collection": "nano"
+    },
+    {
+      "id": "nano-silver-birch-bothy",
+      "name": "Silver Birch Bothy",
+      "number": 16,
+      "season": "Bothy / silver birch",
+      "palette": [
+        "#e8e6dc",
+        "#8fb56a",
+        "#9a978c"
+      ],
+      "description": "A stone bothy with a turf roof among silver birches, with a log pile, chopping block and birdbath.",
+      "status": "draft",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-silver-birch-bothy",
+      "model": "Mistral 5 Nano",
+      "drafts": [
+        {
+          "id": "nano-vibe-8",
+          "status": "ready",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-silver-birch-bothy",
+          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-silver-birch-bothy&individual=1&embed=1",
+          "model": "Mistral 5 Nano"
+        }
+      ],
+      "collection": "nano"
     }
   ]
 }

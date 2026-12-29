@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Golden Ginkgo Court — Detailed Garden Scene</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: #101410; color: #e8e4d8; font-family: system-ui, sans-serif; }
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <script type="module">
+    import * as THREE from 'three';
+
+    function createGarden(THREE) {
+      const C = {};
+      const root = new THREE.Group();
+      root.name = 'garden-root';
+
+      for (const name of ['terrain', 'structure', 'roofs', 'facade', 'landscape', 'details']) {
+        const g = new THREE.Group();
+        g.name = name;
+        C[name] = g;
+        root.add(g);
+      }
+
+      // Deterministic PRNG (LCG) — same sequence on every load.
+      let seed = 62041;
+      const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+      const rr = (a, b) => a + (b - a) * rnd();
+      const ri = (a, b) => Math.floor(rr(a, b + 1));
+      const pick = (arr) => arr[ri(0, arr.length - 1)];
+
+      // Material cache.
+      const matCache = new Map();
+      function std(color, opts = {}) {
+        const key = color + '|' + JSON.stringify(opts);
+        if (!matCache.has(key)) {
+          matCache.set(key, new THREE.MeshStandardMaterial({
+            color,
+            roughness: opts.r ?? 0.85,
+            metalness: opts.m ?? 0.0,
+            emissive: opts.e ?? 0x000000,
+            emissiveIntensity: opts.ei ?? 1,
+          }));
+        }
+        return matCache.get(key);
+      }
+
+      // Golden ginkgo palette: grass ground, gold canopies, slate well roof.
+      const M = {
+        grass: std(0x83a05f), grassD: std(0x74925a), grassL: std(0x93ae6e),
+        gold: std(0xd9b45a, { r: 0.7 }), goldL: std(0xe4c46a, { r: 0.7 }), goldD: std(0xc9a34e, { r: 0.7 }),
+        leafGold: std(0xdcb85e, { r: 0.7 }), leafGoldD: std(0xc29a45, { r: 0.7 }),
+        stone: std(0xb9b4a6), stoneD: std(0xa39e90), stoneL: std(0xd6d1c2),
+        wood: std(0x6f5236, { r: 0.7 }), woodD: std(0x5a4128, { r: 0.7 }), woodL: std(0x836544, { r: 0.7 }),
+        roof: std(0x46525e, { r: 0.55 }), roofD: std(0x39434e, { r: 0.55 }), roofL: std(0x55636f, { r: 0.55 }),
+        water: std(0x3f6f80, { r: 0.2 }), waterD: std(0x335c6b, { r: 0.2 }),
+        glow: std(0xffe6a8, { e: 0xffb347, ei: 0.85, r: 0.4 }),
+        pot: std(0xa5643f, { r: 0.8 }), potD: std(0x8a5233, { r: 0.8 }),
+      };
+
+      // Shared unit geometries.
+      const G = {
+        box: new THREE.BoxGeometry(1, 1, 1),
+        cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
+        cyl6: new THREE.CylinderGeometry(0.5, 0.5, 1, 6),
+        cyl24: new THREE.CylinderGeometry(0.5, 0.5, 1, 24),
+        sphere: new THREE.SphereGeometry(0.5, 9, 6),
+        cone: new THREE.ConeGeometry(0.5, 1, 8),
+        cone4: new THREE.ConeGeometry(0.5, 1, 4),
+        roof: new THREE.CylinderGeometry(0.29, 0.5, 1, 4, 1),
+        rock: new THREE.DodecahedronGeometry(0.5, 0),
+      };
+      G.roof.rotateY(Math.PI / 4);
+      G.cone4.rotateY(Math.PI / 4);
+      G.rock.computeBoundingBox();
+      const ROCK_TOP = G.rock.boundingBox.max.y;
+
+      const dummy = new THREE.Object3D();
+      dummy.rotation.order = 'YXZ';
+
+      // Instanced batch builder: one InstancedMesh per (geometry, material, collidable) bucket.
+      function makeBuilder(target) {
+        const batches = new Map();
+        function push(geo, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable) {
+          const key = geo.uuid + '|' + mat.uuid + '|' + collidable;
+          if (!batches.has(key)) batches.set(key, { geo, mat, collidable, items: [] });
+          batches.get(key).items.push({ x, y, z, sx, sy, sz, rx, ry, rz });
+        }
+        const b = {
+          box: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.box, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          cyl: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.cyl, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          cyl6: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.cyl6, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          cyl24: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.cyl24, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          sphere: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.sphere, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          cone: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.cone, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          cone4: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.cone4, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          roof: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.roof, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          rock: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.rock, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          build: () => {
+            for (const batch of batches.values()) {
+              const im = new THREE.InstancedMesh(batch.geo, batch.mat, batch.items.length);
+              batch.items.forEach((it, i) => {
+                dummy.position.set(it.x, it.y, it.z);
+                dummy.rotation.set(it.rx, it.ry, it.rz);
+                dummy.scale.set(it.sx, it.sy, it.sz);
+                dummy.updateMatrix();
+                im.setMatrixAt(i, dummy.matrix);
+              });
+              im.instanceMatrix.needsUpdate = true;
+              im.userData.collidable = batch.collidable;
+              im.computeBoundingBox();
+              target.add(im);
+            }
+            batches.clear();
+          },
+        };
+        return b;
+      }
+
+      const tbT = makeBuilder(C.terrain);
+      const tbS = makeBuilder(C.structure);
+      const tbR = makeBuilder(C.roofs);
+      const tbF = makeBuilder(C.facade);
+      const tbD = makeBuilder(C.details);
+      const tbL = makeBuilder(C.landscape);
+
+      // ------------------------------------------------------------------
+      // TERRAIN — grass base, fallen-leaf carpets, stepping-stone axes and
+      // a ring path around the well
+      // ------------------------------------------------------------------
+      tbT.box(M.grassD, 0, 0.15, 0, 104, 0.3, 104);
+      for (let i = 0; i < 24; i++) {
+        const x = rr(-49, 49), z = rr(-49, 49);
+        if (Math.abs(x) < 4 && z > -6 && z < 50) continue; // main axis
+        if (Math.hypot(x, z) < 5) continue;                // well
+        tbT.box(pick([M.grass, M.grassL]), x, rr(0.31, 0.315), z, rr(5, 11), 0.03, rr(5, 11), 0, rr(0, Math.PI), 0);
+      }
+
+      // Fallen golden leaves: soft carpets under the trees and scattered singles.
+      const treePos = [[-22, -16], [0, -22], [22, -16], [-22, 16], [0, 22], [22, 16]];
+      for (const [tx, tz] of treePos) {
+        tbT.cyl24(pick([M.leafGold, M.leafGoldD]), tx, 0.318, tz, rr(7, 9), 0.03, rr(7, 9), 0, 0, 0, false);
+        for (let i = 0; i < 20; i++) {
+          const a = rr(0, Math.PI * 2), r = rr(2, 7);
+          tbT.box(pick([M.gold, M.goldL, M.goldD]), tx + Math.cos(a) * r, 0.325, tz + Math.sin(a) * r, 0.34, 0.04, 0.26, 0, rr(0, Math.PI), 0, false);
+        }
+      }
+
+      // Stepping-stone path from the south to the well, plus a ring path.
+      for (let i = 0; i < 14; i++) {
+        const z = 44 - i * 3.1;
+        tbT.cyl(i % 2 ? M.stone : M.stoneL, (i % 2 ? 0.3 : -0.3), 0.36, z, 1.5, 0.1, 1.9);
+      }
+      for (let k = 0; k < 20; k++) {
+        const a = (k / 20) * Math.PI * 2;
+        tbT.cyl(k % 2 ? M.stoneD : M.stone, Math.cos(a) * 8, 0.36, Math.sin(a) * 8, 1.3, 0.1, 1.3, 0, -a, 0);
+      }
+
+      // ------------------------------------------------------------------
+      // STRUCTURE — stone well ring, well posts and cross beam
+      // ------------------------------------------------------------------
+      tbS.cyl24(M.stoneD, 0, 0.8, 0, 3.0, 1.0, 3.0);        // well shaft
+      tbS.cyl24(M.stoneL, 0, 1.38, 0, 3.4, 0.16, 3.4);      // rim
+      for (const sx of [-1, 1]) {
+        tbS.box(M.woodD, sx * 1.2, 2.2, 0, 0.18, 1.8, 0.18); // well posts
+      }
+      tbS.box(M.woodD, 0, 3.05, 0, 2.9, 0.16, 0.2);          // cross beam
+      tbS.box(M.wood, 0, 2.86, 0, 2.6, 0.1, 0.14);           // winding bar
+
+      // ------------------------------------------------------------------
+      // ROOFS — small curved roof over the well: two frustum layers,
+      // upturned eave tips, ridge cap
+      // ------------------------------------------------------------------
+      tbR.roof(M.roof, 0, 3.35, 0, 5.2, 0.5, 3.4);
+      tbR.roof(M.roofL, 0, 3.82, 0, 3.6, 0.44, 2.4);
+      tbR.box(M.roofD, 0, 4.12, 0, 2.6, 0.18, 1.7);
+      function eaveTip(cx, cz, y, dx, dz) {
+        const ry = Math.atan2(-dz, dx);
+        tbR.box(M.roofD, cx + dx * 0.7, y, cz + dz * 0.7, 1.8, 0.18, 0.4, 0, ry, 0.32, false);
+      }
+      const RY0 = 3.2;
+      eaveTip(2.5, 1.6, RY0, 1, 1);
+      eaveTip(-2.5, 1.6, RY0, -1, 1);
+      eaveTip(2.5, -1.6, RY0, 1, -1);
+      eaveTip(-2.5, -1.6, RY0, -1, -1);
+
+      // ------------------------------------------------------------------
+      // FACADE — well inner lining and rim seams
+      // ------------------------------------------------------------------
+      tbF.cyl24(M.waterD, 0, 1.1, 0, 2.2, 0.5, 2.2, 0, 0, 0, false); // dark shaft interior
+      tbF.cyl24(M.water, 0, 1.28, 0, 2.2, 0.06, 2.2, 0, 0, 0, false); // water surface
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        tbF.box(M.stoneD, Math.cos(a) * 1.52, 0.85, Math.sin(a) * 1.52, 0.5, 0.9, 0.12, 0, -a, 0, false);
+      }
+
+      // ------------------------------------------------------------------
+      // LANDSCAPE — six swaying ginkgo trees with golden canopies
+      // ------------------------------------------------------------------
+      function ginkgo(x, z, phase) {
+        const g = new THREE.Group();
+        g.position.set(x, 0.3, z);
+        g.userData.motion = { type: 'sway', amplitude: rr(0.006, 0.01), speed: rr(0.35, 0.5), phase };
+        g.userData.collidable = false;
+        const cb = makeBuilder(g);
+        cb.cyl6(M.woodD, 0, 1.8, 0, 0.6, 3.6, 0.6);
+        // Angled branches reaching into the canopy.
+        for (let k = 0; k < 3; k++) {
+          const a = (k / 3) * Math.PI * 2 + 0.4;
+          cb.box(M.woodD, Math.cos(a) * 0.7, 3.5, Math.sin(a) * 0.7, 1.6, 0.16, 0.16, 0, -a, 0.5, false);
+        }
+        // Broad golden canopy in three flattened lobes.
+        cb.sphere(M.goldD, 0, 4.6, 0, 5.0, 2.4, 5.0);
+        cb.sphere(M.gold, 0.5, 5.5, -0.4, 4.2, 2.0, 4.2);
+        cb.sphere(M.goldL, -0.6, 5.2, 0.5, 3.8, 1.9, 3.8);
+        // Leaf-cluster detail on the canopy surface.
+        for (let k = 0; k < 26; k++) {
+          const a = rr(0, Math.PI * 2), r = rr(0.8, 2.3);
+          cb.box(pick([M.gold, M.goldL, M.goldD]), Math.cos(a) * r, rr(4.4, 6.1), Math.sin(a) * r,
+            rr(0.5, 0.8), 0.09, rr(0.4, 0.6), rr(-0.3, 0.3), rr(0, Math.PI), rr(-0.3, 0.3), false);
+        }
+        cb.build();
+        C.landscape.add(g);
+      }
+      treePos.forEach(([x, z], i) => ginkgo(x, z, i * 1.05));
+
+      // Clipped shrubs between the trees.
+      for (const [sx, sz] of [[-11, -19], [11, -19], [-11, 19], [11, 19], [-31, 0], [31, 0]]) {
+        tbL.sphere(pick([M.grassD, M.grass]), sx, 0.85, sz, 2.0, 1.1, 1.6);
+      }
+
+      // Scatter rocks, keeping the axis, well and trees clear.
+      function blocked(x, z) {
+        if (Math.abs(x) < 4 && z > -6 && z < 50) return true;
+        if (Math.hypot(x, z) < 5.5) return true;
+        if (Math.abs(Math.hypot(x, z) - 8) < 1.6) return true; // ring path
+        for (const [tx, tz] of treePos) if (Math.hypot(x - tx, z - tz) < 3.2) return true;
+        return false;
+      }
+      function scatterRock(x, z, sx, sy, sz) {
+        tbL.rock(pick([M.stone, M.stoneD, M.stoneL]), x, 0.2 + ROCK_TOP * sy, z, sx, sy, sz, 0, rr(0, Math.PI), 0);
+      }
+      for (let i = 0; i < 16; i++) {
+        let x, z, tries = 0;
+        do { x = rr(-49, 49); z = rr(-49, 49); tries++; } while (tries < 60 && blocked(x, z));
+        if (tries >= 60) continue;
+        scatterRock(x, z, rr(1.0, 2.2), rr(0.5, 1.0), rr(0.9, 1.8));
+      }
+
+      // ------------------------------------------------------------------
+      // DETAILS — well rope and bucket, stone benches, lanterns, pots
+      // ------------------------------------------------------------------
+      tbD.cyl6(M.woodD, 0, 2.35, 0, 0.05, 1.2, 0.05, 0, 0, 0, false); // rope
+      tbD.cyl6(M.wood, 0, 1.65, 0, 0.42, 0.36, 0.42);                 // bucket
+      tbD.cyl6(M.woodD, 0, 1.85, 0, 0.46, 0.06, 0.46);
+
+      function bench(x, z, ry) {
+        const dx = Math.cos(ry), dz = -Math.sin(ry);
+        tbD.box(M.woodL, x, 0.68, z, 2.4, 0.12, 0.7, 0, ry, 0);
+        for (const s of [-1, 1]) {
+          tbD.box(M.woodD, x + dx * s * 0.9, 0.48, z + dz * s * 0.9, 0.16, 0.36, 0.6, 0, ry, 0);
+        }
+      }
+      bench(-5.5, -5.5, Math.PI / 4);
+      bench(5.5, -5.5, -Math.PI / 4);
+      bench(-5.5, 5.5, -Math.PI / 4);
+      bench(5.5, 5.5, Math.PI / 4);
+
+      function stoneLantern(x, z, base) {
+        tbD.cyl6(M.stoneD, x, base + 0.15, z, 0.9, 0.3, 0.9);
+        tbD.cyl6(M.stone, x, base + 0.85, z, 0.3, 1.1, 0.3);
+        tbD.box(M.stoneL, x, base + 1.5, z, 0.62, 0.14, 0.62);
+        tbD.box(M.glow, x, base + 1.78, z, 0.42, 0.42, 0.42, 0, 0, 0, false);
+        tbD.cone4(M.stoneD, x, base + 2.08, z, 0.78, 0.3, 0.78);
+      }
+      stoneLantern(-3, 30, 0.3); stoneLantern(3, 30, 0.3);
+      stoneLantern(-3, 14, 0.3); stoneLantern(3, 14, 0.3);
+
+      // Clay pots flanking the south approach.
+      for (const [px, pz, s] of [[-2.6, 40.5, 1], [2.6, 40.5, 0.9]]) {
+        tbD.cyl(M.pot, px, 0.3 + 0.35 * s, pz, 0.7 * s, 0.7 * s, 0.7 * s);
+        tbD.cyl(M.potD, px, 0.3 + 0.72 * s, pz, 0.8 * s, 0.12 * s, 0.8 * s);
+        tbD.sphere(M.grassD, px, 0.3 + 1.0 * s, pz, 0.9 * s, 0.5 * s, 0.9 * s);
+      }
+
+      tbT.build(); tbS.build(); tbR.build(); tbF.build(); tbD.build(); tbL.build();
+      return root;
+    }
+
+    // ------------------------------------------------------------------
+    // Contract validation + export (same pattern as the other vibe scenes)
+    // ------------------------------------------------------------------
+    try {
+      const root = createGarden(THREE);
+      if (!root?.isGroup || root.name !== 'garden-root') throw Error('Expected garden-root Group');
+      if (root.position.length() > 1e-6 || root.rotation.x || root.rotation.y || root.rotation.z || root.scale.distanceTo(new THREE.Vector3(1, 1, 1)) > 1e-6) throw Error('Root identity transform required');
+      const names = ['terrain', 'structure', 'roofs', 'facade', 'landscape', 'details'];
+      for (const name of names) {
+        const c = root.children.find(x => x.name === name);
+        if (!c?.isGroup) throw Error('Missing named component Group: ' + name);
+        if (c.position.length() > 1e-6 || c.rotation.x || c.rotation.y || c.rotation.z || c.scale.distanceTo(new THREE.Vector3(1, 1, 1)) > 1e-6) throw Error('Component identity required: ' + name);
+      }
+      let meshes = 0, triangles = 0, motion = 0;
+      root.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(root);
+      root.traverse(o => {
+        if (o.isCamera || o.isLight) throw Error('Cameras and lights are not allowed');
+        if (o.isMesh) {
+          meshes++;
+          const g = o.geometry;
+          const count = g.index ? g.index.count : (g.attributes.position?.count || 0);
+          const inst = o.isInstancedMesh ? o.count : 1;
+          triangles += Math.floor(count / 3) * inst;
+          const p = g.attributes.position;
+          for (let i = 0; i < p.array.length; i++) if (!Number.isFinite(p.array[i])) throw Error('Nonfinite geometry');
+        }
+        if (o.userData.motion) {
+          const m = o.userData.motion;
+          if (!['sway', 'bob'].includes(m.type)) throw Error('Unknown motion type: ' + m.type);
+          if (![m.amplitude, m.speed, m.phase ?? 0].every(Number.isFinite)) throw Error('Motion fields must be finite numbers');
+          if (!root.children.find(x => x.name === 'landscape')?.getObjectById(o.id)) throw Error('Motion permitted only under landscape');
+          motion++;
+        }
+      });
+      const metrics = { meshes, triangles, motion, bounds: { min: bb.min.toArray(), max: bb.max.toArray() } };
+      if (meshes < 1) throw Error('Scene has no meshes');
+      if (meshes > 3500) throw Error('Too many meshes: ' + meshes);
+      if (triangles > 2000000) throw Error('Too many triangles: ' + triangles);
+      if (motion < 1) throw Error('Scene has no motion objects');
+      if (bb.min.x < -56.01 || bb.max.x > 56.01 || bb.min.z < -56.01 || bb.max.z > 56.01) throw Error('Scene exceeds horizontal bounds');
+      if (bb.min.y < -0.01 || bb.max.y > 80.01) throw Error('Scene exceeds vertical bounds: ' + bb.min.y + ' .. ' + bb.max.y);
+      const scene = new THREE.Scene();
+      scene.name = 'garden-export';
+      const copy = root.clone(true);
+      scene.add(copy);
+      parent.postMessage({ channel: 'detailed-scene-export', scene: scene.toJSON(), metrics }, '*');
+      document.body.textContent = 'Exported';
+    } catch (e) {
+      parent.postMessage({ channel: 'detailed-scene-export', error: String(e && e.message || e) }, '*');
+      document.body.textContent = 'Error: ' + (e && e.message || e);
+    }
+  </script>
+</body>
+</html>

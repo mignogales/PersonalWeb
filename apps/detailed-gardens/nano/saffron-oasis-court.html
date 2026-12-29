@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saffron Oasis Court — Detailed Garden Scene</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: #1a1410; color: #e8dcc8; font-family: system-ui, sans-serif; }
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <script type="module">
+    import * as THREE from 'three';
+
+    function createGarden(THREE) {
+      const C = {};
+      const root = new THREE.Group();
+      root.name = 'garden-root';
+
+      for (const name of ['terrain', 'structure', 'roofs', 'facade', 'landscape', 'details']) {
+        const g = new THREE.Group();
+        g.name = name;
+        C[name] = g;
+        root.add(g);
+      }
+
+      // Deterministic PRNG (LCG) — same sequence on every load.
+      let seed = 20261229;
+      const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+      const rr = (a, b) => a + (b - a) * rnd();
+      const ri = (a, b) => Math.floor(rr(a, b + 1));
+      const pick = (arr) => arr[ri(0, arr.length - 1)];
+
+      // Material cache.
+      const matCache = new Map();
+      function std(color, opts = {}) {
+        const key = color + '|' + JSON.stringify(opts);
+        if (!matCache.has(key)) {
+          matCache.set(key, new THREE.MeshStandardMaterial({
+            color,
+            roughness: opts.r ?? 0.85,
+            metalness: opts.m ?? 0.0,
+            emissive: opts.e ?? 0x000000,
+            emissiveIntensity: opts.ei ?? 1,
+          }));
+        }
+        return matCache.get(key);
+      }
+
+      // Saffron oasis palette: warm sand, terracotta, verdigris dome, palm green.
+      const M = {
+        sand: std(0xe3cfa4), sandD: std(0xd4bd8e), sandL: std(0xefe0bd),
+        grass: std(0x8fae63), grassD: std(0x7a9a54), moss: std(0x6f8f4e), lily: std(0x5f8f4e),
+        stone: std(0xd8cdb4), stoneD: std(0xbcae92), stoneL: std(0xe6dcc6),
+        terra: std(0xc4703f, { r: 0.7 }), terraD: std(0xa85a32, { r: 0.7 }), terraL: std(0xd98a54, { r: 0.7 }),
+        wall: std(0xf0e6d2, { r: 0.9 }),
+        wood: std(0x7a5a3a, { r: 0.7 }), woodD: std(0x5f432c, { r: 0.7 }),
+        dome: std(0x4e8f7b, { r: 0.45 }), domeD: std(0x3d7263, { r: 0.45 }), domeL: std(0x63a891, { r: 0.45 }),
+        gold: std(0xd6b23f, { r: 0.35, m: 0.4 }),
+        water: std(0x4f9fb5, { r: 0.25 }), waterD: std(0x3f8aa0, { r: 0.25 }),
+        trunk: std(0x8a6a45, { r: 0.8 }), trunkD: std(0x6f5236, { r: 0.8 }),
+        palm: std(0x4e7d3a), palmD: std(0x3f6a30), palmL: std(0x5f9048),
+        date: std(0xc98a3a, { r: 0.7 }),
+        glow: std(0xffe6a8, { e: 0xffb347, ei: 0.85, r: 0.4 }),
+        flame: std(0xffdf8a, { e: 0xff9a3c, ei: 0.9, r: 0.4 }),
+        pane: std(0xffe9c4, { e: 0xffc98a, ei: 0.45, r: 0.4 }),
+        pot: std(0xb56a45, { r: 0.8 }), potD: std(0x9a5636, { r: 0.8 }),
+        rug: std(0xb34a3a, { r: 0.95 }), cushion: std(0xe8d9b0, { r: 0.95 }),
+        flowerY: std(0xf2d67a), flowerW: std(0xf6f2e8), flowerT: std(0xe87a5a),
+        dark: std(0x3a3a38),
+      };
+
+      // Shared unit geometries.
+      const G = {
+        box: new THREE.BoxGeometry(1, 1, 1),
+        cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
+        cyl6: new THREE.CylinderGeometry(0.5, 0.5, 1, 6),
+        cyl24: new THREE.CylinderGeometry(0.5, 0.5, 1, 24),
+        sphere: new THREE.SphereGeometry(0.5, 10, 7),
+        cone: new THREE.ConeGeometry(0.5, 1, 8),
+        roof: new THREE.CylinderGeometry(0.29, 0.5, 1, 4, 1),
+      };
+      G.roof.rotateY(Math.PI / 4);
+
+      const dummy = new THREE.Object3D();
+      dummy.rotation.order = 'YXZ';
+
+      // Instanced batch builder: one InstancedMesh per (geometry, material, collidable) bucket.
+      function makeBuilder(target) {
+        const batches = new Map();
+        function push(geo, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable) {
+          const key = geo.uuid + '|' + mat.uuid + '|' + collidable;
+          if (!batches.has(key)) batches.set(key, { geo, mat, collidable, items: [] });
+          batches.get(key).items.push({ x, y, z, sx, sy, sz, rx, ry, rz });
+        }
+        const b = {
+          box: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.box, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          cyl: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.cyl, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          cyl6: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.cyl6, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          cyl24: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.cyl24, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          sphere: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.sphere, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          cone: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.cone, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          roof: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.roof, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          build: () => {
+            for (const batch of batches.values()) {
+              const im = new THREE.InstancedMesh(batch.geo, batch.mat, batch.items.length);
+              batch.items.forEach((it, i) => {
+                dummy.position.set(it.x, it.y, it.z);
+                dummy.rotation.set(it.rx, it.ry, it.rz);
+                dummy.scale.set(it.sx, it.sy, it.sz);
+                dummy.updateMatrix();
+                im.setMatrixAt(i, dummy.matrix);
+              });
+              im.instanceMatrix.needsUpdate = true;
+              im.userData.collidable = batch.collidable;
+              im.computeBoundingBox();
+              target.add(im);
+            }
+            batches.clear();
+          },
+        };
+        return b;
+      }
+
+      // Euler (YXZ order, matching dummy) aligning local +X or +Y of an instance to a direction.
+      const _AXIS_X = new THREE.Vector3(1, 0, 0);
+      const _AXIS_Y = new THREE.Vector3(0, 1, 0);
+      function alignEuler(from, to, axis) {
+        const u = new THREE.Vector3().subVectors(to, from).normalize();
+        const q = new THREE.Quaternion().setFromUnitVectors(axis === 'x' ? _AXIS_X : _AXIS_Y, u);
+        const e = new THREE.Euler(0, 0, 0, 'YXZ').setFromQuaternion(q);
+        return [e.x, e.y, e.z];
+      }
+      const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+      const tbT = makeBuilder(C.terrain);
+      const tbS = makeBuilder(C.structure);
+      const tbR = makeBuilder(C.roofs);
+      const tbF = makeBuilder(C.facade);
+      const tbD = makeBuilder(C.details);
+      const tbL = makeBuilder(C.landscape);
+
+      // ------------------------------------------------------------------
+      // TERRAIN — sand base, dunes, oasis greenery, reflecting pool, paths
+      // ------------------------------------------------------------------
+      tbT.box(M.sandD, 0, 0.15, 0, 110, 0.3, 110);
+
+      // Sand tone patches (kept out of the pool basin and separated to avoid z-fighting).
+      const sandPanels = [];
+      for (let i = 0; i < 80; i++) {
+        const x = rr(-48, 48), z = rr(-48, 48);
+        if (x > -9 && x < 9 && z > 17 && z < 39) continue;
+        const material = pick([M.sand, M.sandL, M.sandD]);
+        const y = rr(0.34, 0.345);
+        const sx = rr(5, 13), sz = rr(5, 13);
+        const ry = rr(0, Math.PI);
+        const ex = sx / 2 * Math.abs(Math.cos(ry)) + sz / 2 * Math.abs(Math.sin(ry));
+        const ez = sx / 2 * Math.abs(Math.sin(ry)) + sz / 2 * Math.abs(Math.cos(ry));
+        if (x + ex > -9 && x - ex < 9 && z + ez > 17 && z - ez < 39) continue;
+        if (sandPanels.some(p => Math.abs(x - p.x) < ex + p.ex && Math.abs(z - p.z) < ez + p.ez)) continue;
+        sandPanels.push({ x, z, ex, ez });
+        tbT.box(material, x, y, z, sx, 0.04, sz, 0, ry, 0);
+      }
+
+      // Dunes at the corners and edges.
+      function dune(x, z, h, r) {
+        tbT.cyl(M.sandD, x, 0.3 + h * 0.25, z, r * 2, h * 0.5, r * 2);
+        tbT.cyl(M.sand, x, 0.3 + h * 0.55, z, r * 1.5, h * 0.5, r * 1.5);
+        tbT.cyl(M.sandL, x, 0.3 + h * 0.8, z, r * 0.9, h * 0.4, r * 0.9);
+      }
+      dune(40, 40, 1.6, 6); dune(-40, 40, 1.5, 6); dune(40, -40, 1.4, 5.5); dune(-40, -40, 1.5, 6);
+      dune(46, 12, 1.2, 4.5); dune(-46, 12, 1.2, 4.5); dune(12, 46, 1.1, 4); dune(-12, 46, 1.1, 4);
+
+      // Oasis greenery: pool surround + patches under the palms.
+      tbT.box(M.grassD, 0, 0.306, 16.2, 18, 0.012, 2.4);
+      tbT.box(M.grassD, 0, 0.306, 39.8, 18, 0.012, 2.4);
+      tbT.box(M.grassD, -10.2, 0.306, 28, 2.4, 0.012, 22);
+      tbT.box(M.grassD, 10.2, 0.306, 28, 2.4, 0.012, 22);
+
+      // Reflecting pool: x -8..8, z 18..38, stone rim, layered water.
+      for (let x = -7.2; x <= 7.2; x += 1.6) {
+        tbT.box(M.stoneL, x, 0.42, 17.55, 1.5, 0.24, 0.9);
+        tbT.box(M.stoneL, x, 0.42, 38.45, 1.5, 0.24, 0.9);
+      }
+      for (let z = 19; z <= 37; z += 1.6) {
+        tbT.box(M.stoneL, -8.45, 0.42, z, 0.9, 0.24, 1.5);
+        tbT.box(M.stoneL, 8.45, 0.42, z, 0.9, 0.24, 1.5);
+      }
+      for (const sx of [-1, 1]) for (const sz of [17.55, 38.45]) tbT.box(M.stoneD, sx * 8.45, 0.44, sz, 1.1, 0.28, 1.1);
+      tbT.box(M.stoneD, 0, 0.33, 28, 16, 0.06, 20);
+      tbT.box(M.water, 0, 0.4, 28, 15.4, 0.08, 19.4);
+      tbT.box(M.waterD, 0, 0.47, 28, 12, 0.04, 16);
+
+      // Tiered fountain at the pool center.
+      tbT.cyl24(M.stoneD, 0, 0.54, 28, 5.2, 0.18, 5.2);
+      tbT.cyl24(M.water, 0, 0.67, 28, 4.4, 0.06, 4.4);
+      tbT.cyl(M.stoneL, 0, 1.0, 28, 1.2, 0.8, 1.2);
+      tbT.cyl24(M.stoneL, 0, 1.45, 28, 2.6, 0.16, 2.6);
+      tbT.cyl24(M.water, 0, 1.55, 28, 2.2, 0.05, 2.2);
+
+      // Stepping-stone paths.
+      function stonePath(ax, az, bx, bz, count, lift = 0) {
+        const ry = Math.atan2(bx - ax, bz - az);
+        for (let i = 0; i < count; i++) {
+          const t = (i + 0.5) / count;
+          const x = ax + (bx - ax) * t + (i % 2 ? 0.35 : -0.35) * Math.cos(ry);
+          const z = az + (bz - az) * t - (i % 2 ? 0.35 : -0.35) * Math.sin(ry);
+          tbT.cyl(i % 2 ? M.stone : M.stoneL, x, 0.35 + lift, z, 1.5, 0.1, 1.9, 0, ry, 0);
+        }
+      }
+      stonePath(0, 52, 0, 40, 6);            // gate to pool south rim
+      stonePath(10.5, 39, 10.5, 16, 10);     // east side walk
+      stonePath(-10.5, 39, -10.5, 16, 10);   // west side walk
+      stonePath(10.5, 16, 0, 14.8, 4, 0.06);  // east walk to pavilion steps
+      stonePath(-10.5, 16, 0, 14.8, 4, 0.06); // west walk to pavilion steps
+
+      // ------------------------------------------------------------------
+      // STRUCTURE — domed pavilion: platform, colonnade, arches, core, drum
+      // ------------------------------------------------------------------
+      const PLATFORM_TOP = 1.5;
+      tbS.box(M.stoneD, 0, 0.88, 0, 22, 1.16, 22);
+      tbS.box(M.stone, 0, 1.44, 0, 20.6, 0.12, 20.6);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) tbS.box(M.stoneL, sx * 10.4, 0.95, sz * 10.4, 1.3, 1.3, 1.3);
+      // South steps.
+      tbS.box(M.stone, 0, 0.75, 11.55, 6, 0.9, 1.1);
+      tbS.box(M.stone, 0, 0.6, 12.65, 6, 0.6, 1.1);
+      tbS.box(M.stone, 0, 0.45, 13.75, 6, 0.3, 1.1);
+
+      // Arched colonnade: 8 columns on a ±8 ring, segmental arches between them.
+      const COL_SPRING = 6.8;
+      const colPos = [[-8, -8], [0, -8], [8, -8], [8, 0], [8, 8], [0, 8], [-8, 8], [-8, 0]];
+      for (const [cx, cz] of colPos) {
+        tbS.cyl(M.stoneL, cx, PLATFORM_TOP + 0.15, cz, 1.1, 0.3, 1.1);
+        tbS.cyl(M.stone, cx, PLATFORM_TOP + 0.3 + 2.4, cz, 0.62, 4.8, 0.62);
+        tbS.box(M.terra, cx, COL_SPRING - 0.1, cz, 0.9, 0.2, 0.9);
+      }
+
+      // Segmental arch between two points, built from aligned box segments.
+      function arch(ax, az, bx, bz, springY, rise, thick, mat, b) {
+        const dx = bx - ax, dz = bz - az;
+        const len = Math.hypot(dx, dz);
+        const segs = Math.max(6, Math.round(len / 0.8));
+        let prev = V(ax, springY, az);
+        for (let i = 1; i <= segs; i++) {
+          const t = i / segs;
+          const p = V(ax + dx * t, springY + Math.sin(t * Math.PI) * rise, az + dz * t);
+          const [rx, ry, rz] = alignEuler(prev, p, 'x');
+          const segLen = prev.distanceTo(p);
+          b.box(mat, (prev.x + p.x) / 2, (prev.y + p.y) / 2, (prev.z + p.z) / 2, segLen * 1.02, thick, thick * 1.4, rx, ry, rz);
+          prev = p;
+        }
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = colPos[i], c = colPos[(i + 1) % 8];
+        arch(a[0], a[1], c[0], c[1], COL_SPRING, 0.9, 0.22, M.stoneL, tbS);
+      }
+
+      // Entablature beams on the arch crowns.
+      tbS.box(M.terraD, 0, 7.9, -8, 17.2, 0.4, 0.6);
+      tbS.box(M.terraD, 0, 7.9, 8, 17.2, 0.4, 0.6);
+      tbS.box(M.terraD, -8, 7.92, 0, 0.6, 0.4, 17.2);
+      tbS.box(M.terraD, 8, 7.92, 0, 0.6, 0.4, 17.2);
+
+      // Inner core walls (solid), from platform to roof slab.
+      tbS.box(M.wall, 0, 4.8, 0, 10, 6.6, 10);
+
+      // East and west arcades: columns, arches, architrave.
+      for (const side of [-1, 1]) {
+        const ax = side * 16;
+        const zs = [-9, -3, 3, 9];
+        for (const z of zs) {
+          tbS.cyl(M.stoneL, ax, 0.45, z, 0.9, 0.3, 0.9);
+          tbS.cyl(M.stone, ax, 2.1, z, 0.5, 3.0, 0.5);
+          tbS.box(M.terra, ax, 3.7, z, 0.7, 0.2, 0.7);
+        }
+        arch(ax, -9, ax, -3, 3.8, 0.7, 0.16, M.stoneL, tbS);
+        arch(ax, -3, ax, 3, 3.8, 0.7, 0.16, M.stoneL, tbS);
+        arch(ax, 3, ax, 9, 3.8, 0.7, 0.16, M.stoneL, tbS);
+        tbS.box(M.terraD, ax, 4.55, 0, 0.5, 0.3, 20);
+      }
+
+      // ------------------------------------------------------------------
+      // ROOFS — roof slab, drum, ribbed verdigris dome, gold finial, canopies
+      // ------------------------------------------------------------------
+      tbR.box(M.woodD, 0, 8.25, 0, 17.6, 0.3, 17.6);
+      tbR.box(M.terraD, 0, 8.43, 0, 17.0, 0.06, 17.0);
+
+      // Drum with base ring and top collar.
+      tbS.cyl24(M.stoneL, 0, 8.525, 0, 11.2, 0.25, 11.2);
+      tbS.cyl24(M.wall, 0, 9.55, 0, 10.4, 2.3, 10.4);
+      tbR.cyl24(M.terraD, 0, 10.78, 0, 11.6, 0.16, 11.6);
+
+      // Dome: ellipsoid, center y 12.4, radii 5.5 x 3.25 — top at 15.65.
+      const DOME_CY = 12.4, DOME_RX = 5.5, DOME_RY = 3.25;
+      tbR.sphere(M.dome, 0, DOME_CY, 0, 11, 6.5, 11);
+      // Meridian ribs following the dome surface.
+      for (let m = 0; m < 8; m++) {
+        const a = m * Math.PI / 4;
+        const dirx = Math.cos(a), dirz = Math.sin(a);
+        let prev = null;
+        for (let s = 0; s <= 6; s++) {
+          const phi = -0.42 + (1.25 + 0.42) * s / 6;
+          const r = DOME_RX * Math.cos(phi) + 0.07;
+          const p = V(dirx * r, DOME_CY + DOME_RY * Math.sin(phi), dirz * r);
+          if (prev) {
+            const [rx, ry, rz] = alignEuler(prev, p, 'x');
+            const segLen = prev.distanceTo(p);
+            tbR.box(M.domeD, (prev.x + p.x) / 2, (prev.y + p.y) / 2, (prev.z + p.z) / 2, segLen * 1.02, 0.14, 0.14, rx, ry, rz);
+          }
+          prev = p;
+        }
+      }
+      // Gold finial (stacked rings, sphere, cone tip).
+      tbR.cyl(M.gold, 0, 15.9, 0, 1.4, 0.5, 1.4);
+      tbR.cyl(M.gold, 0, 17.0, 0, 0.22, 2.2, 0.22);
+      for (let k = 0; k < 5; k++) tbR.cyl(M.gold, 0, 16.3 + k * 0.36, 0, 1.0 - k * 0.12, 0.09, 1.0 - k * 0.12);
+      tbR.sphere(M.gold, 0, 18.35, 0, 0.5, 0.5, 0.5);
+      tbR.cone(M.gold, 0, 19.0, 0, 0.4, 1.0, 0.4);
+
+      // Arcade canopy roofs, sloped slightly away from the pavilion.
+      for (const side of [-1, 1]) {
+        tbR.box(M.terra, side * 16 + side * 0.4, 4.85, 0, 3.2, 0.22, 20, 0, 0, -side * 0.05);
+        tbR.box(M.terraD, side * 16 + side * 0.4, 4.98, 0, 3.3, 0.06, 20.2, 0, 0, -side * 0.05);
+      }
+
+      // ------------------------------------------------------------------
+      // FACADE — door, lattice windows on the core, arched drum windows
+      // ------------------------------------------------------------------
+      // Door on the south (+z) core face.
+      tbF.box(M.woodD, -1.32, 3.0, 5.05, 0.24, 3.2, 0.4);
+      tbF.box(M.woodD, 1.32, 3.0, 5.05, 0.24, 3.2, 0.4);
+      tbF.box(M.terraD, -0.61, 2.95, 5.06, 1.12, 2.9, 0.14);
+      tbF.box(M.terraD, 0.61, 2.95, 5.06, 1.12, 2.9, 0.14);
+      tbF.box(M.terra, 0, 4.62, 5.05, 2.9, 0.24, 0.4);
+
+      // Lattice window: glowing pane + wooden lattice bars, on a core face.
+      function latticeWindow(cx, cy, cz, w, h, axis, out) {
+        if (axis === 'z') {
+          tbF.box(M.pane, cx, cy, cz + out * 0.03, w, h, 0.08);
+          for (let k = -1; k <= 1; k++) tbF.box(M.woodD, cx + k * w * 0.28, cy, cz + out * 0.11, 0.07, h, 0.06);
+          for (let k = -1; k <= 1; k++) tbF.box(M.woodD, cx, cy + k * h * 0.28, cz + out * 0.11, w, 0.07, 0.06);
+          tbF.box(M.stoneL, cx, cy - h / 2 - 0.08, cz + out * 0.06, w + 0.3, 0.14, 0.2);
+        } else {
+          tbF.box(M.pane, cx + out * 0.03, cy, cz, 0.08, h, w);
+          for (let k = -1; k <= 1; k++) tbF.box(M.woodD, cx + out * 0.11, cy, cz + k * w * 0.28, 0.06, h, 0.07);
+          for (let k = -1; k <= 1; k++) tbF.box(M.woodD, cx + out * 0.11, cy + k * h * 0.28, cz, 0.06, 0.07, w);
+          tbF.box(M.stoneL, cx + out * 0.06, cy - h / 2 - 0.08, cz, 0.2, 0.14, w + 0.3);
+        }
+      }
+      // South face: windows flanking the door.
+      latticeWindow(-3.2, 3.6, 5, 1.7, 2.2, 'z', 1);
+      latticeWindow(3.2, 3.6, 5, 1.7, 2.2, 'z', 1);
+      // North face: three windows.
+      for (const wx of [-3.2, 0, 3.2]) latticeWindow(wx, 3.6, -5, 1.7, 2.2, 'z', -1);
+      // East and west faces: three windows each.
+      for (const wz of [-3.2, 0, 3.2]) {
+        latticeWindow(5, 3.6, wz, 1.7, 2.2, 'x', 1);
+        latticeWindow(-5, 3.6, wz, 1.7, 2.2, 'x', -1);
+      }
+
+      // Arched windows around the drum (8 positions).
+      for (let k = 0; k < 8; k++) {
+        const a = k * Math.PI / 4 + Math.PI / 8;
+        const x = Math.sin(a) * 5.22, z = Math.cos(a) * 5.22;
+        tbF.box(M.pane, x, 9.55, z, 0.9, 1.3, 0.1, 0, a, 0);
+        tbF.box(M.terraD, x, 10.32, z, 1.1, 0.16, 0.14, 0, a, 0);
+        tbF.box(M.stoneL, x, 8.82, z, 1.1, 0.14, 0.2, 0, a, 0);
+      }
+
+      // ------------------------------------------------------------------
+      // LANDSCAPE — date palms (swaying crowns), pool life, reeds, scatter
+      // ------------------------------------------------------------------
+      const palms = [
+        [-20, 22, 7.5, 0.4], [20, 22, 8.0, 2.1], [-24, 4, 7.0, 1.2], [24, 4, 7.5, 3.0],
+        [-20, -20, 8.0, 0.8], [20, -20, 7.0, 2.6], [-30, 34, 6.5, 1.9], [30, 34, 7.0, 0.2],
+        [-14, 44, 6.0, 2.9], [14, 44, 6.5, 1.1],
+      ];
+      for (const [px, pz] of palms) tbT.box(M.grassD, px, 0.306, pz, 5.5, 0.012, 5.5, 0, rr(0, 3), 0);
+
+      function palm(x, z, h, leanAngle, phase) {
+        const lean = rr(0.4, 0.9);
+        const leanX = Math.cos(leanAngle) * lean, leanZ = Math.sin(leanAngle) * lean;
+        const segs = 5;
+        let prev = V(x, 0.3, z);
+        for (let i = 0; i < segs; i++) {
+          const t1 = (i + 1) / segs;
+          const p = V(x + leanX * t1, 0.3 + h * t1, z + leanZ * t1);
+          const [rx, ry, rz] = alignEuler(prev, p, 'y');
+          const dia = 0.55 - 0.05 * i;
+          tbL.cyl(i % 2 ? M.trunk : M.trunkD, (prev.x + p.x) / 2, (prev.y + p.y) / 2, (prev.z + p.z) / 2, dia, h / segs * 1.05, dia, rx, ry, rz);
+          prev = p;
+        }
+        // Crown group at the trunk top — sways in the viewer.
+        const crown = new THREE.Group();
+        crown.position.set(x + leanX, 0.3 + h, z + leanZ);
+        crown.userData.motion = { type: 'sway', amplitude: rr(0.018, 0.03), speed: rr(0.4, 0.55), phase };
+        crown.userData.collidable = false;
+        const cb = makeBuilder(crown);
+        cb.sphere(M.palmD, 0, 0.05, 0, 0.85, 0.6, 0.85);
+        const fronds = 11;
+        for (let i = 0; i < fronds; i++) {
+          const a = i / fronds * Math.PI * 2 + rr(-0.12, 0.12);
+          const tilt = i % 2 ? rr(0.7, 1.0) : rr(0.35, 0.55); // two tiers, drooping
+          const len = rr(2.4, 3.4);
+          const dir = V(Math.cos(a) * Math.cos(tilt), -Math.sin(tilt), Math.sin(a) * Math.cos(tilt));
+          const [rx, ry, rz] = alignEuler(V(0, 0, 0), dir, 'x');
+          cb.box(i % 2 ? M.palm : M.palmD, dir.x * len / 2, dir.y * len / 2, dir.z * len / 2, len, 0.12, 0.55, rx, ry, rz, false);
+        }
+        // Date clusters hanging under the crown.
+        for (let i = 0; i < 3; i++) {
+          const a = rr(0, Math.PI * 2);
+          cb.sphere(M.date, Math.cos(a) * 0.35, -0.25 - i * 0.12, Math.sin(a) * 0.35, 0.22, 0.22, 0.22, 0, 0, 0, false);
+        }
+        cb.build();
+        C.landscape.add(crown);
+      }
+      palms.forEach(([x, z, h, a], i) => palm(x, z, h, a, i * 0.63));
+
+      // Lily pads on the pool, avoiding the fountain.
+      for (let i = 0; i < 14; i++) {
+        const x = rr(-6.5, 6.5), z = rr(19.5, 36.5);
+        if (Math.hypot(x, z - 28) < 3.5) continue;
+        tbL.cyl(M.lily, x, 0.52, z, rr(0.4, 0.7), 0.04, rr(0.4, 0.7));
+      }
+
+      // Reeds at the pool edge.
+      for (const [rx, rz] of [[-8.6, 20], [8.6, 24], [-8.6, 32], [8.6, 36], [-4, 37.6], [4, 18.4]]) {
+        for (let i = 0; i < 4; i++) {
+          const h = rr(1.2, 2.2);
+          tbL.cyl(M.palmD, rx + rr(-0.5, 0.5), 0.3 + h / 2, rz + rr(-0.5, 0.5), 0.09, h, 0.09);
+        }
+      }
+
+      // Fountain jets.
+      tbL.cone(M.water, 0, 2.1, 28, 0.5, 1.2, 0.5);
+      for (const [jx, jz] of [[1.06, 1.06], [1.06, -1.06], [-1.06, 1.06], [-1.06, -1.06]]) {
+        tbL.cone(M.water, jx, 1.85, 28 + jz, 0.3, 0.8, 0.3);
+      }
+
+      // Floating lanterns on the pool — bob motion, kept clear of the fountain.
+      const lanternSpots = [];
+      for (let i = 0; i < 8; i++) {
+        let x, z, tries = 0;
+        do {
+          x = rr(-6, 6); z = rr(20, 36); tries++;
+        } while (tries < 40 && (Math.hypot(x, z - 28) < 3.4 || lanternSpots.some(s => Math.hypot(s[0] - x, s[1] - z) < 1.6)));
+        lanternSpots.push([x, z]);
+        const g = new THREE.Group();
+        g.position.set(x, 0.5, z);
+        g.userData.motion = { type: 'bob', amplitude: rr(0.04, 0.08), speed: rr(0.5, 0.9), phase: rr(0, Math.PI * 2) };
+        g.userData.collidable = false;
+        const lb = makeBuilder(g);
+        lb.box(M.woodD, 0, 0.06, 0, 0.5, 0.12, 0.5, 0, 0, 0, false);
+        lb.box(M.glow, 0, 0.22, 0, 0.34, 0.2, 0.34, 0, 0, 0, false);
+        lb.cone(M.terraD, 0, 0.36, 0, 0.42, 0.14, 0.42, 0, 0, 0, false);
+        lb.build();
+        C.landscape.add(g);
+      }
+
+      // Deterministic scatter: shrubs, flowers, grass tufts, boulders.
+      function blocked(x, z) {
+        if (Math.abs(x) < 12.2 && Math.abs(z) < 12.2) return true;                       // pavilion platform
+        if (x > -9.6 && x < 9.6 && z > 16.6 && z < 39.4) return true;                   // pool
+        if (Math.abs(x) < 2.8 && z > 38) return true;                                   // main approach
+        if (Math.abs(Math.abs(x) - 10.5) < 1.8 && z > 14 && z < 41) return true;        // side walks
+        if (Math.abs(Math.abs(x) - 16) < 2.4 && z > -11.5 && z < 11.5) return true;     // arcades
+        if (Math.abs(x) < 4 && z > 10 && z < 15) return true;                           // steps
+        if (Math.abs(x) < 4.6 && Math.abs(z - 52) < 1.6) return true;                   // gate
+        if (Math.hypot(x, z - 28) < 4) return true;                                     // fountain
+        for (const p of palms) if (Math.hypot(x - p[0], z - p[1]) < 2.2) return true;   // palms
+        return false;
+      }
+      function scatterPos() {
+        for (let i = 0; i < 60; i++) {
+          const x = rr(-48, 48), z = rr(-48, 48);
+          if (!blocked(x, z)) return [x, z];
+        }
+        return [rr(-48, 48), rr(-48, 48)];
+      }
+      for (let i = 0; i < 50; i++) {
+        const [x, z] = scatterPos();
+        tbL.sphere(i % 2 ? M.grassD : M.moss, x, 0.45, z, rr(0.6, 1.1), rr(0.4, 0.7), rr(0.6, 1.1));
+      }
+      for (let i = 0; i < 90; i++) {
+        const [x, z] = scatterPos();
+        tbL.sphere(pick([M.flowerY, M.flowerW, M.flowerT]), x, 0.42, z, 0.3, 0.22, 0.3, 0, 0, 0, false);
+      }
+      for (let i = 0; i < 60; i++) {
+        const [x, z] = scatterPos();
+        tbL.cone(rnd() < 0.5 ? M.grass : M.grassD, x, 0.5, z, 0.45, 0.5, 0.45, 0, rr(0, 3), 0, false);
+      }
+      for (let i = 0; i < 14; i++) {
+        const [x, z] = scatterPos();
+        const s = rr(1.2, 2.8);
+        tbL.sphere(pick([M.stone, M.stoneD, M.stoneL]), x, 0.15 + s * 0.55, z, s * 2, s * 1.1, s * 1.7, 0, rr(0, 3), 0);
+      }
+
+      // ------------------------------------------------------------------
+      // DETAILS — balustrade, path lanterns, pots, benches, rug, braziers, gate
+      // ------------------------------------------------------------------
+      // Balustrade around the platform (gap at the south steps).
+      const RAIL_H = 0.9;
+      const railPosts = new Set();
+      function railRun(ax, az, bx, bz, fy) {
+        const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+        if (len < 0.3) return;
+        const ux = dx / len, uz = dz / len, ry = Math.atan2(ux, uz);
+        const n = Math.max(1, Math.round(len / 0.55));
+        for (let k = 0; k <= n; k++) {
+          const t = k / n;
+          const x = ax + ux * len * t, z = az + uz * len * t;
+          const key = x.toFixed(3) + ',' + z.toFixed(3);
+          if (railPosts.has(key)) continue;
+          railPosts.add(key);
+          tbD.box(M.stoneL, x, fy + RAIL_H / 2, z, 0.16, RAIL_H, 0.16);
+        }
+        tbD.box(M.stone, (ax + bx) / 2, fy + RAIL_H, (az + bz) / 2, 0.16, 0.1, len - 0.16, 0, ry, 0);
+        tbD.box(M.stoneD, (ax + bx) / 2, fy + RAIL_H * 0.45, (az + bz) / 2, 0.1, 0.08, len - 0.16, 0, ry, 0);
+      }
+      railRun(-10.6, -10.6, 10.6, -10.6, PLATFORM_TOP);
+      railRun(10.6, -10.6, 10.6, 10.6, PLATFORM_TOP);
+      railRun(-10.6, -10.6, -10.6, 10.6, PLATFORM_TOP);
+      railRun(-10.6, 10.6, -3, 10.6, PLATFORM_TOP);
+      railRun(3, 10.6, 10.6, 10.6, PLATFORM_TOP);
+
+      // Path lanterns: wooden post, glowing cube, terracotta cap.
+      function pathLantern(x, z) {
+        tbD.cyl(M.woodD, x, 1.2, z, 0.14, 1.8, 0.14);
+        tbD.box(M.glow, x, 2.25, z, 0.42, 0.42, 0.42);
+        tbD.box(M.woodD, x, 2.5, z, 0.5, 0.1, 0.5);
+        tbD.cone(M.terraD, x, 2.62, z, 0.55, 0.24, 0.55);
+      }
+      for (const z of [40, 44, 48]) { pathLantern(-2.6, z); pathLantern(2.6, z); }
+      pathLantern(-9.6, 17); pathLantern(9.6, 17); pathLantern(-9.6, 39); pathLantern(9.6, 39);
+
+      // Clay pots with plants.
+      function pot(x, z, base, s) {
+        tbD.cyl(M.pot, x, base + 0.35 * s, z, 0.7 * s, 0.7 * s, 0.7 * s);
+        tbD.cyl(M.potD, x, base + 0.72 * s, z, 0.8 * s, 0.12 * s, 0.8 * s);
+        tbD.sphere(M.grassD, x, base + 1.0 * s, z, 0.9 * s, 0.5 * s, 0.9 * s);
+        tbD.sphere(M.palm, x, base + 1.15 * s, z, 0.6 * s, 0.4 * s, 0.6 * s);
+      }
+      pot(-9.2, 9.2, PLATFORM_TOP, 1); pot(9.2, 9.2, PLATFORM_TOP, 1);
+      pot(-9.2, -9.2, PLATFORM_TOP, 0.9); pot(9.2, -9.2, PLATFORM_TOP, 0.9);
+      pot(-2.6, 6.2, PLATFORM_TOP, 0.8); pot(2.6, 6.2, PLATFORM_TOP, 0.8);
+      pot(-16, 11, 0.3, 1.1); pot(16, 11, 0.3, 1.1); pot(-16, -11, 0.3, 1); pot(16, -11, 0.3, 1);
+
+      // Benches beside the pool.
+      function bench(x, z, ry) {
+        tbD.box(M.wood, x, 0.55, z, 2.4, 0.14, 0.6, 0, ry, 0);
+        for (const s of [-1, 1]) tbD.box(M.woodD, x + Math.cos(ry) * s, 0.42, z - Math.sin(ry) * s, 0.16, 0.24, 0.5, 0, ry, 0);
+      }
+      bench(12.6, 28, Math.PI / 2); bench(-12.6, 28, Math.PI / 2);
+
+      // Rug and cushions on the south terrace.
+      tbD.box(M.rug, 0, 1.53, 8, 6, 0.04, 4);
+      tbD.box(M.cushion, -1.5, 1.58, 8, 1.2, 0.12, 1.2);
+      tbD.box(M.cushion, 1.5, 1.58, 8, 1.2, 0.12, 1.2);
+      tbD.box(M.cushion, 0, 1.58, 6.8, 1.2, 0.12, 1.2);
+
+      // Braziers flanking the steps.
+      function brazier(x, z) {
+        tbD.cyl(M.stoneD, x, 0.45, z, 0.5, 0.3, 0.5);
+        tbD.cyl(M.dark, x, 0.68, z, 0.7, 0.18, 0.7);
+        tbD.sphere(M.flame, x, 0.85, z, 0.4, 0.3, 0.4);
+      }
+      brazier(-3.6, 12.6); brazier(3.6, 12.6);
+
+      // Entrance gate at the south end of the approach.
+      for (const sx of [-1, 1]) {
+        tbD.box(M.stoneD, sx * 3.2, 1.6, 52, 0.8, 2.6, 0.8);
+        tbD.box(M.stoneL, sx * 3.2, 2.95, 52, 1.0, 0.2, 1.0);
+      }
+      tbD.box(M.terraD, 0, 3.3, 52, 8.4, 0.4, 0.7);
+      tbD.box(M.terra, 0, 3.6, 52, 9.0, 0.2, 0.9);
+
+      tbT.build(); tbS.build(); tbR.build(); tbF.build(); tbD.build(); tbL.build();
+      return root;
+    }
+
+    // ------------------------------------------------------------------
+    // Contract validation + export (same pattern as the other vibe scenes)
+    // ------------------------------------------------------------------
+    try {
+      const root = createGarden(THREE);
+      if (!root?.isGroup || root.name !== 'garden-root') throw Error('Expected garden-root Group');
+      if (root.position.length() > 1e-6 || root.rotation.x || root.rotation.y || root.rotation.z || root.scale.distanceTo(new THREE.Vector3(1, 1, 1)) > 1e-6) throw Error('Root identity transform required');
+      const names = ['terrain', 'structure', 'roofs', 'facade', 'landscape', 'details'];
+      for (const name of names) {
+        const c = root.children.find(x => x.name === name);
+        if (!c?.isGroup) throw Error('Missing named component Group: ' + name);
+        if (c.position.length() > 1e-6 || c.rotation.x || c.rotation.y || c.rotation.z || c.scale.distanceTo(new THREE.Vector3(1, 1, 1)) > 1e-6) throw Error('Component identity required: ' + name);
+      }
+      let meshes = 0, triangles = 0, motion = 0;
+      root.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(root);
+      root.traverse(o => {
+        if (o.isCamera || o.isLight) throw Error('Cameras and lights are not allowed');
+        if (o.isMesh) {
+          meshes++;
+          const g = o.geometry;
+          const count = g.index ? g.index.count : (g.attributes.position?.count || 0);
+          const inst = o.isInstancedMesh ? o.count : 1;
+          triangles += Math.floor(count / 3) * inst;
+          const p = g.attributes.position;
+          for (let i = 0; i < p.array.length; i++) if (!Number.isFinite(p.array[i])) throw Error('Nonfinite geometry');
+        }
+        if (o.userData.motion) {
+          const m = o.userData.motion;
+          if (!['sway', 'bob'].includes(m.type)) throw Error('Unknown motion type: ' + m.type);
+          if (![m.amplitude, m.speed, m.phase ?? 0].every(Number.isFinite)) throw Error('Motion fields must be finite numbers');
+          if (!root.children.find(x => x.name === 'landscape')?.getObjectById(o.id)) throw Error('Motion permitted only under landscape');
+          motion++;
+        }
+      });
+      const metrics = { meshes, triangles, motion, bounds: { min: bb.min.toArray(), max: bb.max.toArray() } };
+      if (meshes < 1) throw Error('Scene has no meshes');
+      if (meshes > 3500) throw Error('Too many meshes: ' + meshes);
+      if (triangles > 2000000) throw Error('Too many triangles: ' + triangles);
+      if (motion < 1) throw Error('Scene has no motion objects');
+      if (bb.min.x < -56.01 || bb.max.x > 56.01 || bb.min.z < -56.01 || bb.max.z > 56.01) throw Error('Scene exceeds horizontal bounds');
+      if (bb.min.y < -0.01 || bb.max.y > 80.01) throw Error('Scene exceeds vertical bounds: ' + bb.min.y + ' .. ' + bb.max.y);
+      const scene = new THREE.Scene();
+      scene.name = 'garden-export';
+      const copy = root.clone(true);
+      scene.add(copy);
+      parent.postMessage({ channel: 'detailed-scene-export', scene: scene.toJSON(), metrics }, '*');
+      document.body.textContent = 'Exported';
+    } catch (e) {
+      parent.postMessage({ channel: 'detailed-scene-export', error: String(e && e.message || e) }, '*');
+      document.body.textContent = 'Error: ' + (e && e.message || e);
+    }
+  </script>
+</body>
+</html>

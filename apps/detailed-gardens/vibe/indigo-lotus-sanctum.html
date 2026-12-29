@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Indigo Lotus Sanctum — Detailed Garden Scene</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: #101410; color: #e8e4d8; font-family: system-ui, sans-serif; }
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <script type="module">
+    import * as THREE from 'three';
+
+    function createGarden(THREE) {
+      const C = {};
+      const root = new THREE.Group();
+      root.name = 'garden-root';
+
+      for (const name of ['terrain', 'structure', 'roofs', 'facade', 'landscape', 'details']) {
+        const g = new THREE.Group();
+        g.name = name;
+        C[name] = g;
+        root.add(g);
+      }
+
+      // Deterministic PRNG (LCG) — same sequence on every load.
+      let seed = 91237;
+      const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+      const rr = (a, b) => a + (b - a) * rnd();
+      const ri = (a, b) => Math.floor(rr(a, b + 1));
+      const pick = (arr) => arr[ri(0, arr.length - 1)];
+
+      // Material cache.
+      const matCache = new Map();
+      function std(color, opts = {}) {
+        const key = color + '|' + JSON.stringify(opts);
+        if (!matCache.has(key)) {
+          matCache.set(key, new THREE.MeshStandardMaterial({
+            color,
+            roughness: opts.r ?? 0.85,
+            metalness: opts.m ?? 0.0,
+            emissive: opts.e ?? 0x000000,
+            emissiveIntensity: opts.ei ?? 1,
+          }));
+        }
+        return matCache.get(key);
+      }
+
+      // Indigo lotus palette: moss ground, slate water, indigo blooms and tiles.
+      const M = {
+        moss: std(0x88a06a), mossD: std(0x76905a), mossL: std(0x99b37c),
+        stone: std(0xb9b4a6), stoneD: std(0xa39e90), stoneL: std(0xd6d1c2),
+        water: std(0x3f6f80, { r: 0.2 }), waterD: std(0x335c6b, { r: 0.2 }), pondBed: std(0x2e4a52, { r: 0.9 }),
+        wood: std(0x6f5236, { r: 0.7 }), woodD: std(0x5a4128, { r: 0.7 }), woodL: std(0x836544, { r: 0.7 }),
+        wall: std(0xefe9da, { r: 0.9 }),
+        roofI: std(0x4a5568, { r: 0.55 }), roofI2: std(0x556180, { r: 0.55 }), roofD: std(0x3a4354, { r: 0.55 }),
+        pad: std(0x4e7a3e), padL: std(0x5f8f4a),
+        petal: std(0x5664a8, { r: 0.6 }), petalL: std(0x7d8bc9, { r: 0.6 }), petalD: std(0x4a4688, { r: 0.6 }),
+        bloomCore: std(0xe8c85a, { r: 0.6 }),
+        willow: std(0x6a9a4e), willowD: std(0x578a42), willowL: std(0x7cae5e),
+        iris: std(0x7a5fa8, { r: 0.6 }), irisD: std(0x674f96, { r: 0.6 }),
+        stem: std(0x4e7a3e),
+        glow: std(0xffe6a8, { e: 0xffb347, ei: 0.85, r: 0.4 }),
+        pot: std(0xa5643f, { r: 0.8 }), potD: std(0x8a5233, { r: 0.8 }),
+      };
+
+      // Shared unit geometries.
+      const G = {
+        box: new THREE.BoxGeometry(1, 1, 1),
+        cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
+        cyl6: new THREE.CylinderGeometry(0.5, 0.5, 1, 6),
+        cyl24: new THREE.CylinderGeometry(0.5, 0.5, 1, 24),
+        sphere: new THREE.SphereGeometry(0.5, 9, 6),
+        cone: new THREE.ConeGeometry(0.5, 1, 8),
+        cone4: new THREE.ConeGeometry(0.5, 1, 4),
+        roof: new THREE.CylinderGeometry(0.29, 0.5, 1, 4, 1),
+        rock: new THREE.DodecahedronGeometry(0.5, 0),
+      };
+      G.roof.rotateY(Math.PI / 4);
+      G.cone4.rotateY(Math.PI / 4);
+      G.rock.computeBoundingBox();
+      const ROCK_TOP = G.rock.boundingBox.max.y;
+
+      const dummy = new THREE.Object3D();
+      dummy.rotation.order = 'YXZ';
+
+      // Instanced batch builder: one InstancedMesh per (geometry, material, collidable) bucket.
+      function makeBuilder(target) {
+        const batches = new Map();
+        function push(geo, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable) {
+          const key = geo.uuid + '|' + mat.uuid + '|' + collidable;
+          if (!batches.has(key)) batches.set(key, { geo, mat, collidable, items: [] });
+          batches.get(key).items.push({ x, y, z, sx, sy, sz, rx, ry, rz });
+        }
+        const b = {
+          box: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.box, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          cyl: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.cyl, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          cyl6: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.cyl6, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          cyl24: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.cyl24, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          sphere: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.sphere, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          cone: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.cone, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          cone4: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.cone4, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          roof: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.roof, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          rock: (mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, collidable = true) => push(G.rock, mat, x, y, z, sx, sy, sz, rx, ry, rz, collidable),
+          build: () => {
+            for (const batch of batches.values()) {
+              const im = new THREE.InstancedMesh(batch.geo, batch.mat, batch.items.length);
+              batch.items.forEach((it, i) => {
+                dummy.position.set(it.x, it.y, it.z);
+                dummy.rotation.set(it.rx, it.ry, it.rz);
+                dummy.scale.set(it.sx, it.sy, it.sz);
+                dummy.updateMatrix();
+                im.setMatrixAt(i, dummy.matrix);
+              });
+              im.instanceMatrix.needsUpdate = true;
+              im.userData.collidable = batch.collidable;
+              im.computeBoundingBox();
+              target.add(im);
+            }
+            batches.clear();
+          },
+        };
+        return b;
+      }
+
+      const tbT = makeBuilder(C.terrain);
+      const tbS = makeBuilder(C.structure);
+      const tbR = makeBuilder(C.roofs);
+      const tbF = makeBuilder(C.facade);
+      const tbD = makeBuilder(C.details);
+      const tbL = makeBuilder(C.landscape);
+
+      // ------------------------------------------------------------------
+      // TERRAIN — moss base, lotus pool with stone rim, stepping-stone axes
+      // ------------------------------------------------------------------
+      tbT.box(M.mossD, 0, 0.15, 0, 104, 0.3, 104);
+      // Soft moss tone patches away from the pool and the central axis.
+      for (let i = 0; i < 26; i++) {
+        const x = rr(-49, 49), z = rr(-49, 49);
+        if (x > -29 && x < 29 && z > -13 && z < 13) continue;   // pool
+        if (Math.abs(x) < 4 && z > -38 && z < 50) continue;     // central axis
+        tbT.box(pick([M.moss, M.mossL]), x, rr(0.31, 0.315), z, rr(5, 11), 0.03, rr(5, 11), 0, rr(0, Math.PI), 0);
+      }
+
+      // Lotus pool: x -26..26, z -10..10, stone rim, layered water.
+      for (let x = -25; x <= 25; x += 1.6) {
+        tbT.box(M.stoneL, x, 0.42, -10.45, 1.5, 0.24, 0.9);
+        tbT.box(M.stoneL, x, 0.42, 10.45, 1.5, 0.24, 0.9);
+      }
+      for (let z = -9; z <= 9; z += 1.6) {
+        tbT.box(M.stoneL, -26.45, 0.42, z, 0.9, 0.24, 1.5);
+        tbT.box(M.stoneL, 26.45, 0.42, z, 0.9, 0.24, 1.5);
+      }
+      for (const sx of [-26.45, 26.45]) for (const sz of [-10.45, 10.45]) tbT.box(M.stoneD, sx, 0.44, sz, 1.1, 0.28, 1.1);
+      tbT.box(M.pondBed, 0, 0.33, 0, 51, 0.06, 19);
+      tbT.box(M.water, 0, 0.4, 0, 50.6, 0.08, 19.6);
+      tbT.box(M.waterD, 0, 0.45, 0, 44, 0.04, 15);
+
+      // Stepping-stone approaches: south gate to bridge, bridge to shrine.
+      function stonePath(ax, az, bx, bz, count) {
+        const ry = Math.atan2(bx - ax, bz - az);
+        for (let i = 0; i < count; i++) {
+          const t = (i + 0.5) / count;
+          const x = ax + (bx - ax) * t + (i % 2 ? 0.32 : -0.32) * Math.cos(ry);
+          const z = az + (bz - az) * t - (i % 2 ? 0.32 : -0.32) * Math.sin(ry);
+          tbT.cyl(i % 2 ? M.stone : M.stoneL, x, 0.36, z, 1.5, 0.1, 1.9, 0, ry, 0);
+        }
+      }
+      stonePath(0, 44, 0, 15.5, 12);
+      stonePath(0, -15.5, 0, -26.5, 5);
+
+      // ------------------------------------------------------------------
+      // STRUCTURE — stepped arched bridge across the pool, shrine platform,
+      // shrine walls and posts
+      // ------------------------------------------------------------------
+      const bridgeY = (t) => 0.9 + 1.2 * Math.sin(Math.PI * t); // deck height profile
+      const SEGS = 12;
+      // Solid stepped segments rising from the water to the deck profile.
+      for (let i = 0; i < SEGS; i++) {
+        const t = (i + 0.5) / SEGS;
+        const y = bridgeY(t);
+        const z = 11 - i * 2;
+        tbS.box(M.stoneL, 0, 0.3 + (y - 0.3) / 2, z, 3.2, y - 0.3, 2.02);
+      }
+      // Boundary heights for posts and rails.
+      const yb = (i) => bridgeY(i / SEGS);
+      for (let i = 0; i <= SEGS; i++) {
+        const z = 12 - i * 2;
+        for (const sx of [-1, 1]) {
+          tbS.box(M.stoneD, sx * 1.5, yb(i) + 0.425, z, 0.14, 0.85, 0.14);
+        }
+      }
+      // Hand rails following the arch slope.
+      for (let i = 0; i < SEGS; i++) {
+        const rx = Math.atan2(yb(i + 1) - yb(i), 2.0);
+        const z = 11 - i * 2;
+        const y = (yb(i) + yb(i + 1)) / 2 + 0.85;
+        for (const sx of [-1, 1]) tbS.box(M.stone, sx * 1.5, y, z, 0.12, 0.1, 2.02, rx, 0, 0);
+      }
+      // Approach steps at both ends of the bridge.
+      for (const dir of [1, -1]) {
+        for (let k = 0; k < 3; k++) {
+          const top = 0.55 + k * 0.25;
+          const z = dir * (14.2 - k * 0.8);
+          tbS.box(M.stone, 0, 0.3 + (top - 0.3) / 2, z, 3.2, top - 0.3, 0.82);
+        }
+      }
+      // Shrine platform and steps (north end of the axis).
+      tbS.box(M.stoneD, 0, 0.55, -32, 10, 0.5, 8);
+      tbS.box(M.stone, 0, 0.425, -27.4, 6, 0.25, 1.2);
+      for (const [px, pz] of [[-4, -35], [4, -35], [-4, -29], [4, -29]]) {
+        tbS.box(M.woodD, px, 2.0, pz, 0.3, 2.4, 0.3);
+      }
+      tbS.box(M.woodD, 0, 1.9, -35.8, 8, 2.2, 0.25);          // back wall
+      for (const sx of [-1, 1]) tbS.box(M.woodD, sx * 3.9, 1.9, -34.3, 0.25, 2.2, 3); // side walls
+      tbS.box(M.wood, 0, 3.25, -32, 8.4, 0.22, 7.4);          // roof slab
+
+      // ------------------------------------------------------------------
+      // ROOFS — indigo-tiled curved shrine roof: stacked frustum layers,
+      // upturned eave tips, ridge cap
+      // ------------------------------------------------------------------
+      tbR.roof(M.roofI, 0, 3.36 + 0.5, -32, 12, 1.0, 10);
+      tbR.roof(M.roofI2, 0, 3.36 + 1.0 + 0.45, -32, 8, 0.9, 7);
+      tbR.box(M.roofD, 0, 3.36 + 1.9 + 0.11, -32, 4.6, 0.22, 3.9);
+      function eaveTip(cx, cz, y, dx, dz) {
+        const ry = Math.atan2(-dz, dx);
+        tbR.box(M.roofD, cx + dx * 0.9, y, cz + dz * 0.9, 2.4, 0.2, 0.45, 0, ry, 0.32, false);
+      }
+      const RY0 = 3.36 + 0.18;
+      eaveTip(5.8, -32 + 4.8, RY0, 1, 1);
+      eaveTip(-5.8, -32 + 4.8, RY0, -1, 1);
+      eaveTip(5.8, -32 - 4.8, RY0, 1, -1);
+      eaveTip(-5.8, -32 - 4.8, RY0, -1, -1);
+
+      // ------------------------------------------------------------------
+      // FACADE — shrine front lattice and panel seams
+      // ------------------------------------------------------------------
+      // Lattice screens on the shrine's open front, either side of the entry.
+      for (const sx of [-1, 1]) {
+        const cx = sx * 2.4;
+        tbF.box(M.wall, cx, 1.9, -29.1, 2.6, 2.0, 0.08, 0, 0, 0, false);
+        for (let k = -1; k <= 1; k++) tbF.box(M.woodD, cx + k * 0.7, 1.9, -29.02, 0.07, 2.0, 0.06, 0, 0, 0, false);
+        for (let k = -1; k <= 1; k++) tbF.box(M.woodD, cx, 1.9 + k * 0.55, -29.02, 2.6, 0.07, 0.06, 0, 0, 0, false);
+      }
+      // Horizontal seam lines on the shrine back wall.
+      for (const y of [1.2, 2.0, 2.8]) tbF.box(M.wood, 0, y, -35.64, 7.8, 0.06, 0.04, 0, 0, 0, false);
+
+      // ------------------------------------------------------------------
+      // LANDSCAPE — lotus blooms and pads, weeping willows (sway),
+      // iris bed, scatter rocks
+      // ------------------------------------------------------------------
+      // Lotus clusters at fixed positions, clear of the bridge corridor.
+      const clusters = [[-8, 4], [8, -4], [-16, 6], [16, -6], [-22, 0], [22, 0], [-10, -6], [10, 6], [-18, -5], [18, 5]];
+      for (const [cx, cz] of clusters) {
+        for (let k = 0; k < 3; k++) {
+          const px = cx + rr(-1.2, 1.2), pz = cz + rr(-1.2, 1.2);
+          tbL.cyl24(pick([M.pad, M.padL]), px, 0.47, pz, rr(1.4, 2.2), 0.06, rr(1.4, 2.2), 0, rr(0, Math.PI), 0, false);
+        }
+        for (let k = 0; k < 2; k++) {
+          const bx = cx + rr(-0.9, 0.9), bz = cz + rr(-0.9, 0.9);
+          const petalMat = pick([M.petal, M.petalL, M.petalD]);
+          for (let p = 0; p < 7; p++) {
+            tbL.cone(petalMat, bx, 0.62, bz, 0.2, 0.55, 0.2, 0, (p / 7) * Math.PI * 2, 0.55, false);
+          }
+          tbL.sphere(M.bloomCore, bx, 0.74, bz, 0.34, 0.3, 0.34, 0, 0, 0, false);
+        }
+      }
+
+      // Weeping willows: swaying groups with drooping strand curtains.
+      function willow(x, z, phase) {
+        const g = new THREE.Group();
+        g.position.set(x, 0.3, z);
+        g.userData.motion = { type: 'sway', amplitude: rr(0.008, 0.014), speed: rr(0.4, 0.55), phase };
+        g.userData.collidable = false;
+        const cb = makeBuilder(g);
+        cb.cyl6(M.woodD, 0, 2.1, 0, 0.55, 4.2, 0.55);
+        cb.sphere(M.willowD, 0, 4.7, 0, 3.4, 2.2, 3.4);
+        cb.sphere(M.willow, 0.4, 5.5, -0.3, 2.8, 1.8, 2.8);
+        cb.sphere(M.willowL, -0.5, 5.1, 0.4, 2.6, 1.7, 2.6);
+        for (let k = 0; k < 22; k++) {
+          const a = (k / 22) * Math.PI * 2 + rr(-0.1, 0.1);
+          const r = rr(1.2, 2.2);
+          const anchorY = rr(4.2, 5.2);
+          const len = rr(1.8, 3.4);
+          const sx = Math.cos(a) * r, sz = Math.sin(a) * r;
+          cb.box(M.willowD, sx, anchorY - len / 2, sz, 0.07, len, 0.07, 0, 0, 0, false);
+          for (let j = 0; j < 3; j++) {
+            cb.box(pick([M.willow, M.willowL]), sx + rr(-0.15, 0.15), anchorY - len * rr(0.2, 0.95), sz + rr(-0.15, 0.15), 0.5, 0.08, 0.3, 0, rr(0, Math.PI), 0, false);
+          }
+        }
+        cb.build();
+        C.landscape.add(g);
+      }
+      willow(-34, -16, 0.0);
+      willow(34, -16, 1.3);
+      willow(-34, 16, 2.6);
+      willow(34, 16, 4.0);
+
+      // Iris bed in the south-west corner.
+      for (let i = 0; i < 40; i++) {
+        const x = rr(-44, -32), z = rr(24, 40);
+        const h = rr(0.8, 1.4);
+        tbL.cyl6(M.stem, x, 0.3 + h / 2, z, 0.05, h, 0.05, rr(-0.08, 0.08), 0, rr(-0.08, 0.08), false);
+        if (i % 2 === 0) tbL.cone(pick([M.iris, M.irisD]), x, 0.3 + h + 0.15, z, 0.14, 0.4, 0.14, 0, 0, 0, false);
+        tbL.box(M.stem, x + 0.1, 0.3 + h * 0.4, z, 0.06, h * 0.8, 0.16, 0, rr(0, Math.PI), 0.25, false);
+      }
+
+      // Scatter rocks, keeping the pool, axis, shrine and willows clear.
+      function blocked(x, z) {
+        if (x > -29 && x < 29 && z > -13 && z < 13) return true;        // pool
+        if (Math.abs(x) < 4 && z > -38 && z < 50) return true;          // central axis
+        if (x > -6 && x < 6 && z > -38 && z < -26) return true;         // shrine
+        for (const [wx, wz] of [[-34, -16], [34, -16], [-34, 16], [34, 16]]) if (Math.hypot(x - wx, z - wz) < 3.4) return true;
+        if (x > -46 && x < -30 && z > 22 && z < 42) return true;        // iris bed
+        return false;
+      }
+      function scatterRock(x, z, sx, sy, sz) {
+        tbL.rock(pick([M.stone, M.stoneD, M.stoneL]), x, 0.2 + ROCK_TOP * sy, z, sx, sy, sz, 0, rr(0, Math.PI), 0);
+      }
+      for (let i = 0; i < 20; i++) {
+        let x, z, tries = 0;
+        do { x = rr(-49, 49); z = rr(-49, 49); tries++; } while (tries < 60 && blocked(x, z));
+        if (tries >= 60) continue;
+        scatterRock(x, z, rr(1.0, 2.4), rr(0.5, 1.1), rr(0.9, 2.0));
+      }
+      scatterRock(-27.6, -11.6, 2.6, 1.4, 2.2);
+      scatterRock(27.6, 11.6, 2.4, 1.2, 2.0);
+
+      // ------------------------------------------------------------------
+      // DETAILS — stone lanterns, shrine offering box, pots at the south
+      // ------------------------------------------------------------------
+      function stoneLantern(x, z, base) {
+        tbD.cyl6(M.stoneD, x, base + 0.15, z, 0.9, 0.3, 0.9);
+        tbD.cyl6(M.stone, x, base + 0.85, z, 0.3, 1.1, 0.3);
+        tbD.box(M.stoneL, x, base + 1.5, z, 0.62, 0.14, 0.62);
+        tbD.box(M.glow, x, base + 1.78, z, 0.42, 0.42, 0.42, 0, 0, 0, false);
+        tbD.cone4(M.stoneD, x, base + 2.08, z, 0.78, 0.3, 0.78);
+      }
+      stoneLantern(-3, 36, 0.3); stoneLantern(3, 36, 0.3);
+      stoneLantern(-3, 22, 0.3); stoneLantern(3, 22, 0.3);
+      stoneLantern(-4, -26, 0.3); stoneLantern(4, -26, 0.3);
+
+      // Offering box on the shrine platform.
+      tbD.box(M.woodD, 0, 1.2, -29.5, 1.6, 0.8, 0.8);
+      for (let k = -2; k <= 2; k++) tbD.box(M.wood, k * 0.3, 1.62, -29.5, 0.1, 0.06, 0.7, 0, 0, 0, false);
+
+      // Clay pots flanking the south approach.
+      for (const [px, pz, s] of [[-2.6, 40.5, 1], [2.6, 40.5, 0.9]]) {
+        tbD.cyl(M.pot, px, 0.3 + 0.35 * s, pz, 0.7 * s, 0.7 * s, 0.7 * s);
+        tbD.cyl(M.potD, px, 0.3 + 0.72 * s, pz, 0.8 * s, 0.12 * s, 0.8 * s);
+        tbD.sphere(M.willowD, px, 0.3 + 1.0 * s, pz, 0.9 * s, 0.5 * s, 0.9 * s);
+      }
+
+      tbT.build(); tbS.build(); tbR.build(); tbF.build(); tbD.build(); tbL.build();
+      return root;
+    }
+
+    // ------------------------------------------------------------------
+    // Contract validation + export (same pattern as the other vibe scenes)
+    // ------------------------------------------------------------------
+    try {
+      const root = createGarden(THREE);
+      if (!root?.isGroup || root.name !== 'garden-root') throw Error('Expected garden-root Group');
+      if (root.position.length() > 1e-6 || root.rotation.x || root.rotation.y || root.rotation.z || root.scale.distanceTo(new THREE.Vector3(1, 1, 1)) > 1e-6) throw Error('Root identity transform required');
+      const names = ['terrain', 'structure', 'roofs', 'facade', 'landscape', 'details'];
+      for (const name of names) {
+        const c = root.children.find(x => x.name === name);
+        if (!c?.isGroup) throw Error('Missing named component Group: ' + name);
+        if (c.position.length() > 1e-6 || c.rotation.x || c.rotation.y || c.rotation.z || c.scale.distanceTo(new THREE.Vector3(1, 1, 1)) > 1e-6) throw Error('Component identity required: ' + name);
+      }
+      let meshes = 0, triangles = 0, motion = 0;
+      root.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(root);
+      root.traverse(o => {
+        if (o.isCamera || o.isLight) throw Error('Cameras and lights are not allowed');
+        if (o.isMesh) {
+          meshes++;
+          const g = o.geometry;
+          const count = g.index ? g.index.count : (g.attributes.position?.count || 0);
+          const inst = o.isInstancedMesh ? o.count : 1;
+          triangles += Math.floor(count / 3) * inst;
+          const p = g.attributes.position;
+          for (let i = 0; i < p.array.length; i++) if (!Number.isFinite(p.array[i])) throw Error('Nonfinite geometry');
+        }
+        if (o.userData.motion) {
+          const m = o.userData.motion;
+          if (!['sway', 'bob'].includes(m.type)) throw Error('Unknown motion type: ' + m.type);
+          if (![m.amplitude, m.speed, m.phase ?? 0].every(Number.isFinite)) throw Error('Motion fields must be finite numbers');
+          if (!root.children.find(x => x.name === 'landscape')?.getObjectById(o.id)) throw Error('Motion permitted only under landscape');
+          motion++;
+        }
+      });
+      const metrics = { meshes, triangles, motion, bounds: { min: bb.min.toArray(), max: bb.max.toArray() } };
+      if (meshes < 1) throw Error('Scene has no meshes');
+      if (meshes > 3500) throw Error('Too many meshes: ' + meshes);
+      if (triangles > 2000000) throw Error('Too many triangles: ' + triangles);
+      if (motion < 1) throw Error('Scene has no motion objects');
+      if (bb.min.x < -56.01 || bb.max.x > 56.01 || bb.min.z < -56.01 || bb.max.z > 56.01) throw Error('Scene exceeds horizontal bounds');
+      if (bb.min.y < -0.01 || bb.max.y > 80.01) throw Error('Scene exceeds vertical bounds: ' + bb.min.y + ' .. ' + bb.max.y);
+      const scene = new THREE.Scene();
+      scene.name = 'garden-export';
+      const copy = root.clone(true);
+      scene.add(copy);
+      parent.postMessage({ channel: 'detailed-scene-export', scene: scene.toJSON(), metrics }, '*');
+      document.body.textContent = 'Exported';
+    } catch (e) {
+      parent.postMessage({ channel: 'detailed-scene-export', error: String(e && e.message || e) }, '*');
+      document.body.textContent = 'Error: ' + (e && e.message || e);
+    }
+  </script>
+</body>
+</html>

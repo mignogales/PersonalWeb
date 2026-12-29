@@ -33,8 +33,15 @@ apps/detailed-gardens/flash/snow-crane-retreat.html
 apps/detailed-gardens/flash/wisteria-cascade.html
 apps/detailed-gardens/index.html
 apps/detailed-gardens/manifest.json
+apps/detailed-gardens/nano/bamboo-whisper-terrace.html
+apps/detailed-gardens/nano/golden-ginkgo-court.html
+apps/detailed-gardens/nano/indigo-lotus-sanctum.html
 apps/detailed-gardens/nano/jade-terrace-pagoda.html
 apps/detailed-gardens/nano/manifest.json
+apps/detailed-gardens/nano/moon-gate-jasmine-court.html
+apps/detailed-gardens/nano/saffron-oasis-court.html
+apps/detailed-gardens/nano/silver-birch-bothy.html
+apps/detailed-gardens/nano/velvet-moss-amphitheater.html
 apps/detailed-gardens/new-four/amber-dune-temple.html
 apps/detailed-gardens/new-four/coral-tide-pavilion.html
 apps/detailed-gardens/new-four/manifest.json
@@ -70,6 +77,7 @@ apps/gardens/previews/nano/ember-maple-sanctuary.png
 apps/gardens/previews/nano/jade-cloud-monastery.png
 apps/gardens/previews/nano/moonwater-pavilion.png
 apps/gardens/previews/nano/obsidian-rain-sanctuary.png
+apps/gardens/previews/nano/saffron-oasis-court.png
 apps/gardens/previews/nano/snow-crane-retreat.png
 apps/gardens/previews/nano/wisteria-cascade.png
 apps/gardens/previews/new-four/amber-dune-temple.png

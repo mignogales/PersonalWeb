@@ -8,6 +8,69 @@
       "file": "jade-terrace-pagoda.html",
       "source_sha256": "f66d2d220bcbcd37ddb3bc67445e87f6ea5b78d5f49d7d285c7cba811fe6b034",
       "rotation": 0
+    },
+    {
+      "id": "nano-saffron-oasis-court",
+      "name": "Saffron Oasis Court \u00b7 Mistral 5 Nano",
+      "x": -116,
+      "z": 0,
+      "file": "saffron-oasis-court.html",
+      "source_sha256": "6c40173cc44adb162cab046d4213d1d8f20f83694eb1213eef702f9ebda8f612",
+      "rotation": 0
+    },
+    {
+      "id": "nano-bamboo-whisper-terrace",
+      "name": "Bamboo Whisper Terrace · Mistral 5 Nano",
+      "x": 116,
+      "z": 0,
+      "file": "bamboo-whisper-terrace.html",
+      "source_sha256": "d2be891ceaa6f279eed938821d93e6d0387846ee8eea34db77aa0d5ac9dbc83f",
+      "rotation": 0
+    },
+    {
+      "id": "nano-moon-gate-jasmine-court",
+      "name": "Moon Gate Jasmine Court · Mistral 5 Nano",
+      "x": 232,
+      "z": 0,
+      "file": "moon-gate-jasmine-court.html",
+      "source_sha256": "0c8ecce9641d08e87982169860b625069f8ad7c4664f6d01ebfd36968bff24ab",
+      "rotation": 0
+    },
+    {
+      "id": "nano-indigo-lotus-sanctum",
+      "name": "Indigo Lotus Sanctum · Mistral 5 Nano",
+      "x": 348,
+      "z": 0,
+      "file": "indigo-lotus-sanctum.html",
+      "source_sha256": "19d500f347096bb25d8764337b3cee9e38f611eeb38fac44ebe35d29e096b660",
+      "rotation": 0
+    },
+    {
+      "id": "nano-golden-ginkgo-court",
+      "name": "Golden Ginkgo Court · Mistral 5 Nano",
+      "x": -116,
+      "z": -116,
+      "file": "golden-ginkgo-court.html",
+      "source_sha256": "cc20f8dbf2255e224643faf226c1d53e6f0716d4ce799befcf2221c8cf34773b",
+      "rotation": 0
+    },
+    {
+      "id": "nano-velvet-moss-amphitheater",
+      "name": "Velvet Moss Amphitheater · Mistral 5 Nano",
+      "x": 0,
+      "z": -116,
+      "file": "velvet-moss-amphitheater.html",
+      "source_sha256": "3b8b80bb5a78b50d08fac56edcbab1ad1e8e298031560c4876fc475aed839203",
+      "rotation": 0
+    },
+    {
+      "id": "nano-silver-birch-bothy",
+      "name": "Silver Birch Bothy · Mistral 5 Nano",
+      "x": 116,
+      "z": -116,
+      "file": "silver-birch-bothy.html",
+      "source_sha256": "39342422a5fa9f02e7c04845d0c5208160ab99dac551effe11923dc9b1303911",
+      "rotation": 0
     }
   ]
 }
