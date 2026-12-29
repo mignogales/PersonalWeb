@@ -10,12 +10,9 @@
   }
   const list = document.getElementById('garden-list');
   const count = document.getElementById('collection-count');
-  const collections = {
-    flash: {list: document.getElementById('flash-garden-list'), label: 'Flash'},
-    nano: {list: document.getElementById('nano-garden-list'), label: 'Nano'},
-  };
   let gardens = [];
   let filter = 'all';
+  let modelFilter = 'all';
   let activeGarden;
   let activeDraft;
   let activeFrame;
@@ -43,10 +40,19 @@
     art.append(svg);
     return art;
   }
+  function matchesModel(garden) {
+    if (modelFilter === 'all') return true;
+    if (modelFilter === 'original') return !garden.collection;
+    return garden.collection === modelFilter;
+  }
   function renderCards() {
     list.replaceChildren();
-    Object.values(collections).forEach(({list}) => list.replaceChildren());
-    const visible = gardens.filter(g => filter === 'all' || (filter === 'ready' ? liveDrafts(g).length > 0 : liveDrafts(g).length === 0));
+    const visible = gardens.filter(g => {
+      if (!matchesModel(g)) return false;
+      if (filter === 'ready') return liveDrafts(g).length > 0;
+      if (filter === 'building') return liveDrafts(g).length === 0;
+      return true;
+    });
     visible.forEach(garden => {
       const versions = liveDrafts(garden);
       const ready = versions.length > 0;
@@ -65,15 +71,11 @@
       copy.append(node('p','card-model',garden.model || versions.at(-1)?.model || 'Qwen'));
       const bottom = node('div','card-bottom');
       bottom.append(node('span','',ready ? 'Detailed 3D garden' : 'A new world is growing'),node('strong','',ready ? 'Enter garden ↗' : 'Coming soon'));
-      copy.append(bottom); card.append(image,copy); (collections[garden.collection]?.list || list).append(card);
+      copy.append(bottom); card.append(image,copy); list.append(card);
     });
     document.getElementById('empty-state').hidden = visible.length !== 0;
-    for (const key of Object.keys(collections)) {
-      document.getElementById(key + '-collection').hidden = !visible.some(g => g.collection === key);
-    }
-    const original = gardens.filter(g => !collections[g.collection]);
-    const ready = original.filter(g => liveDrafts(g).length > 0).length;
-    const building = original.length - ready;
+    const ready = visible.filter(g => liveDrafts(g).length > 0).length;
+    const building = visible.length - ready;
     count.textContent = `${ready} ${ready === 1 ? 'garden' : 'gardens'} ready to explore${building ? ` · ${building} in progress` : ''}`;
   }
   function selectDraft(draft, updateUrl = true) {
@@ -83,17 +85,6 @@
     if (index < 0) return;
     activeDraft = draft;
     document.getElementById('view-number').textContent = `Garden ${String(activeGarden.number).padStart(2,'0')}`;
-    const collection = collections[activeGarden.collection];
-    const collectionCount = activeGarden.collection ? gardens.filter(g => g.collection === activeGarden.collection).length : 0;
-    const countLabel = collectionCount === 1 ? 'garden' : 'gardens';
-    document.querySelectorAll('#garden-view a[href*="walk=1"]').forEach(link => {
-      link.href = '/apps/detailed-gardens/?walk=1';
-      link.textContent = `Walk all ${collectionCount || gardens.length} ${countLabel} ↗`;
-      if (collection) {
-        link.href += '&manifest=/apps/detailed-gardens/' + activeGarden.collection + '/manifest.json';
-        link.textContent = `Walk the ${collectionCount} Nano ${countLabel} ↗`;
-      }
-    });
     document.getElementById('view-credit').textContent = `Built with local ${draft.model || 'Qwen'}`;
     const status = document.getElementById('frame-status');
     status.textContent = 'Opening the gate…'; status.hidden = false;
@@ -154,6 +145,14 @@
   document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click',() => {
     filter = button.dataset.filter;
     document.querySelectorAll('[data-filter]').forEach(item => item.setAttribute('aria-pressed',String(item === button)));
+    renderCards();
+  }));
+  document.querySelectorAll('[data-model]').forEach(button => button.addEventListener('click',() => {
+    modelFilter = button.dataset.model;
+    document.querySelectorAll('[data-model]').forEach(item => {
+      item.setAttribute('aria-selected', String(item === button));
+      item.classList.toggle('active', item === button);
+    });
     renderCards();
   }));
   document.getElementById('retry').addEventListener('click',load);

@@ -109,3 +109,10 @@ a.garden-card:hover { transform: translateY(-4px); border-color: var(--pixel-acc
 .scene-stats b {font-weight:400;color:var(--pixel-ink);}
 #frame-status {top:90px;}
 @media(max-width:650px) {.scene-toolbar {align-items:stretch;flex-direction:column;}.scene-actions {display:grid;grid-template-columns:repeat(3,1fr);}.scene-actions button {font-size:.9rem;}.scene-stats {justify-content:space-between;}#frame-status{top:155px;}}
+
+/* Model tabs */
+.model-tabs { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 0 20px; }
+.model-tabs button { border: 1px solid var(--pixel-line); background: var(--pixel-panel); color: var(--pixel-muted); padding: 10px 16px; font-size: 1.15rem; cursor: pointer; transition: all 0.15s ease; }
+.model-tabs button:hover { border-color: var(--pixel-accent); color: var(--pixel-ink); }
+.model-tabs button.active, .model-tabs button[aria-selected="true"] { background: var(--pixel-ink); color: var(--pixel-bg); border-color: var(--pixel-ink); }
+@media(max-width:650px) { .model-tabs button { padding: 8px 12px; font-size: 1.05rem; } }
