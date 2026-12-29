@@ -19,12 +19,12 @@
           "status": "ready",
           "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=jade-cloud-monastery",
           "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=jade-cloud-monastery",
-          "model": "Qwen3.8 \u00b7 visually refined"
+          "model": "Qwen3.8 · visually refined"
         }
       ],
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=jade-cloud-monastery",
       "thumbnail": "previews/vision-trial/jade-cloud-monastery.png?v=20261022",
-      "model": "Qwen3.8 \u00b7 visually refined"
+      "model": "Qwen3.8 · visually refined"
     },
     {
       "id": "moonwater-pavilion",
@@ -46,10 +46,10 @@
           "status": "ready",
           "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=moonwater-pavilion",
           "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=moonwater-pavilion",
-          "model": "Qwen3.8 \u00b7 visually refined"
+          "model": "Qwen3.8 · visually refined"
         }
       ],
-      "model": "Qwen3.8 \u00b7 visually refined"
+      "model": "Qwen3.8 · visually refined"
     },
     {
       "id": "ember-maple-sanctuary",
@@ -69,12 +69,12 @@
           "status": "ready",
           "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=ember-maple-sanctuary",
           "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=ember-maple-sanctuary",
-          "model": "Qwen3.8 \u00b7 visually refined"
+          "model": "Qwen3.8 · visually refined"
         }
       ],
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=ember-maple-sanctuary",
       "thumbnail": "previews/vision-trial/ember-maple-sanctuary.png?v=20261022",
-      "model": "Qwen3.8 \u00b7 visually refined"
+      "model": "Qwen3.8 · visually refined"
     },
     {
       "id": "wisteria-cascade",
@@ -96,10 +96,10 @@
           "status": "ready",
           "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=wisteria-cascade",
           "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=wisteria-cascade",
-          "model": "Qwen3.8 \u00b7 visually refined"
+          "model": "Qwen3.8 · visually refined"
         }
       ],
-      "model": "Qwen3.8 \u00b7 visually refined"
+      "model": "Qwen3.8 · visually refined"
     },
     {
       "id": "snow-crane-retreat",
@@ -115,14 +115,14 @@
       "status": "draft",
       "thumbnail": "previews/new-four/snow-crane-retreat.png?v=20261022",
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/new-four/manifest.json&garden=snow-crane-retreat",
-      "model": "Qwen3.8 \u00b7 visually refined",
+      "model": "Qwen3.8 · visually refined",
       "drafts": [
         {
           "id": "autonomous-final",
           "status": "ready",
           "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/new-four/manifest.json&garden=snow-crane-retreat",
           "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/new-four/manifest.json&garden=snow-crane-retreat",
-          "model": "Qwen3.8 \u00b7 visually refined"
+          "model": "Qwen3.8 · visually refined"
         }
       ]
     },
@@ -140,14 +140,14 @@
       "status": "draft",
       "thumbnail": "previews/new-four/amber-dune-temple.png?v=20261022",
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/new-four/manifest.json&garden=amber-dune-temple",
-      "model": "Qwen3.8 \u00b7 visually refined",
+      "model": "Qwen3.8 · visually refined",
       "drafts": [
         {
           "id": "autonomous-final",
           "status": "ready",
           "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/new-four/manifest.json&garden=amber-dune-temple",
           "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/new-four/manifest.json&garden=amber-dune-temple",
-          "model": "Qwen3.8 \u00b7 visually refined"
+          "model": "Qwen3.8 · visually refined"
         }
       ]
     },
@@ -165,14 +165,14 @@
       "status": "draft",
       "thumbnail": "previews/new-four/obsidian-rain-sanctuary.png?v=20261022",
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/new-four/manifest.json&garden=obsidian-rain-sanctuary",
-      "model": "Qwen3.8 \u00b7 visually refined",
+      "model": "Qwen3.8 · visually refined",
       "drafts": [
         {
           "id": "autonomous-final",
           "status": "ready",
           "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/new-four/manifest.json&garden=obsidian-rain-sanctuary",
           "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/new-four/manifest.json&garden=obsidian-rain-sanctuary",
-          "model": "Qwen3.8 \u00b7 visually refined"
+          "model": "Qwen3.8 · visually refined"
         }
       ]
     },
@@ -190,14 +190,14 @@
       "status": "draft",
       "thumbnail": "previews/new-four/coral-tide-pavilion.png?v=20261022",
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/new-four/manifest.json&garden=coral-tide-pavilion",
-      "model": "Qwen3.8 \u00b7 visually refined",
+      "model": "Qwen3.8 · visually refined",
       "drafts": [
         {
           "id": "autonomous-final",
           "status": "ready",
           "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/new-four/manifest.json&garden=coral-tide-pavilion",
           "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/new-four/manifest.json&garden=coral-tide-pavilion",
-          "model": "Qwen3.8 \u00b7 visually refined"
+          "model": "Qwen3.8 · visually refined"
         }
       ]
     },
@@ -219,12 +219,12 @@
           "status": "ready",
           "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-jade-cloud-monastery",
           "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-jade-cloud-monastery&individual=1&embed=1",
-          "model": "Qwen3.8 Flash Next \u00b7 selected refinement"
+          "model": "Qwen3.8 Flash Next · selected refinement"
         }
       ],
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-jade-cloud-monastery",
       "thumbnail": "previews/flash/jade-cloud-monastery.png?v=selected-20261105",
-      "model": "Qwen3.8 Flash Next \u00b7 selected refinement",
+      "model": "Qwen3.8 Flash Next · selected refinement",
       "collection": "flash"
     },
     {
@@ -247,10 +247,10 @@
           "status": "ready",
           "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-moonwater-pavilion",
           "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-moonwater-pavilion&individual=1&embed=1",
-          "model": "Qwen3.8 Flash Next \u00b7 selected refinement"
+          "model": "Qwen3.8 Flash Next · selected refinement"
         }
       ],
-      "model": "Qwen3.8 Flash Next \u00b7 selected refinement",
+      "model": "Qwen3.8 Flash Next · selected refinement",
       "collection": "flash"
     },
     {
@@ -271,12 +271,12 @@
           "status": "ready",
           "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-ember-maple-sanctuary",
           "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-ember-maple-sanctuary&individual=1&embed=1",
-          "model": "Qwen3.8 Flash Next \u00b7 selected refinement"
+          "model": "Qwen3.8 Flash Next · selected refinement"
         }
       ],
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-ember-maple-sanctuary",
       "thumbnail": "previews/flash/ember-maple-sanctuary.png?v=selected-20261105",
-      "model": "Qwen3.8 Flash Next \u00b7 selected refinement",
+      "model": "Qwen3.8 Flash Next · selected refinement",
       "collection": "flash"
     },
     {
@@ -299,10 +299,10 @@
           "status": "ready",
           "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-wisteria-cascade",
           "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-wisteria-cascade&individual=1&embed=1",
-          "model": "Qwen3.8 Flash Next \u00b7 selected refinement"
+          "model": "Qwen3.8 Flash Next · selected refinement"
         }
       ],
-      "model": "Qwen3.8 Flash Next \u00b7 selected refinement",
+      "model": "Qwen3.8 Flash Next · selected refinement",
       "collection": "flash"
     },
     {
@@ -319,14 +319,14 @@
       "status": "draft",
       "thumbnail": "previews/flash/snow-crane-retreat.png?v=selected-20261105",
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-snow-crane-retreat",
-      "model": "Qwen3.8 Flash Next \u00b7 selected refinement",
+      "model": "Qwen3.8 Flash Next · selected refinement",
       "drafts": [
         {
           "id": "flash-selected-round-6",
           "status": "ready",
           "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-snow-crane-retreat",
           "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-snow-crane-retreat&individual=1&embed=1",
-          "model": "Qwen3.8 Flash Next \u00b7 selected refinement"
+          "model": "Qwen3.8 Flash Next · selected refinement"
         }
       ],
       "collection": "flash"
@@ -345,14 +345,14 @@
       "status": "draft",
       "thumbnail": "previews/flash/amber-dune-temple.png?v=selected-20261105",
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-amber-dune-temple",
-      "model": "Qwen3.8 Flash Next \u00b7 selected refinement",
+      "model": "Qwen3.8 Flash Next · selected refinement",
       "drafts": [
         {
           "id": "flash-selected-round-6",
           "status": "ready",
           "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-amber-dune-temple",
           "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-amber-dune-temple&individual=1&embed=1",
-          "model": "Qwen3.8 Flash Next \u00b7 selected refinement"
+          "model": "Qwen3.8 Flash Next · selected refinement"
         }
       ],
       "collection": "flash"
@@ -371,14 +371,14 @@
       "status": "draft",
       "thumbnail": "previews/flash/obsidian-rain-sanctuary.png?v=selected-20261105",
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-obsidian-rain-sanctuary",
-      "model": "Qwen3.8 Flash Next \u00b7 selected refinement",
+      "model": "Qwen3.8 Flash Next · selected refinement",
       "drafts": [
         {
           "id": "flash-selected-round-6",
           "status": "ready",
           "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-obsidian-rain-sanctuary",
           "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-obsidian-rain-sanctuary&individual=1&embed=1",
-          "model": "Qwen3.8 Flash Next \u00b7 selected refinement"
+          "model": "Qwen3.8 Flash Next · selected refinement"
         }
       ],
       "collection": "flash"
@@ -397,221 +397,39 @@
       "status": "draft",
       "thumbnail": "previews/flash/coral-tide-pavilion.png?v=selected-20261105",
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-coral-tide-pavilion",
-      "model": "Qwen3.8 Flash Next \u00b7 selected refinement",
+      "model": "Qwen3.8 Flash Next · selected refinement",
       "drafts": [
         {
           "id": "flash-selected-round-6",
           "status": "ready",
           "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-coral-tide-pavilion",
           "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-coral-tide-pavilion&individual=1&embed=1",
-          "model": "Qwen3.8 Flash Next \u00b7 selected refinement"
+          "model": "Qwen3.8 Flash Next · selected refinement"
         }
       ],
       "collection": "flash"
     },
     {
-      "id": "nano-jade-cloud-monastery",
-      "name": "Jade Cloud Monastery",
-      "description": "A cloud monastery with layered jade roofs and an elevated courtyard.",
+      "id": "nano-jade-terrace-pagoda",
+      "name": "Jade Terrace Pagoda",
+      "number": 9,
+      "season": "Jade / terraced",
       "palette": [
-        "#327d78",
-        "#d8e7dd",
-        "#d4b878"
+        "#2d7a5f",
+        "#f0ead8",
+        "#40b8c8"
       ],
-      "number": 1,
-      "season": "Mountain / morning",
+      "description": "A five-tier jade pagoda on a terraced island with a waterfall, red bridge, bonsai pines, and voxel clouds.",
       "status": "draft",
-      "drafts": [
-        {
-          "id": "nano-round-20",
-          "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-jade-cloud-monastery",
-          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-jade-cloud-monastery&individual=1&embed=1",
-          "model": "Mistral 5 Nano"
-        }
-      ],
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-jade-cloud-monastery",
-      "thumbnail": "previews/nano/jade-cloud-monastery.png",
-      "model": "Mistral 5 Nano",
-      "collection": "nano"
-    },
-    {
-      "id": "nano-moonwater-pavilion",
-      "name": "Moonwater Pavilion",
-      "description": "A ring gate and bridge frame a quiet side pond.",
-      "palette": [
-        "#647fba",
-        "#bcceda",
-        "#edc690"
-      ],
-      "number": 2,
-      "season": "Lake / blue hour",
-      "status": "draft",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-moonwater-pavilion",
-      "thumbnail": "previews/nano/moonwater-pavilion.png",
-      "drafts": [
-        {
-          "id": "nano-round-20",
-          "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-moonwater-pavilion",
-          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-moonwater-pavilion&individual=1&embed=1",
-          "model": "Mistral 5 Nano"
-        }
-      ],
-      "model": "Mistral 5 Nano",
-      "collection": "nano"
-    },
-    {
-      "id": "nano-ember-maple-sanctuary",
-      "name": "Ember Maple Sanctuary",
-      "description": "A timber sanctuary among maple trees and drifting autumn leaves.",
-      "palette": [
-        "#a94a35",
-        "#e6a247",
-        "#efdbc0"
-      ],
-      "number": 3,
-      "season": "Autumn / amber",
-      "status": "draft",
-      "drafts": [
-        {
-          "id": "nano-round-20",
-          "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-ember-maple-sanctuary",
-          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-ember-maple-sanctuary&individual=1&embed=1",
-          "model": "Mistral 5 Nano"
-        }
-      ],
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-ember-maple-sanctuary",
-      "thumbnail": "previews/nano/ember-maple-sanctuary.png",
-      "model": "Mistral 5 Nano",
-      "collection": "nano"
-    },
-    {
-      "id": "nano-wisteria-cascade",
-      "name": "Wisteria Cascade",
-      "description": "A cascade garden with connected wisteria canopies and falling petals.",
-      "palette": [
-        "#937fbe",
-        "#a3c5a2",
-        "#efe3cb"
-      ],
-      "number": 4,
-      "season": "Spring / blossom",
-      "status": "draft",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-wisteria-cascade",
-      "thumbnail": "previews/nano/wisteria-cascade.png",
-      "drafts": [
-        {
-          "id": "nano-round-20",
-          "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-wisteria-cascade",
-          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-wisteria-cascade&individual=1&embed=1",
-          "model": "Mistral 5 Nano"
-        }
-      ],
-      "model": "Mistral 5 Nano",
-      "collection": "nano"
-    },
-    {
-      "id": "nano-snow-crane-retreat",
-      "name": "Snow Crane Retreat",
-      "number": 5,
-      "season": "Winter / silver-blue",
-      "palette": [
-        "#dbe9e8",
-        "#faf5e7",
-        "#6b8a88"
-      ],
-      "description": "A winter retreat with snow pines and a crane motif.",
-      "status": "draft",
-      "thumbnail": "previews/nano/snow-crane-retreat.png",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-snow-crane-retreat",
+      "thumbnail": "previews/nano/jade-terrace-pagoda.png",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-jade-terrace-pagoda",
       "model": "Mistral 5 Nano",
       "drafts": [
         {
-          "id": "nano-round-20",
+          "id": "nano-vibe-1",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-snow-crane-retreat",
-          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-snow-crane-retreat&individual=1&embed=1",
-          "model": "Mistral 5 Nano"
-        }
-      ],
-      "collection": "nano"
-    },
-    {
-      "id": "nano-amber-dune-temple",
-      "name": "Amber Dune Temple",
-      "number": 6,
-      "season": "Desert / copper",
-      "palette": [
-        "#bd803c",
-        "#e7d1a5",
-        "#54b5ad"
-      ],
-      "description": "An amber temple with desert palms and a shaded sandstone courtyard.",
-      "status": "draft",
-      "thumbnail": "previews/nano/amber-dune-temple.png",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-amber-dune-temple",
-      "model": "Mistral 5 Nano",
-      "drafts": [
-        {
-          "id": "nano-round-20",
-          "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-amber-dune-temple",
-          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-amber-dune-temple&individual=1&embed=1",
-          "model": "Mistral 5 Nano"
-        }
-      ],
-      "collection": "nano"
-    },
-    {
-      "id": "nano-obsidian-rain-sanctuary",
-      "name": "Obsidian Rain Sanctuary",
-      "number": 7,
-      "season": "Rainforest / bronze",
-      "palette": [
-        "#282f2a",
-        "#ad8442",
-        "#39774c"
-      ],
-      "description": "A dark timber sanctuary with warm windows and rain garden planting.",
-      "status": "draft",
-      "thumbnail": "previews/nano/obsidian-rain-sanctuary.png",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-obsidian-rain-sanctuary",
-      "model": "Mistral 5 Nano",
-      "drafts": [
-        {
-          "id": "nano-round-20",
-          "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-obsidian-rain-sanctuary",
-          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-obsidian-rain-sanctuary&individual=1&embed=1",
-          "model": "Mistral 5 Nano"
-        }
-      ],
-      "collection": "nano"
-    },
-    {
-      "id": "nano-coral-tide-pavilion",
-      "name": "Coral Tide Pavilion",
-      "number": 8,
-      "season": "Coast / coral",
-      "palette": [
-        "#e58773",
-        "#eee3ce",
-        "#368c85"
-      ],
-      "description": "A coastal pavilion with pale boardwalks and shallow turquoise pools.",
-      "status": "draft",
-      "thumbnail": "previews/nano/coral-tide-pavilion.png",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-coral-tide-pavilion",
-      "model": "Mistral 5 Nano",
-      "drafts": [
-        {
-          "id": "nano-round-20",
-          "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-coral-tide-pavilion",
-          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-coral-tide-pavilion&individual=1&embed=1",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-jade-terrace-pagoda",
+          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-jade-terrace-pagoda&individual=1&embed=1",
           "model": "Mistral 5 Nano"
         }
       ],

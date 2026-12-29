@@ -33,15 +33,8 @@ apps/detailed-gardens/flash/snow-crane-retreat.html
 apps/detailed-gardens/flash/wisteria-cascade.html
 apps/detailed-gardens/index.html
 apps/detailed-gardens/manifest.json
-apps/detailed-gardens/nano/amber-dune-temple.html
-apps/detailed-gardens/nano/coral-tide-pavilion.html
-apps/detailed-gardens/nano/ember-maple-sanctuary.html
-apps/detailed-gardens/nano/jade-cloud-monastery.html
+apps/detailed-gardens/nano/jade-terrace-pagoda.html
 apps/detailed-gardens/nano/manifest.json
-apps/detailed-gardens/nano/moonwater-pavilion.html
-apps/detailed-gardens/nano/obsidian-rain-sanctuary.html
-apps/detailed-gardens/nano/snow-crane-retreat.html
-apps/detailed-gardens/nano/wisteria-cascade.html
 apps/detailed-gardens/new-four/amber-dune-temple.html
 apps/detailed-gardens/new-four/coral-tide-pavilion.html
 apps/detailed-gardens/new-four/manifest.json

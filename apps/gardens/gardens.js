@@ -84,12 +84,14 @@
     activeDraft = draft;
     document.getElementById('view-number').textContent = `Garden ${String(activeGarden.number).padStart(2,'0')}`;
     const collection = collections[activeGarden.collection];
+    const collectionCount = activeGarden.collection ? gardens.filter(g => g.collection === activeGarden.collection).length : 0;
+    const countLabel = collectionCount === 1 ? 'garden' : 'gardens';
     document.querySelectorAll('#garden-view a[href*="walk=1"]').forEach(link => {
       link.href = '/apps/detailed-gardens/?walk=1';
-      link.textContent = 'Walk all eight gardens ↗';
+      link.textContent = `Walk all ${collectionCount || gardens.length} ${countLabel} ↗`;
       if (collection) {
         link.href += '&manifest=/apps/detailed-gardens/' + activeGarden.collection + '/manifest.json';
-        link.textContent = 'Walk the eight ' + collection.label + ' gardens ↗';
+        link.textContent = `Walk the ${collectionCount} Nano ${countLabel} ↗`;
       }
     });
     document.getElementById('view-credit').textContent = `Built with local ${draft.model || 'Qwen'}`;

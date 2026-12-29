@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}
+</script>
+<body>
+<script type="module">
+import * as THREE from 'three';
+function createGarden(THREE) {
+  // Seeded RNG for reproducibility
+  let seed = 42;
+  function rnd() {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  }
+  function rndRange(a, b) { return a + (b - a) * rnd(); }
+
+  const root = new THREE.Group();
+  root.name = 'garden-root';
+
+  // ---------- Materials ----------
+  const M = {
+    jadeRoof: new THREE.MeshStandardMaterial({ color: 0x2d7a5f, roughness: 0.4, metalness: 0.1 }),
+    jadeRoofDark: new THREE.MeshStandardMaterial({ color: 0x1e5a42, roughness: 0.5, metalness: 0.1 }),
+    ivoryWall: new THREE.MeshStandardMaterial({ color: 0xf0ead8, roughness: 0.8 }),
+    cedarColumn: new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.7 }),
+    goldFinial: new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.8 }),
+    stoneLight: new THREE.MeshStandardMaterial({ color: 0xd8d4c8, roughness: 0.9 }),
+    stoneMid: new THREE.MeshStandardMaterial({ color: 0xb8b4a8, roughness: 0.9 }),
+    stoneDark: new THREE.MeshStandardMaterial({ color: 0x8a8678, roughness: 0.9 }),
+    water: new THREE.MeshStandardMaterial({ color: 0x40b8c8, roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.75, depthWrite: false }),
+    waterFall: new THREE.MeshStandardMaterial({ color: 0xa8e0e8, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.6, depthWrite: false }),
+    bridgeRed: new THREE.MeshStandardMaterial({ color: 0xa83828, roughness: 0.6 }),
+    lanternGlow: new THREE.MeshStandardMaterial({ color: 0xffaa44, emissive: 0xff8822, emissiveIntensity: 0.8, roughness: 0.3 }),
+    lanternFrame: new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.7 }),
+    pineGreen: new THREE.MeshStandardMaterial({ color: 0x2a5a3a, roughness: 0.9 }),
+    pineDark: new THREE.MeshStandardMaterial({ color: 0x1e4a2a, roughness: 0.9 }),
+    trunkBrown: new THREE.MeshStandardMaterial({ color: 0x5a4030, roughness: 0.9 }),
+    cloudWhite: new THREE.MeshStandardMaterial({ color: 0xf8f8f8, roughness: 1.0, transparent: true, opacity: 0.85 }),
+    pathStone: new THREE.MeshStandardMaterial({ color: 0xc8c4b8, roughness: 0.95 }),
+    windowGlow: new THREE.MeshStandardMaterial({ color: 0xffcc66, emissive: 0xffaa33, emissiveIntensity: 0.6, roughness: 0.4 }),
+  };
+
+  // ---------- Helper: instanced mesh ----------
+  function makeInstanced(geo, mat, transforms, castShadow = true, receiveShadow = true) {
+    const mesh = new THREE.InstancedMesh(geo, mat, transforms.length);
+    const dummy = new THREE.Object3D();
+    transforms.forEach((t, i) => {
+      dummy.position.set(t.x, t.y, t.z);
+      dummy.rotation.set(t.rx || 0, t.ry || 0, t.rz || 0);
+      dummy.scale.set(t.sx || 1, t.sy || 1, t.sz || 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.castShadow = castShadow;
+    mesh.receiveShadow = receiveShadow;
+    mesh.computeBoundingSphere();
+    return mesh;
+  }
+
+  // ---------- Terrain: terraced island ----------
+  const terraces = [
+    { y: 0, radius: 52, height: 2.5, mat: M.stoneMid },
+    { y: 2.5, radius: 44, height: 2.5, mat: M.stoneLight },
+    { y: 5, radius: 36, height: 2.5, mat: M.stoneMid },
+    { y: 7.5, radius: 28, height: 2.5, mat: M.stoneLight },
+    { y: 10, radius: 20, height: 3, mat: M.stoneMid },
+  ];
+  terraces.forEach((t, i) => {
+    const geo = new THREE.CylinderGeometry(t.radius, t.radius + 2, t.height, 8, 1);
+    const mesh = new THREE.Mesh(geo, t.mat);
+    mesh.position.y = t.y + t.height / 2;
+    mesh.rotation.y = i * 0.2;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.userData.collidable = true;
+    root.add(mesh);
+  });
+  const baseGeo = new THREE.CylinderGeometry(54, 56, 1.5, 8);
+  const base = new THREE.Mesh(baseGeo, M.stoneDark);
+  base.position.y = -0.75;
+  base.receiveShadow = true;
+  base.userData.collidable = true;
+  root.add(base);
+
+  // ---------- Pagoda: five jade roof tiers ----------
+  const pagoda = new THREE.Group();
+  pagoda.position.set(0, 13, 0);
+
+  const baseY = 0;
+  const tiers = 5;
+  const tierHeight = 5.5;
+  const roofOverhang = [7.5, 6.8, 6.1, 5.4, 4.7];
+  const bodyWidth = [5, 4.4, 3.8, 3.2, 2.6];
+
+  const foundation = new THREE.Mesh(
+    new THREE.CylinderGeometry(6.5, 7, 1.2, 8),
+    M.stoneLight
+  );
+  foundation.position.y = baseY + 0.6;
+  foundation.castShadow = true;
+  foundation.receiveShadow = true;
+  foundation.userData.collidable = true;
+  pagoda.add(foundation);
+
+  for (let i = 0; i < tiers; i++) {
+    const y = baseY + 1.2 + i * tierHeight;
+    const bw = bodyWidth[i];
+    const ro = roofOverhang[i];
+
+    const bodyH = tierHeight - 1.8;
+    const wall = new THREE.Mesh(
+      new THREE.BoxGeometry(bw, bodyH, bw),
+      M.ivoryWall
+    );
+    wall.position.y = y + bodyH / 2;
+    wall.castShadow = true;
+    wall.receiveShadow = true;
+    wall.userData.collidable = true;
+    pagoda.add(wall);
+
+    // Cedar columns
+    const colGeo = new THREE.CylinderGeometry(0.25, 0.28, bodyH, 6);
+    const colPositions = [
+      [-bw/2 + 0.3, -bw/2 + 0.3], [bw/2 - 0.3, -bw/2 + 0.3],
+      [-bw/2 + 0.3, bw/2 - 0.3], [bw/2 - 0.3, bw/2 - 0.3],
+    ];
+    colPositions.forEach(([cx, cz]) => {
+      const col = new THREE.Mesh(colGeo, M.cedarColumn);
+      col.position.set(cx, y + bodyH / 2, cz);
+      col.castShadow = true;
+      col.userData.collidable = true;
+      pagoda.add(col);
+    });
+
+    // Glowing windows
+    const winGeo = new THREE.BoxGeometry(bw * 0.5, bodyH * 0.4, 0.1);
+    const winPositions = [
+      [0, bw/2 + 0.05, 0],
+      [0, -bw/2 - 0.05, Math.PI],
+      [bw/2 + 0.05, 0, Math.PI/2],
+      [-bw/2 - 0.05, 0, -Math.PI/2],
+    ];
+    winPositions.forEach(([wx, wz, ry]) => {
+      const win = new THREE.Mesh(winGeo, M.windowGlow);
+      win.position.set(wx, y + bodyH * 0.55, wz);
+      win.rotation.y = ry;
+      win.userData.collidable = false;
+      pagoda.add(win);
+    });
+
+    // Roof
+    const roofGroup = new THREE.Group();
+    roofGroup.position.y = y + bodyH;
+
+    const roofH = 1.6;
+    const roofGeo = new THREE.ConeGeometry(ro, roofH, 4);
+    const roof = new THREE.Mesh(roofGeo, i % 2 === 0 ? M.jadeRoof : M.jadeRoofDark);
+    roof.position.y = roofH / 2;
+    roof.rotation.y = Math.PI / 4;
+    roof.castShadow = true;
+    roof.receiveShadow = true;
+    roof.userData.collidable = true;
+    roofGroup.add(roof);
+
+    // Upturned eaves
+    const eaveGeo = new THREE.BoxGeometry(1.2, 0.3, 2.5);
+    const eavePositions = [
+      [ro * 0.7, 0.1, ro * 0.7, Math.PI/4],
+      [-ro * 0.7, 0.1, ro * 0.7, -Math.PI/4],
+      [ro * 0.7, 0.1, -ro * 0.7, -Math.PI/4],
+      [-ro * 0.7, 0.1, -ro * 0.7, Math.PI/4],
+    ];
+    eavePositions.forEach(([ex, ey, ez, rz]) => {
+      const eave = new THREE.Mesh(eaveGeo, M.jadeRoofDark);
+      eave.position.set(ex, ey, ez);
+      eave.rotation.y = rz;
+      eave.rotation.z = 0.15;
+      eave.castShadow = true;
+      eave.userData.collidable = true;
+      roofGroup.add(eave);
+    });
+
+    // Gold trim
+    const trimGeo = new THREE.CylinderGeometry(ro * 0.95, ro * 0.95, 0.15, 8);
+    const trim = new THREE.Mesh(trimGeo, M.goldFinial);
+    trim.position.y = -0.1;
+    roofGroup.add(trim);
+
+    pagoda.add(roofGroup);
+  }
+
+  // Spire
+  const topY = baseY + 1.2 + tiers * tierHeight;
+  const spireBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.6, 0.8, 1.5, 8),
+    M.goldFinial
+  );
+  spireBase.position.y = topY + 0.75;
+  spireBase.castShadow = true;
+  pagoda.add(spireBase);
+
+  const spire = new THREE.Mesh(
+    new THREE.ConeGeometry(0.4, 3, 8),
+    M.goldFinial
+  );
+  spire.position.y = topY + 1.5 + 1.5;
+  spire.castShadow = true;
+  pagoda.add(spire);
+
+  const orb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.35, 12, 8),
+    M.goldFinial
+  );
+  orb.position.y = topY + 1.5 + 3 + 0.3;
+  pagoda.add(orb);
+
+  root.add(pagoda);
+
+  // ---------- Water: pool, waterfall, stream ----------
+  const poolGeo = new THREE.CylinderGeometry(18, 20, 0.5, 16);
+  const pool = new THREE.Mesh(poolGeo, M.water);
+  pool.position.set(20, 0.3, 20);
+  pool.receiveShadow = true;
+  pool.userData.collidable = false;
+  root.add(pool);
+
+  // Pool rim
+  const rimCount = 24;
+  const rimTransforms = [];
+  for (let i = 0; i < rimCount; i++) {
+    const angle = (i / rimCount) * Math.PI * 2;
+    rimTransforms.push({
+      x: 20 + Math.cos(angle) * 19,
+      y: 0.4,
+      z: 20 + Math.sin(angle) * 19,
+      ry: -angle,
+      sx: 1.5, sy: 0.6, sz: 1
+    });
+  }
+  const rimGeo = new THREE.BoxGeometry(1, 1, 1);
+  const rimMesh = makeInstanced(rimGeo, M.stoneMid, rimTransforms);
+  rimMesh.userData.collidable = true;
+  root.add(rimMesh);
+
+  // Waterfall
+  const fallGeo = new THREE.PlaneGeometry(3, 12, 1, 8);
+  const fall = new THREE.Mesh(fallGeo, M.waterFall);
+  fall.position.set(28, 8, 28);
+  fall.rotation.y = Math.PI / 4;
+  fall.userData.collidable = false;
+  root.add(fall);
+
+  // Stream
+  const streamGeo = new THREE.PlaneGeometry(4, 30);
+  const stream = new THREE.Mesh(streamGeo, M.water);
+  stream.position.set(35, 0.35, 35);
+  stream.rotation.x = -Math.PI / 2;
+  stream.rotation.z = Math.PI / 4;
+  stream.userData.collidable = false;
+  root.add(stream);
+
+  // ---------- Winding stairway ----------
+  const steps = 20;
+  const stepGeo = new THREE.BoxGeometry(3, 0.4, 1.2);
+  const stepTransforms = [];
+  for (let i = 0; i < steps; i++) {
+    const t = i / steps;
+    const angle = t * Math.PI * 1.5;
+    const radius = 48 - t * 28;
+    stepTransforms.push({
+      x: Math.cos(angle) * radius,
+      y: 0.5 + t * 10,
+      z: Math.sin(angle) * radius,
+      ry: -angle + Math.PI / 2
+    });
+  }
+  const stepMesh = makeInstanced(stepGeo, M.pathStone, stepTransforms);
+  stepMesh.userData.collidable = true;
+  root.add(stepMesh);
+
+  // ---------- Red bridge ----------
+  const bridge = new THREE.Group();
+  bridge.position.set(-25, 3, 25);
+  bridge.rotation.y = Math.PI / 4;
+
+  const deck = new THREE.Mesh(
+    new THREE.BoxGeometry(12, 0.3, 2.5),
+    M.bridgeRed
+  );
+  deck.position.y = 1.5;
+  deck.castShadow = true;
+  deck.userData.collidable = true;
+  bridge.add(deck);
+
+  for (let i = -2; i <= 2; i++) {
+    const pillar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.4, 1.5, 0.4),
+      M.bridgeRed
+    );
+    pillar.position.set(i * 2.5, 0.75, 0);
+    pillar.castShadow = true;
+    pillar.userData.collidable = true;
+    bridge.add(pillar);
+  }
+
+  [-1.1, 1.1].forEach(z => {
+    const rail = new THREE.Mesh(
+      new THREE.BoxGeometry(12, 0.15, 0.15),
+      M.bridgeRed
+    );
+    rail.position.set(0, 2.2, z);
+    bridge.add(rail);
+    for (let i = -5; i <= 5; i += 2.5) {
+      const post = new THREE.Mesh(
+        new THREE.BoxGeometry(0.15, 0.7, 0.15),
+        M.bridgeRed
+      );
+      post.position.set(i, 1.85, z);
+      bridge.add(post);
+    }
+  });
+  root.add(bridge);
+
+  // ---------- Bonsai pines ----------
+  const pinePositions = [
+    [-35, 12, -20], [30, 12, -30], [-40, 7.5, 10],
+    [38, 7.5, -15], [-20, 2.5, 35], [25, 2.5, -40],
+  ];
+  pinePositions.forEach(([x, y, z]) => {
+    const tree = new THREE.Group();
+    tree.position.set(x, y, z);
+
+    const trunkH = rndRange(2, 4);
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.3, 0.5, trunkH, 6),
+      M.trunkBrown
+    );
+    trunk.position.y = trunkH / 2;
+    trunk.castShadow = true;
+    trunk.userData.collidable = true;
+    tree.add(trunk);
+
+    const layers = 3;
+    for (let i = 0; i < layers; i++) {
+      const r = 2.5 - i * 0.6;
+      const canopy = new THREE.Mesh(
+        new THREE.SphereGeometry(r, 8, 6),
+        i % 2 === 0 ? M.pineGreen : M.pineDark
+      );
+      canopy.scale.y = 0.5;
+      canopy.position.y = trunkH + i * 1.2;
+      canopy.castShadow = true;
+      canopy.userData.collidable = false;
+      tree.add(canopy);
+    }
+    root.add(tree);
+  });
+
+  // ---------- Mossy rocks ----------
+  const rockTransforms = [];
+  for (let i = 0; i < 40; i++) {
+    const angle = rnd() * Math.PI * 2;
+    const radius = rndRange(15, 50);
+    const y = Math.floor(rnd() * 4) * 2.5 + 0.5;
+    rockTransforms.push({
+      x: Math.cos(angle) * radius,
+      y: y,
+      z: Math.sin(angle) * radius,
+      sx: rndRange(0.8, 2),
+      sy: rndRange(0.5, 1.2),
+      sz: rndRange(0.8, 2),
+      ry: rnd() * Math.PI
+    });
+  }
+  const rockGeo = new THREE.DodecahedronGeometry(1, 0);
+  const rockMesh = makeInstanced(rockGeo, M.stoneDark, rockTransforms);
+  rockMesh.userData.collidable = true;
+  root.add(rockMesh);
+
+  // ---------- Stone lanterns ----------
+  const lanternPositions = [
+    [-15, 13, -15], [15, 13, 15], [-20, 8, 20], [20, 8, -20],
+    [-30, 3, 5], [30, 3, -5], [5, 13, -25], [-5, 13, 25],
+  ];
+  lanternPositions.forEach(([x, y, z]) => {
+    const lantern = new THREE.Group();
+    lantern.position.set(x, y, z);
+
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.5, 0.6, 0.3, 6),
+      M.stoneMid
+    );
+    base.position.y = 0.15;
+    base.userData.collidable = true;
+    lantern.add(base);
+
+    const pillar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.15, 0.2, 1.2, 6),
+      M.stoneMid
+    );
+    pillar.position.y = 0.9;
+    pillar.userData.collidable = true;
+    lantern.add(pillar);
+
+    const box = new THREE.Mesh(
+      new THREE.BoxGeometry(0.5, 0.5, 0.5),
+      M.lanternGlow
+    );
+    box.position.y = 1.7;
+    box.userData.collidable = false;
+    lantern.add(box);
+
+    const roof = new THREE.Mesh(
+      new THREE.ConeGeometry(0.5, 0.3, 4),
+      M.stoneMid
+    );
+    roof.position.y = 2.1;
+    roof.rotation.y = Math.PI / 4;
+    roof.userData.collidable = true;
+    lantern.add(roof);
+
+    root.add(lantern);
+  });
+
+  // ---------- Voxel clouds ----------
+  for (let i = 0; i < 12; i++) {
+    const cloud = new THREE.Group();
+    const angle = (i / 12) * Math.PI * 2 + rnd() * 0.5;
+    const radius = rndRange(30, 55);
+    const y = rndRange(25, 45);
+    cloud.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+
+    const puffs = 3 + Math.floor(rnd() * 3);
+    for (let p = 0; p < puffs; p++) {
+      const size = rndRange(1.5, 3.5);
+      const puff = new THREE.Mesh(
+        new THREE.BoxGeometry(size, size * 0.6, size),
+        M.cloudWhite
+      );
+      puff.position.set(
+        rndRange(-2, 2),
+        rndRange(-0.5, 0.5),
+        rndRange(-2, 2)
+      );
+      puff.userData.collidable = false;
+      cloud.add(puff);
+    }
+
+    cloud.userData = {
+      motion: { type: 'bob', amplitude: 0.5, speed: 0.3 + rnd() * 0.2, phase: rnd() * Math.PI * 2 },
+      collidable: false
+    };
+    root.add(cloud);
+  }
+
+  // ---------- Garden paths ----------
+  const pathTransforms = [];
+  for (let arm = 0; arm < 4; arm++) {
+    const baseAngle = arm * Math.PI / 2 + Math.PI / 4;
+    for (let i = 0; i < 15; i++) {
+      const t = i / 15;
+      const radius = 8 + t * 40;
+      const angle = baseAngle + Math.sin(t * 4) * 0.2;
+      pathTransforms.push({
+        x: Math.cos(angle) * radius,
+        y: 0.3 + Math.floor(radius / 12) * 2.5,
+        z: Math.sin(angle) * radius,
+        ry: -angle,
+        sx: 2, sy: 0.1, sz: 1.5
+      });
+    }
+  }
+  const pathGeo = new THREE.BoxGeometry(1, 1, 1);
+  const pathMesh = makeInstanced(pathGeo, M.pathStone, pathTransforms, false, true);
+  pathMesh.userData.collidable = true;
+  root.add(pathMesh);
+
+  // ---------- Entrance gate ----------
+  const gate = new THREE.Group();
+  gate.position.set(0, 0.5, -50);
+
+  [-2, 2].forEach(x => {
+    const pillar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.4, 0.5, 5, 8),
+      M.cedarColumn
+    );
+    pillar.position.set(x, 2.5, 0);
+    pillar.castShadow = true;
+    pillar.userData.collidable = true;
+    gate.add(pillar);
+  });
+
+  const beam = new THREE.Mesh(
+    new THREE.BoxGeometry(6, 0.5, 0.6),
+    M.cedarColumn
+  );
+  beam.position.y = 4.5;
+  beam.castShadow = true;
+  beam.userData.collidable = true;
+  gate.add(beam);
+
+  const gateRoof = new THREE.Mesh(
+    new THREE.ConeGeometry(4, 1.2, 4),
+    M.jadeRoof
+  );
+  gateRoof.position.y = 5.5;
+  gateRoof.rotation.y = Math.PI / 4;
+  gateRoof.castShadow = true;
+  gateRoof.userData.collidable = true;
+  gate.add(gateRoof);
+
+  root.add(gate);
+
+  return root;
+}
+// END GARDEN MODULE
+try {
+  const root = createGarden(THREE);
+  if (!root?.isGroup) throw new Error('createGarden must return a Three.js Group.');
+  root.name = 'garden-root';
+  root.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(root);
+  if (bounds.isEmpty() || ![...bounds.min, ...bounds.max].every(Number.isFinite)) {
+    throw new Error('The rendered scene needs finite geometry.');
+  }
+  const scene = new THREE.Scene();
+  scene.add(root);
+  parent.postMessage({channel: 'detailed-scene-export', scene: scene.toJSON()}, '*');
+} catch (error) {
+  parent.postMessage({channel: 'detailed-scene-export', error: error.message}, '*');
+}
+</script>
+</body>
+</html>
