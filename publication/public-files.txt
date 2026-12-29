@@ -78,6 +78,7 @@ apps/gardens/previews/nano/ember-maple-sanctuary.png
 apps/gardens/previews/nano/golden-ginkgo-court.png
 apps/gardens/previews/nano/indigo-lotus-sanctum.png
 apps/gardens/previews/nano/jade-cloud-monastery.png
+apps/gardens/previews/nano/jade-terrace-pagoda.png
 apps/gardens/previews/nano/moon-gate-jasmine-court.png
 apps/gardens/previews/nano/moonwater-pavilion.png
 apps/gardens/previews/nano/obsidian-rain-sanctuary.png

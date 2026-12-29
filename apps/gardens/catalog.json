@@ -473,6 +473,7 @@
       ],
       "description": "A bamboo grove terrace with swaying culms, rock outcrops and stone lanterns.",
       "status": "draft",
+      "thumbnail": "previews/nano/bamboo-whisper-terrace.png",
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-bamboo-whisper-terrace",
       "model": "Mistral 5 Nano",
       "drafts": [
@@ -498,6 +499,7 @@
       ],
       "description": "A moon-gate wall opening into a jasmine pergola court with a tsukubai water basin.",
       "status": "draft",
+      "thumbnail": "previews/nano/moon-gate-jasmine-court.png",
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-moon-gate-jasmine-court",
       "model": "Mistral 5 Nano",
       "drafts": [
@@ -523,6 +525,7 @@
       ],
       "description": "An arched bridge crossing a lotus pool toward a shrine with an indigo curved roof and swaying willows.",
       "status": "draft",
+      "thumbnail": "previews/nano/indigo-lotus-sanctum.png",
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-indigo-lotus-sanctum",
       "model": "Mistral 5 Nano",
       "drafts": [
@@ -548,6 +551,7 @@
       ],
       "description": "Six golden ginkgo trees ringing a stone well with a curved roof, fallen-leaf carpets and a ring path.",
       "status": "draft",
+      "thumbnail": "previews/nano/golden-ginkgo-court.png",
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-golden-ginkgo-court",
       "model": "Mistral 5 Nano",
       "drafts": [
@@ -573,6 +577,7 @@
       ],
       "description": "Concentric moss-capped stone arcs forming an open amphitheater with standing stones, ferns and a stepping-stone rill.",
       "status": "draft",
+      "thumbnail": "previews/nano/velvet-moss-amphitheater.png",
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-velvet-moss-amphitheater",
       "model": "Mistral 5 Nano",
       "drafts": [
@@ -598,6 +603,7 @@
       ],
       "description": "A stone bothy with a turf roof among silver birches, with a log pile, chopping block and birdbath.",
       "status": "draft",
+      "thumbnail": "previews/nano/silver-birch-bothy.png",
       "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/nano/manifest.json&garden=nano-silver-birch-bothy",
       "model": "Mistral 5 Nano",
       "drafts": [
