@@ -1,0 +1,49 @@
+/* Each scene is a 160 × 88 sprite. Load only the active time of day. */
+:root {
+  --gym-scene: url("../assets/apps/gym-day.png");
+  --italian-scene: url("../assets/apps/italian-day.png");
+  --gardens-scene: url("../assets/apps/gardens-day.png");
+}
+:root[data-theme="dark"] {
+  --gym-scene: url("../assets/apps/gym-night.png");
+  --italian-scene: url("../assets/apps/italian-night.png");
+  --gardens-scene: url("../assets/apps/gardens-night.png");
+}
+.gym-scene { background-image: var(--gym-scene); }
+.italian-scene { background-image: var(--italian-scene); }
+.gardens-scene { background-image: var(--gardens-scene); }
+.project-scene {
+  image-rendering: pixelated;
+  background-position: 50% 58%;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+/* The app bar keeps the site-wide theme preference. */
+[data-app] .app-theme-bar {
+  padding-inline: max(16px, calc((100% - 1120px) / 2));
+  box-shadow: 0 4px var(--pixel-shadow);
+}
+[data-app] .app-theme-bar a { font-size: 1.25rem; }
+[data-app] .app-theme-bar a:hover { text-decoration: underline; text-underline-offset: 4px; }
+[data-app] .app-theme-bar button {
+  background: var(--pixel-panel);
+  font-size: 1.1rem;
+  min-width: 86px;
+}
+
+[data-app="gym"] .brand { font-weight: 400; font-size: 1.5rem; }
+[data-app="gym"] .brand .project-scene {
+  width: 80px;
+  height: 44px;
+  border: 2px solid var(--pixel-accent);
+  box-shadow: 3px 3px var(--pixel-shadow);
+}
+[data-app="gym"] header { padding-block: 16px; }
+[data-app="gym"] h1 { margin-bottom: 12px; }
+[data-app="gym"] main { padding-top: clamp(24px, 3vw, 42px); }
+@media (max-width: 480px) {
+  [data-app="gym"] header { padding-inline: 16px; }
+  [data-app="gym"] .brand { gap: 8px; }
+  [data-app="gym"] .brand .project-scene { width: 64px; height: 36px; }
+}

@@ -1,8 +1,19 @@
-const CACHE_NAME = "italian-verb-sprint-v9";
+const CACHE_NAME = "italian-verb-sprint-v10";
+
+const sharedAssets = [
+  "/css/app-theme.css?v=20260930",
+  "/css/project-scenes.css?v=20261230",
+  "/css/verb-sprint.css?v=20261230",
+  "/js/app-theme.js?v=20261230",
+  "/assets/fonts/VT323-Regular.ttf",
+  "/assets/apps/italian-day.png",
+  "/assets/apps/italian-night.png",
+];
 
 self.addEventListener("install", (event) => {
   const scope = new URL(self.registration.scope);
-  const appShell = [scope.href, new URL("index.html", scope).href, new URL("manifest.webmanifest", scope).href, new URL("/css/app-theme.css?v=20260930", scope).href, new URL("/js/app-theme.js?v=20260930", scope).href, new URL("/assets/fonts/VT323-Regular.ttf", scope).href];
+  const appShell = ["./", "index.html", "manifest.webmanifest", ...sharedAssets]
+    .map(path => new URL(path, scope).href);
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(appShell)));
   self.skipWaiting();
 });
@@ -11,7 +22,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))),
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("italian-verb-sprint-") && key !== CACHE_NAME).map((key) => caches.delete(key)))),
   );
   self.clients.claim();
 });
@@ -21,7 +32,7 @@ self.addEventListener("fetch", (event) => {
   const scope = new URL(self.registration.scope);
   const url = new URL(event.request.url);
   // API responses and external resources must never enter the app-shell cache.
-  const themeAsset = ["/css/app-theme.css", "/js/app-theme.js", "/assets/fonts/VT323-Regular.ttf"].includes(url.pathname);
+  const themeAsset = sharedAssets.includes(url.pathname + url.search);
   if (url.origin !== scope.origin || (!url.pathname.startsWith(scope.pathname) && !themeAsset) || url.pathname.includes("/api/")) return;
 
   event.respondWith(

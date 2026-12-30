@@ -10,7 +10,8 @@
   <title>Miguel Nogales | PhD Student in AI</title>
   <link rel="icon" type="image/png" href="assets/research/misc/favicon.png" />
   <link rel="apple-touch-icon" href="assets/research/misc/favicon.png" />
-  <link rel="stylesheet" href="css/style.css?v=pixel-pages-20260926-3" />
+  <link rel="stylesheet" href="css/style.css?v=side-projects-20261230" />
+  <link rel="stylesheet" href="/css/project-scenes.css?v=20261230" />
 </head>
 <body class="pixel-page">
   <canvas id="starfield" aria-hidden="true"></canvas>
@@ -287,168 +288,59 @@
       </div>
     </section>
 
-    <section id="running-projects" class="section">
+    <section id="running-projects" class="section" aria-labelledby="apps-title">
       <div class="section-heading">
-        <p class="eyebrow">Apps</p>
-        <h2>Small apps I keep alive and improve over time</h2>
+        <h2 id="apps-title">Side projects</h2>
       </div>
-
       <div class="running-projects-grid">
-        <a class="panel running-project-card" href="/apps/inkcheck/" aria-label="Open Inkcheck">
-          <div class="running-project-icon" aria-hidden="true"><svg width="52" height="52" viewBox="0 0 52 52"><rect x="4" y="3" width="43" height="46" rx="4" fill="#176456"/><path stroke="#fff9ea" stroke-width="4" d="M12 15h26M12 24h19M12 33h9"/><path stroke="#f7bc78" fill="none" stroke-width="4" d="m26 35 5 5 10-13"/></svg></div>
-          <div class="running-project-copy">
-            <div class="running-project-meta">
-              <p class="meta">Writing analysis</p>
-              <span class="project-status project-status-live">Available</span>
-            </div>
-            <h3>Inkcheck</h3>
-            <p>Compare drafts, check passages for AI writing and preview Human, Mixed or AI labels. Your text stays in your browser.</p>
-            <ul class="tags" aria-label="Inkcheck features"><li>Private</li><li>English</li><li>Draft comparison</li></ul>
+        <a class="panel running-project-card" href="/personal/affluenza">
+          <span class="project-scene gym-scene" aria-hidden="true"></span>
+          <div class="project-copy">
+            <h3>USI Gym</h3>
+            <p>How busy is the gym in Lugano? I plot the last 30 days and forecast today.</p>
+            <span class="project-action">See busy hours →</span>
           </div>
         </a>
-        <a class="panel running-project-card" href="/apps/gardens/" aria-label="Explore Gardens">
-          <div class="running-project-icon" aria-hidden="true">
-            <img src="/apps/gardens/icon.svg" alt="" />
-          </div>
-          <div class="running-project-copy">
-            <div class="running-project-meta">
-              <p class="meta">A collection of little worlds</p>
-              <span class="project-status project-status-live">Available</span>
-            </div>
-            <h3>Gardens</h3>
-            <p>Explore miniature pagodas and quiet landscapes, built one block at a time. Step inside, find a new angle, and watch the light change.</p>
-            <ul class="tags" aria-label="Gardens features">
-              <li>Interactive 3D</li>
-              <li>Voxel gardens</li>
-              <li>Day &amp; dusk</li>
-            </ul>
-          </div>
-          <span class="card-link">Enter the gardens</span>
-        </a>
-        <a class="panel running-project-card" href="/apps/vocabulary/" aria-label="Open Parole Italian vocabulary">
-          <div class="running-project-icon" aria-hidden="true"><img src="/assets/apps/italian-sprint.svg" alt="" /></div>
-          <div class="running-project-copy">
-            <div class="running-project-meta"><p class="meta">Italian vocabulary, together</p><span class="project-status project-status-live">Available</span></div>
-            <h3>Parole</h3>
-            <p>Collect Italian words with English meanings. Practise the whole collection or a ten-word sprint, and pick up where you left off.</p>
-            <ul class="tags" aria-label="Parole features"><li>Shared collection</li><li>Infinite practice</li><li>Saved progress</li></ul>
-          </div>
-          <span class="card-link">Open app · Sign-in required</span>
-        </a>
-        <a class="panel running-project-card" href="italian/" aria-label="Open Italian Verb Sprint">
-          <div class="running-project-icon" aria-hidden="true">
-            <img src="assets/apps/italian-sprint.svg" alt="" />
-          </div>
-          <div class="running-project-copy">
-            <div class="running-project-meta">
-              <p class="meta">Language learning app</p>
-              <span class="project-status project-status-live">Available</span>
-            </div>
-            <h3>Italian Verb Sprint</h3>
-            <p>
-              Mobile-first conjugation practice with user progress, streaks, and offline fallback.
-              The static frontend can run from this site while progress syncs through a Raspberry Pi API.
-            </p>
-            <ul class="tags" aria-label="Italian Verb Sprint technologies">
-              <li>React</li>
-              <li>Vite</li>
-              <li>Raspberry Pi API</li>
-            </ul>
-          </div>
-          <span class="card-link">Open app</span>
-        </a>
-
         <article class="panel running-project-card">
-          <div class="running-project-icon office-scheduler-icon" aria-hidden="true">
-            <span>31</span>
-          </div>
-          <div class="running-project-copy">
-            <div class="running-project-meta">
-              <p class="meta">Self-hosted office calendar</p>
-              <span class="project-status">In development</span>
+          <span class="project-scene italian-scene" aria-hidden="true"></span>
+          <div class="project-copy">
+            <h3><a href="/italian/">Italian Verb Sprint</a></h3>
+            <p><span lang="it">Io vado, tu vai, loro…?</span> A little game I made to practise Italian conjugations.</p>
+            <div class="project-action">
+              <button type="button" aria-controls="sample-verb" aria-expanded="false" id="try-verb" hidden>Try a verb →</button>
+              <a href="/italian/" aria-label="Sign in to Italian Verb Sprint">Sign in ↗</a>
             </div>
-            <h3>Office Scheduler</h3>
-            <p>
-              Password-protected shared calendar for marking planned office days,
-              backed by a local Raspberry Pi API and private user credentials.
-            </p>
-            <ul class="tags" aria-label="Office Scheduler technologies">
-              <li>Static app</li>
-              <li>Node API</li>
-              <li>Local users</li>
-            </ul>
+            <div id="sample-verb" hidden>
+              <div role="group" aria-label="Complete the sentence in the present tense" lang="it">
+                <span>Io vado, tu vai, loro ___.</span>
+                <button type="button">andiamo</button>
+                <button type="button">vanno</button>
+                <button type="button">andate</button>
+              </div>
+              <output aria-live="polite"></output>
+            </div>
           </div>
         </article>
-
-        <a class="panel running-project-card calorie-tracker-card" href="/calories/" aria-label="Open Calorie and Weight Tracker">
-          <div class="running-project-icon calorie-tracker-icon" aria-hidden="true">
-            <span>kcal</span>
+        <a class="panel running-project-card" href="/apps/gardens/">
+          <span class="project-scene gardens-scene" aria-hidden="true"></span>
+          <div class="project-copy">
+            <h3>Gardens</h3>
+            <p>I ran Qwen on Diana, my GPU server, and asked it to build a 3D garden.</p>
+            <span class="project-action">Compare gardens →</span>
           </div>
-          <div class="running-project-copy">
-            <div class="running-project-meta">
-              <p class="meta">Self-hosted health tracking app</p>
-              <span class="project-status project-status-live">Available</span>
-            </div>
-            <h3>Voice Calorie &amp; Weight Tracker</h3>
-            <p>
-              Log meals by voice or text, track body weight, and follow daily calorie and protein goals.
-            </p>
-            <ul class="tags" aria-label="Voice Calorie and Weight Tracker technologies">
-              <li>Whisper.cpp</li>
-              <li>SQLite</li>
-              <li>Cloudflare Tunnel</li>
-            </ul>
-          </div>
-          <span class="card-link">Open app</span>
         </a>
-        <a class="panel running-project-card" href="https://personal.miguelnogales.com/personal/affluenza" aria-label="Open USI Gym dashboard">
-          <div class="running-project-icon" aria-hidden="true">
-            <span>06</span>
-          </div>
-          <div class="running-project-copy">
-            <div class="running-project-meta">
-              <p class="meta">Public gym crowding dashboard</p>
-              <span class="project-status project-status-live">Available</span>
-            </div>
-            <h3>USI Gym</h3>
-            <p>
-              Follow crowding at USI Lugano, compare daily averages, and find the quietest hours to train.
-              Each day runs from 06:00 to the next 06:00.
-            </p>
-            <ul class="tags" aria-label="USI Gym features">
-              <li>30-day trends</li>
-              <li>Quiet hours</li>
-              <li>Daily averages</li>
-            </ul>
-          </div>
-          <span class="card-link">Open app · Sign-in required</span>
-        </a>
-
-        <a class="panel running-project-card" href="/apps/caso-cero/" aria-label="Play Caso Cero">
-          <div class="running-project-icon" aria-hidden="true">
-            <img src="/apps/caso-cero/favicon.svg" alt="" />
-          </div>
-          <div class="running-project-copy">
-            <div class="running-project-meta">
-              <p class="meta">Crime scene logic game</p>
-              <span class="project-status project-status-live">Available</span>
-            </div>
-            <h3>Caso Cero</h3>
-            <p>
-              Place every person, follow their statements, and find who was alone with the victim.
-              Solve a prepared mystery or generate a new one.
-            </p>
-            <ul class="tags" aria-label="Caso Cero features">
-              <li>Logic puzzles</li>
-              <li>English / Español</li>
-              <li>4×4 to 64×64</li>
-            </ul>
-          </div>
-          <span class="card-link">Play game</span>
-        </a>
-
       </div>
 
+      <details class="project-archive">
+        <summary>5 more projects</summary>
+        <dl>
+          <div><dt><a href="/apps/vocabulary/">Parole ↗</a></dt><dd>A shared Italian vocabulary notebook · Sign in</dd></div>
+          <div><dt><a href="/apps/caso-cero/" aria-label="Play Caso Cero">Caso Cero ↗</a></dt><dd>A detective game in Spanish and English</dd></div>
+          <div><dt><a href="/apps/inkcheck/">Inkcheck ↗</a></dt><dd>Compare drafts in your browser</dd></div>
+          <div><dt><a href="/calories/">Calorie &amp; Weight Tracker ↗</a></dt><dd>A food diary with voice input · Sign in</dd></div>
+          <div><dt>Office Scheduler</dt><dd>A shared calendar for office days · In development</dd></div>
+        </dl>
+      </details>
     </section>
 
     <section id="projects" class="section">
@@ -570,6 +462,6 @@
     <p>&copy; <span id="year"></span> Miguel Nogales. Built with semantic HTML, CSS, and JavaScript. (completely vibecoded)</p>
   </footer>
 
-  <script src="js/script.js?v=keyboard-opt-in"></script>
+  <script src="js/script.js?v=side-projects-20261230"></script>
 </body>
 </html>

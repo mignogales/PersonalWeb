@@ -1,24 +1,19 @@
 (() => {
   'use strict';
   const root = '/apps/gardens/';
-  const visionTrial = true;
-  const collectionQuery = '';
-  if (visionTrial) {
-    document.getElementById('collection-title').textContent = 'The collection';
-    document.querySelectorAll('#garden-view a[href="/apps/gardens/"]').forEach(a => a.href = '/apps/gardens/');
-    document.querySelectorAll('a[href="/apps/detailed-gardens/?walk=1"]').forEach(a => a.href = '/apps/detailed-gardens/?walk=1');
-  }
   const list = document.getElementById('garden-list');
   const count = document.getElementById('collection-count');
-  const collectionLabels = {
-    flash: 'Flash',
-    nano: 'Nano',
-  };
+  const names = { original: 'Qwen 3.8 27B', flash: 'Qwen Flash', nano: 'Mistral 5 Nano' };
+  const modelName = garden => names[garden.collection || 'original'] || garden.model;
+  const gardenURL = garden => root + '?garden=' + encodeURIComponent(garden.id);
+  function walkURL(collection) {
+    const base = '/apps/detailed-gardens/?walk=1';
+    return ['flash', 'nano'].includes(collection)
+      ? base + '&manifest=/apps/detailed-gardens/' + collection + '/manifest.json' : base;
+  }
   let gardens = [];
   let filter = 'all';
   let modelFilter = 'all';
-  let activeGarden;
-  let activeDraft;
   let activeFrame;
   const displayName = garden => garden.name.split(" · ")[0];
   function liveDrafts(garden) { return (garden.drafts || []).filter(draft => draft.status === 'ready' && draft.page); }
@@ -51,98 +46,116 @@
   }
   function renderCards() {
     list.replaceChildren();
-    const visible = gardens.filter(g => {
-      if (!matchesModel(g)) return false;
-      if (filter === 'ready') return liveDrafts(g).length > 0;
-      if (filter === 'building') return liveDrafts(g).length === 0;
-      return true;
-    });
-    visible.forEach(garden => {
-      const versions = liveDrafts(garden);
-      const ready = versions.length > 0;
-      const card = node(ready ? 'a' : 'article', `garden-card${ready ? '' : ' is-building'}`);
-      if (ready) { card.href = `${root}?${collectionQuery}garden=${encodeURIComponent(garden.id)}`; card.setAttribute('aria-label',`Explore ${garden.name}`); }
-      const image = node('div','card-image');
-      const preview = ready && garden.thumbnail;
-      if (preview) {
-        const thumbnail = document.createElement('img');
-        thumbnail.src = root + preview; thumbnail.alt = displayName(garden) + ', a miniature voxel garden';
-        thumbnail.loading = 'lazy'; thumbnail.width = 960; thumbnail.height = 640;
-        image.append(thumbnail);
-      } else image.append(unfinishedArt(garden));
-      const copy = node('div','card-copy');
-      copy.append(node('p','card-number',`GARDEN ${String(garden.number).padStart(2,'0')} / ${garden.season}`),node('h3','',displayName(garden)),node('p','card-description',garden.description));
-      copy.append(node('p','card-model',garden.model || versions.at(-1)?.model || 'Qwen'));
-      const bottom = node('div','card-bottom');
-      bottom.append(node('span','',ready ? 'Detailed 3D garden' : 'A new world is growing'),node('strong','',ready ? 'Enter garden ↗' : 'Coming soon'));
-      copy.append(bottom); card.append(image,copy); list.append(card);
-    });
-    document.getElementById('empty-state').hidden = visible.length !== 0;
-    const ready = visible.filter(g => liveDrafts(g).length > 0).length;
-    const building = visible.length - ready;
-    count.textContent = `${ready} ${ready === 1 ? 'garden' : 'gardens'} ready to explore${building ? ` · ${building} in progress` : ''}`;
-  }
-  function selectDraft(draft, updateUrl = true) {
-    if (!draft?.page) return;
-    const versions = liveDrafts(activeGarden);
-    const index = versions.findIndex(v => v.id === draft.id);
-    if (index < 0) return;
-    activeDraft = draft;
-    document.getElementById('view-number').textContent = `Garden ${String(activeGarden.number).padStart(2,'0')}`;
-    const collectionLabel = collectionLabels[activeGarden.collection];
-    document.querySelectorAll('#garden-view a[href*="walk=1"]').forEach(link => {
-      link.href = '/apps/detailed-gardens/?walk=1';
-      link.textContent = 'Walk all eight gardens ↗';
-      if (collectionLabel) {
-        link.href += '&manifest=/apps/detailed-gardens/' + activeGarden.collection + '/manifest.json';
-        link.textContent = 'Walk the eight ' + collectionLabel + ' gardens ↗';
+    const matching = gardens.filter(matchesModel);
+    const filters = document.querySelector('.filters');
+    filters.hidden = !matching.some(g => !liveDrafts(g).length);
+    const visible = matching.filter(garden => filters.hidden || filter === 'all' ||
+      (filter === 'ready') === Boolean(liveDrafts(garden).length));
+    const groups = new Map();
+    for (const garden of visible) {
+      const key = displayName(garden);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(garden);
+    }
+
+    // The catalog is ordered by model. Put the same brief side by side instead.
+    const compare = modelFilter === 'all';
+    list.classList.toggle('garden-grid', !compare);
+    for (const [name, scenes] of groups) {
+      let grid = list;
+      if (compare) {
+        const section = node('section', 'garden-group');
+        const title = node('h2', '', name);
+        title.prepend(node('span', '', String(scenes[0].number).padStart(2, '0')));
+        grid = node('div', 'garden-grid');
+        section.append(title, grid);
+        list.append(section);
       }
-    });
-    document.getElementById('view-credit').textContent = `Built with local ${draft.model || 'Qwen'}`;
+      for (const garden of scenes) {
+        const ready = liveDrafts(garden).length > 0;
+        const card = node(ready ? 'a' : 'article', 'garden-card');
+        if (ready) {
+          card.href = gardenURL(garden);
+          card.setAttribute('aria-label', 'Explore ' + name + ' by ' + modelName(garden));
+        }
+        const image = node('div', 'card-image');
+        if (ready && garden.thumbnail) {
+          const preview = node('img');
+          preview.src = root + garden.thumbnail;
+          preview.alt = '';
+          preview.loading = 'lazy';
+          preview.width = 960;
+          preview.height = 640;
+          image.append(preview);
+        } else image.append(unfinishedArt(garden));
+        const caption = node(compare ? 'h3' : 'h2', 'card-caption', compare ? modelName(garden) : name);
+        caption.append(node('span', '', ready ? '→' : 'In progress'));
+        card.append(image, caption);
+        grid.append(card);
+      }
+    }
+    document.getElementById('empty-state').hidden = visible.length !== 0;
+    count.textContent = groups.size + (groups.size === 1 ? ' garden' : ' gardens') +
+      (compare ? ' · ' + visible.length + ' scenes' : '');
+    const selected = modelFilter === 'all' ? 'original' : modelFilter;
+    const walk = document.getElementById('walk-all');
+    walk.href = walkURL(selected);
+    walk.textContent = 'Walk all eight' + (compare ? ' Qwen gardens' : '') + ' →';
+    document.getElementById('walk-new').hidden = selected !== 'original';
+  }
+
+  function showGarden(garden) {
+    const draft = liveDrafts(garden).at(-1);
+    if (!draft) return showCollection();
+    const name = displayName(garden);
+    document.getElementById('collection').hidden = true;
+    document.getElementById('garden-view').hidden = false;
+    document.getElementById('view-title').textContent = name;
+    document.title = name + ' · ' + modelName(garden) + ' · Gardens';
+    const models = document.getElementById('view-models');
+    models.replaceChildren();
+    for (const item of gardens.filter(g => displayName(g) === name && liveDrafts(g).length)) {
+      const link = node('a', '', modelName(item));
+      link.href = gardenURL(item);
+      if (item === garden) link.setAttribute('aria-current', 'page');
+      models.append(link);
+    }
+    const walk = document.querySelector('.viewer-footer a');
+    walk.href = walkURL(garden.collection);
+    walk.textContent = 'Walk all eight ' + modelName(garden) + ' gardens →';
     const status = document.getElementById('frame-status');
-    status.textContent = 'Opening the gate…'; status.hidden = false;
-    const holder = document.getElementById('frame-holder');
-    holder.querySelectorAll('iframe,img').forEach(element => element.remove());
-    const frame = document.createElement('iframe');
+    status.textContent = 'Loading garden…';
+    status.hidden = false;
+    activeFrame?.remove();
+    const frame = node('iframe');
     frame.src = draft.viewer_page || draft.page;
     activeFrame = frame;
     document.getElementById('scene-objects').textContent = '—';
-    document.getElementById('scene-fps').textContent = '—'; frame.title = `${activeGarden.name}, interactive 3D scene`;
-    frame.setAttribute('sandbox','allow-scripts allow-same-origin'); frame.setAttribute('allow','fullscreen');
+    document.getElementById('scene-fps').parentElement.hidden = true;
+    frame.title = name + ' by ' + modelName(garden) + ', interactive 3D scene';
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+    frame.setAttribute('allow', 'fullscreen');
     frame.allowFullscreen = true;
-    frame.addEventListener('load', () => { if (activeDraft === draft && frame.isConnected) status.hidden = true; });
-    holder.append(frame);
-    if (updateUrl) {
-      const url = new URL(location.href); url.searchParams.set('garden',activeGarden.id); url.searchParams.delete('draft');
-      history.pushState(null,'',url);
+    frame.addEventListener('load', () => { if (frame === activeFrame) status.hidden = true; });
+    document.getElementById('frame-holder').append(frame);
+    const url = new URL(location.href);
+    if (url.searchParams.has('draft')) {
+      url.searchParams.delete('draft');
+      history.replaceState(null, '', url);
     }
   }
-  function showGarden(garden) {
-    const versions = liveDrafts(garden);
-    if (!versions.length) { showCollection(); return; }
-    activeGarden = garden;
-    document.body.classList.add('viewing-garden');
-    document.getElementById('collection').hidden = true;
-    document.getElementById('garden-view').hidden = false;
-    document.getElementById('view-title').textContent = displayName(garden);
-    document.getElementById('view-description').textContent = garden.description;
-    document.title = `${garden.name} · Gardens`;
-    selectDraft(versions.at(-1),false);
-    const url = new URL(location.href);
-    if (url.searchParams.has('draft')) {url.searchParams.delete('draft'); history.replaceState(null,'',url);}
-  }
+
   function showCollection() {
-    document.body.classList.remove('viewing-garden');
     document.getElementById('collection').hidden = false;
     document.getElementById('garden-view').hidden = true;
-    document.getElementById('frame-holder').querySelectorAll('iframe').forEach(frame => frame.remove());
-    activeGarden = undefined; activeDraft = undefined; activeFrame = undefined;
+    activeFrame?.remove();
+    activeFrame = undefined;
     document.title = 'Gardens · Miguel Nogales';
   }
   async function load() {
     const error = document.getElementById('load-error'); error.hidden = true;
     try {
-      const response = await fetch(root + (visionTrial ? 'catalog-vision.json' : 'catalog.json'), {cache:'no-cache'});
+      const response = await fetch(root + 'catalog-vision.json', {cache:'no-cache'});
       if (!response.ok) throw new Error('Catalog unavailable');
       gardens = (await response.json()).gardens;
       if (!Array.isArray(gardens)) throw new Error('Invalid catalog');
@@ -163,8 +176,7 @@
   document.querySelectorAll('[data-model]').forEach(button => button.addEventListener('click',() => {
     modelFilter = button.dataset.model;
     document.querySelectorAll('[data-model]').forEach(item => {
-      item.setAttribute('aria-selected', String(item === button));
-      item.classList.toggle('active', item === button);
+      item.setAttribute('aria-pressed', String(item === button));
     });
     renderCards();
   }));
@@ -186,7 +198,11 @@
     if (!activeFrame || event.source !== activeFrame.contentWindow || event.data?.channel !== 'gardens-scene-v1') return;
     const data = event.data;
     if (Number.isFinite(data.objects) && data.objects >= 0) document.getElementById('scene-objects').textContent = Math.round(data.objects).toLocaleString();
-    if (Number.isFinite(data.fps) && data.fps >= 0) document.getElementById('scene-fps').textContent = Math.round(data.fps);
+    if (Number.isFinite(data.fps) && data.fps >= 0) {
+      const rate = document.getElementById('scene-fps');
+      rate.parentElement.hidden = false;
+      rate.textContent = Math.round(data.fps);
+    }
     if (data.ready) document.getElementById('frame-status').hidden = true;
     if (data.error) {const status=document.getElementById('frame-status'); status.hidden=false; status.textContent='This garden encountered a scene error.';}
   });

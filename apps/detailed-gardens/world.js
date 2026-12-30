@@ -51,5 +51,22 @@ function importScene(entry,u){return new Promise((resolve,reject)=>{const frame=
 try{const u=new URL(viewParams.get('manifest')||'manifest.json',location.href);const manifest=await(await fetch(u)).json();arrangeWorld(manifest.parcels);for(const entry of manifest.parcels.filter(e=>!individual||e.id===viewParams.get('garden'))){const p=await importScene(entry,u);const option=document.createElement('option');option.value=p.id;option.textContent=p.data.name;document.querySelector('#parcel').append(option);status.textContent=`${parcels.length} detailed gardens`; }status.textContent+=' · Ready';if(parcels.length){document.querySelector('#parcel').value=parcels.find(p=>p.id===viewParams.get('garden'))?.id||(individual?parcels[0].id:'courtyard');document.querySelector('#parcel').dispatchEvent(new Event('change'));if(individual)openIndividual();if(viewParams.get('walk')==='1'){document.querySelector('#parcel').value='courtyard';fixed=false;walk=false;document.querySelector('#mode').click();}}}catch(e){error.style.display='block';error.textContent=e.message;status.textContent='Load failed';}
 
 function fitGarden(p){const bounds=new THREE.Box3().setFromObject(p.group);const center=bounds.getCenter(new THREE.Vector3());const radius=bounds.getSize(new THREE.Vector3()).length()/2;const distance=radius/Math.sin(THREE.MathUtils.degToRad(camera.fov/2))*1.08/Math.min(1,camera.aspect);controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(1,.75,1).normalize().multiplyScalar(distance));camera.lookAt(center);}
-function openIndividual(){const p=parcels[0];if(!p)return;fixed=false;walk=false;controls.enabled=true;controls.autoRotate=viewParams.get('preview')!=='1';controls.autoRotateSpeed=.65;fitGarden(p);controls.update();parent.postMessage({channel:'gardens-scene-v1',ready:true,objects:p.cells.size},location.origin);}
+function openIndividual() {
+  const p = parcels[0];
+  if (!p) return;
+  const preview = viewParams.get('preview') === '1';
+  fixed = false;
+  walk = false;
+  controls.enabled = true;
+  controls.autoRotate = !preview && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  controls.autoRotateSpeed = .65;
+  fitGarden(p);
+  // Frame the pagoda more closely in the gallery. Preserve the full plot in thumbnails.
+  if (embedded && !preview) {
+    camera.zoom = 2.15;
+    camera.updateProjectionMatrix();
+  }
+  controls.update();
+  parent.postMessage({channel:'gardens-scene-v1',ready:true,objects:p.cells.size},location.origin);
+}
 addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin||e.data?.channel!=='gardens-scene-v1')return;const a=e.data.action;if(a==='reset')openIndividual();if(a==='orbit')controls.autoRotate=!controls.autoRotate;if(a==='wire')parcels.forEach(p=>p.meshes.forEach(o=>{for(const m of [].concat(o.material))m.wireframe=!m.wireframe;}));if(a==='day'&&dusk||a==='dusk'&&!dusk)document.querySelector('#light').click();});

@@ -139,6 +139,12 @@ assets/about/badajoz-placeholder.svg
 assets/about/lugano-placeholder.svg
 assets/about/milano-placeholder.svg
 assets/about/sevilla-placeholder.svg
+assets/apps/gardens-day.png
+assets/apps/gardens-night.png
+assets/apps/gym-day.png
+assets/apps/gym-night.png
+assets/apps/italian-day.png
+assets/apps/italian-night.png
 assets/apps/italian-sprint.svg
 assets/audio/keyboard/LICENSE.txt
 assets/audio/keyboard/README.md
@@ -263,9 +269,11 @@ calories/index.html
 calories/styles.css
 css/app-theme.css
 css/cv.css
+css/project-scenes.css
 css/research-cards.css
 css/style.css
 css/tsfm.css
+css/verb-sprint.css
 css/village.css
 index.html
 italian/assets/index-BQii8Ibv.css

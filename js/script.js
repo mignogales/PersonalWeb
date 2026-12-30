@@ -2208,3 +2208,22 @@ if (historyPaper || studyCarousel) {
     handleResize();
   });
 }
+
+// A single, local practice question. Full rounds and saved progress stay in Verb Sprint.
+const tryVerb = document.querySelector("#try-verb");
+if (tryVerb) {
+  const sample = document.getElementById("sample-verb");
+  const options = sample.querySelectorAll("button");
+  tryVerb.hidden = false;
+  tryVerb.addEventListener("click", () => {
+    sample.hidden = !sample.hidden;
+    tryVerb.setAttribute("aria-expanded", String(!sample.hidden));
+    tryVerb.textContent = sample.hidden ? "Try a verb →" : "Close exercise ↑";
+  });
+  options.forEach(option => option.addEventListener("click", () => {
+    options.forEach(button => button.setAttribute("aria-pressed", String(button === option)));
+    sample.querySelector("output").textContent = option.textContent === "vanno"
+      ? "Esatto! Loro vanno in palestra."
+      : "Quasi! Try again.";
+  }));
+}
