@@ -10,6 +10,10 @@
   }
   const list = document.getElementById('garden-list');
   const count = document.getElementById('collection-count');
+  const collectionLabels = {
+    flash: 'Flash',
+    nano: 'Nano',
+  };
   let gardens = [];
   let filter = 'all';
   let modelFilter = 'all';
@@ -85,6 +89,15 @@
     if (index < 0) return;
     activeDraft = draft;
     document.getElementById('view-number').textContent = `Garden ${String(activeGarden.number).padStart(2,'0')}`;
+    const collectionLabel = collectionLabels[activeGarden.collection];
+    document.querySelectorAll('#garden-view a[href*="walk=1"]').forEach(link => {
+      link.href = '/apps/detailed-gardens/?walk=1';
+      link.textContent = 'Walk all eight gardens ↗';
+      if (collectionLabel) {
+        link.href += '&manifest=/apps/detailed-gardens/' + activeGarden.collection + '/manifest.json';
+        link.textContent = 'Walk the eight ' + collectionLabel + ' gardens ↗';
+      }
+    });
     document.getElementById('view-credit').textContent = `Built with local ${draft.model || 'Qwen'}`;
     const status = document.getElementById('frame-status');
     status.textContent = 'Opening the gate…'; status.hidden = false;

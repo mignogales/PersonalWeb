@@ -117,23 +117,15 @@ function createComponent(THREE) {
     }
   }
 
-  // 3-tier bracket assemblies (column tops + eave dougong)
+  // visible bracket assemblies (column tops + eave dougong)
   for(let i=0;i<5;i++){
     const hw=BODY_HW[i];
-    const y1=FLOORS[i]+BODY_H-0.10, y2=FLOORS[i]+BODY_H+0.02, y3=FLOORS[i]+BODY_H+0.14;
-    for(const p of colPos){
-      add('cedar',p[0]*hw,y1,p[1]*hw,0.74,0.12,0.74);
-      add('cedarLt',p[0]*hw,y2,p[1]*hw,0.60,0.12,0.60);
-      add('cedar',p[0]*hw,y3,p[1]*hw,0.46,0.12,0.46);
-    }
+    const yb=FLOORS[i]+BODY_H-0.2;
+    for(const p of colPos){ add('cedarLt',p[0]*hw,yb,p[1]*hw,0.6,0.3,0.6); }
     for(const s of [-1,1]){
       for(const t of [-0.5,0.5]){
-        add('cedar',s*hw,y1,t*hw,0.60,0.10,0.60);
-        add('cedar',s*hw,y2,t*hw,0.48,0.10,0.48);
-        add('cedar',s*hw,y3,t*hw,0.36,0.10,0.36);
-        add('cedar',t*hw,y1,s*hw,0.60,0.10,0.60);
-        add('cedar',t*hw,y2,s*hw,0.48,0.10,0.48);
-        add('cedar',t*hw,y3,s*hw,0.36,0.10,0.36);
+        add('cedarLt',s*hw,yb,t*hw,0.45,0.22,0.45);
+        add('cedarLt',t*hw,yb,s*hw,0.45,0.22,0.45);
       }
     }
   }
@@ -200,7 +192,7 @@ function createComponent(THREE) {
   function compose(x,y,z,sx,sy,sz,ry){ const m=new THREE.Matrix4(); const q=new THREE.Quaternion(); if(ry)q.setFromAxisAngle(new THREE.Vector3(0,1,0),ry); m.compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(sx,sy,sz)); return m; }
   function addInst(geo,mat,mats){ if(!mats.length)return; const im=new THREE.InstancedMesh(geo,mat,mats.length); for(let i=0;i<mats.length;i++)im.setMatrixAt(i,mats[i]); im.instanceMatrix.needsUpdate=true; im.castShadow=true; im.receiveShadow=true; im.userData.collidable=true; im.computeBoundingSphere(); group.add(im); }
 
-  const edgeM=[],cornerM=[],ribM=[],tileM=[],N=20;
+  const edgeM=[],cornerM=[],ribM=[],N=20;
   for(let r=0;r<ROOF_HW.length;r++){
     const h=ROOF_HW[r],base=ROOF_BASE[r];
     for(const v of [-1,1])for(let s=0;s<N;s++){ const u0=-1+(2*s)/N,u1=-1+(2*(s+1))/N,um=(u0+u1)/2; edgeM.push(compose(um*h,roofHeight(um,v,base)-0.03,v*h,(u1-u0)*h+0.02,0.05,0.14)); }
@@ -211,22 +203,11 @@ function createComponent(THREE) {
       if(L.d==='z'){ for(let s=0;s<6;s++){ const v0=-1+(2*s)/6,v1=-1+(2*(s+1))/6,vm=(v0+v1)/2; ribM.push(compose(L.u*h,roofHeight(L.u,vm,base)-0.025,vm*h,0.08,0.04,(v1-v0)*h+0.01)); } }
       else { for(let s=0;s<6;s++){ const u0=-1+(2*s)/6,u1=-1+(2*(s+1))/6,um=(u0+u1)/2; ribM.push(compose(um*h,roofHeight(um,L.v,base)-0.025,L.v*h,(u1-u0)*h+0.01,0.04,0.08)); } }
     }
-    for(const f of [0.85,0.70,0.55,0.40,0.25,0.10]){
-      const seg=8;
-      for(let s=0;s<seg;s++){
-        const t0=-f+(2*f*s)/seg,t1=-f+(2*f*(s+1))/seg,tm=(t0+t1)/2,len=(t1-t0)*h+0.01;
-        tileM.push(compose(tm*h,roofHeight(tm,f,base)+0.01,f*h,len,0.035,0.06));
-        tileM.push(compose(tm*h,roofHeight(tm,-f,base)+0.01,-f*h,len,0.035,0.06));
-        tileM.push(compose(f*h,roofHeight(f,tm,base)+0.01,tm*h,0.06,0.035,len));
-        tileM.push(compose(-f*h,roofHeight(-f,tm,base)+0.01,tm*h,0.06,0.035,len));
-      }
-    }
   }
   const box=new THREE.BoxGeometry(1,1,1);
   addInst(box,goldMat,edgeM);
   addInst(new THREE.SphereGeometry(0.18,10,8),goldMat,cornerM);
   addInst(box,ribMat,ribM);
-  addInst(box,ribMat,tileM);
 
   const topC=ROOF_BASE[4]+1.5;
   const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.16,0.7,8),goldMat); shaft.position.y=topC+0.35; group.add(shaft);

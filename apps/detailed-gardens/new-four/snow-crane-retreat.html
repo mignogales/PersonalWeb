@@ -78,37 +78,17 @@ function createComponent(THREE) {
   for (let i = 0; i < RH.length; i++) { const m = new THREE.Mesh(mk(RH[i], RB[i]), roofMat); m.castShadow = true; group.add(m); }
   function comp(x, y, z, sx, sy, sz, ry) { const m = new THREE.Matrix4(); const q = new THREE.Quaternion(); if (ry) q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry); m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz)); return m; }
   function addI(geo, mat, ms) { if (!ms.length) return; const im = new THREE.InstancedMesh(geo, mat, ms.length); for (let i = 0; i < ms.length; i++) im.setMatrixAt(i, ms[i]); im.instanceMatrix.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); }
-  const edge = [], snow = [], corner = [], rib = [], tileRow = []; const N = 16;
+  const edge = [], snow = [], corner = [], rib = []; const N = 16;
   for (let r = 0; r < RH.length; r++) { const h = RH[r], b = RB[r];
     for (const v of [-1, 1]) { for (let s = 0; s < N; s++) { const u0 = -1 + 2 * s / N, u1 = -1 + 2 * (s + 1) / N, um = (u0 + u1) / 2; edge.push(comp(um * h, rh(um, v, b) - 0.03, v * h, (u1 - u0) * h + 0.02, 0.05, 0.14)); const s0 = u0 + 0.07, s1 = u1 - 0.07, sm = (s0 + s1) / 2, vv = v * 0.9; snow.push(comp(sm * h, rh(sm, vv, b) + 0.012, vv * h, (s1 - s0) * h, 0.05, 0.26)); } }
     for (const u of [-1, 1]) { for (let s = 0; s < N; s++) { const v0 = -1 + 2 * s / N, v1 = -1 + 2 * (s + 1) / N, vm = (v0 + v1) / 2; edge.push(comp(u * h, rh(u, vm, b) - 0.03, vm * h, (v1 - v0) * h + 0.02, 0.05, 0.14, Math.PI / 2)); const s0 = v0 + 0.07, s1 = v1 - 0.07, sm = (s0 + s1) / 2, uu = u * 0.9; snow.push(comp(uu * h, rh(uu, sm, b) + 0.012, sm * h, 0.26, 0.05, (s1 - s0) * h, Math.PI / 2)); } }
     for (const sx of [1, -1]) for (const sz of [1, -1]) corner.push(comp(sx * h, rh(1, 1, b) + 0.05, sz * h, 1, 1, 1));
     const lines = [{ u: 0, d: 'z' }, { u: 0.45, d: 'z' }, { u: -0.45, d: 'z' }, { v: 0, d: 'x' }, { v: 0.45, d: 'x' }, { v: -0.45, d: 'x' }];
     for (const ln of lines) { if (ln.d === 'z') { for (let s = 0; s < 6; s++) { const v0 = -1 + 2 * s / 6, v1 = -1 + 2 * (s + 1) / 6, vm = (v0 + v1) / 2; rib.push(comp(ln.u * h, rh(ln.u, vm, b) - 0.025, vm * h, 0.08, 0.04, (v1 - v0) * h + 0.01, Math.PI / 2)); } } else { for (let s = 0; s < 6; s++) { const u0 = -1 + 2 * s / 6, u1 = -1 + 2 * (s + 1) / 6, um = (u0 + u1) / 2; rib.push(comp(um * h, rh(um, ln.v, b) - 0.025, ln.v * h, (u1 - u0) * h + 0.01, 0.04, 0.08)); } } }
-    // horizontal tile row lines (concentric squares at increasing heights)
-    for (const c of [0.85, 0.70, 0.55, 0.40, 0.25, 0.10]) {
-      const per = 12;
-      for (let s = 0; s < per; s++) {
-        const u0 = -c + (2 * c * s) / per, u1 = -c + (2 * c * (s + 1)) / per, um = (u0 + u1) / 2;
-        tileRow.push(comp(um * h, rh(um, c, b) + 0.01, c * h, (u1 - u0) * h + 0.01, 0.03, 0.06));
-      }
-      for (let s = 0; s < per; s++) {
-        const v0 = c - (2 * c * s) / per, v1 = c - (2 * c * (s + 1)) / per, vm = (v0 + v1) / 2;
-        tileRow.push(comp(c * h, rh(c, vm, b) + 0.01, vm * h, 0.06, 0.03, (v0 - v1) * h + 0.01, Math.PI / 2));
-      }
-      for (let s = 0; s < per; s++) {
-        const u0 = c - (2 * c * s) / per, u1 = c - (2 * c * (s + 1)) / per, um = (u0 + u1) / 2;
-        tileRow.push(comp(um * h, rh(um, -c, b) + 0.01, -c * h, (u0 - u1) * h + 0.01, 0.03, 0.06));
-      }
-      for (let s = 0; s < per; s++) {
-        const v0 = -c + (2 * c * s) / per, v1 = -c + (2 * c * (s + 1)) / per, vm = (v0 + v1) / 2;
-        tileRow.push(comp(-c * h, rh(-c, vm, b) + 0.01, vm * h, 0.06, 0.03, (v1 - v0) * h + 0.01, Math.PI / 2));
-      }
-    }
     snow.push(comp(0, b + 1.5 + 0.02, 0, h * 0.34, 0.08, h * 0.34));
   }
   const ub = new THREE.BoxGeometry(1, 1, 1);
-  addI(ub, goldMat, edge); addI(ub, snowMat, snow); addI(ub, ribMat, rib); addI(ub, ribMat, tileRow); addI(new THREE.SphereGeometry(0.18, 10, 8), goldMat, corner);
+  addI(ub, goldMat, edge); addI(ub, snowMat, snow); addI(ub, ribMat, rib); addI(new THREE.SphereGeometry(0.18, 10, 8), goldMat, corner);
   const ty = RB[4] + 1.5;
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 0.7, 8), silverMat); shaft.position.y = ty + 0.35; group.add(shaft);
   const band = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.42), redMat); band.position.y = ty + 0.72; group.add(band);

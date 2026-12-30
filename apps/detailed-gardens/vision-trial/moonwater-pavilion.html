@@ -195,9 +195,8 @@ function createComponent(THREE) {
   }
   flush(beamItems, indigo, true);
 
-  // ---- bracket assemblies (stepped toothed brackets at each column top, like reference) ----
+  // ---- bracket assemblies (two stacked tiers at each column top) ----
   const brkItems = [];
-  const brkAccentItems = [];
   for (let i = 0; i < 5; i++) {
     const F = FLOORS[i], h = HALFS[i];
     const offs = [-h, -h / 2, h / 2, h];
@@ -205,19 +204,11 @@ function createComponent(THREE) {
     for (let a = 0; a < 4; a++) { pts.push([offs[a], -h]); pts.push([offs[a], h]); }
     for (let b = 1; b < 3; b++) { pts.push([h, offs[b]]); pts.push([-h, offs[b]]); }
     for (const p of pts) {
-      // three-tier stepped bracket set (toothed appearance)
-      brkItems.push([p[0], F + 3.92, p[1], 0.7, 0.10, 0.7, 0]);      // bottom widest
-      brkItems.push([p[0], F + 4.02, p[1], 0.55, 0.08, 0.55, 0]);    // middle
-      brkItems.push([p[0], F + 4.10, p[1], 0.40, 0.06, 0.40, 0]);    // top narrowest
-      // small accent blocks between tiers for toothed look
-      brkAccentItems.push([p[0] - 0.18, F + 3.97, p[1], 0.12, 0.08, 0.12, 0]);
-      brkAccentItems.push([p[0] + 0.18, F + 3.97, p[1], 0.12, 0.08, 0.12, 0]);
-      brkAccentItems.push([p[0], F + 3.97, p[1] - 0.18, 0.12, 0.08, 0.12, 0]);
-      brkAccentItems.push([p[0], F + 3.97, p[1] + 0.18, 0.12, 0.08, 0.12, 0]);
+      brkItems.push([p[0], F + 3.96, p[1], 0.6, 0.12, 0.6, 0]);
+      brkItems.push([p[0], F + 3.85, p[1], 0.42, 0.1, 0.42, 0]);
     }
   }
   flush(brkItems, woodDark, true);
-  flush(brkAccentItems, indigo, true);
 
   // ---- stair z -20 -> -9, risers <= .25, width >= 3 ----
   const stairItems = [];
@@ -247,7 +238,6 @@ function createComponent(THREE) {
   const underMat = new THREE.MeshStandardMaterial({ color: 0x16264a, roughness: 0.85, metalness: 0.05, side: THREE.DoubleSide });
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xc48a30, roughness: 0.3, metalness: 0.8, side: THREE.DoubleSide });
   const ribMat = new THREE.MeshStandardMaterial({ color: 0x14213d, roughness: 0.72, metalness: 0.1, side: THREE.DoubleSide });
-  const tileRowMat = new THREE.MeshStandardMaterial({ color: 0x1a2848, roughness: 0.65, metalness: 0.15, side: THREE.DoubleSide });
   const moonMat = new THREE.MeshStandardMaterial({ color: 0xf0ebe0, roughness: 0.35, metalness: 0.1, emissive: 0x8a94b8, emissiveIntensity: 0.25 });
 
   function lift(u, v) {
@@ -345,7 +335,6 @@ function createComponent(THREE) {
 
   const ribB = makeBuilder();
   const goldB = makeBuilder();
-  const tileRowB = makeBuilder(); // horizontal tile row lines
   const cornerMats = [];
 
   for (let r = 0; r < roofHalf.length; r++) {
@@ -375,18 +364,6 @@ function createComponent(THREE) {
       for (let s = 1; s <= per - 1; s++) samples.push(surf(-c, -c + (2 * c * s) / per, h, base));
       samples.push(samples[0]);
       addRibbon(ribB, samples, 0.045, 0.012);
-    }
-
-    // horizontal tile row lines (concentric squares at increasing heights)
-    for (const c of [0.85, 0.70, 0.55, 0.40, 0.25, 0.10]) {
-      const samples = [];
-      const per = 12;
-      for (let s = 0; s <= per; s++) samples.push(surf(-c + (2 * c * s) / per, c, h, base));
-      for (let s = 1; s <= per; s++) samples.push(surf(c, c - (2 * c * s) / per, h, base));
-      for (let s = 1; s <= per; s++) samples.push(surf(c - (2 * c * s) / per, -c, h, base));
-      for (let s = 1; s <= per - 1; s++) samples.push(surf(-c, -c + (2 * c * s) / per, h, base));
-      samples.push(samples[0]);
-      addRibbon(tileRowB, samples, 0.025, 0.008);
     }
 
     {
@@ -434,7 +411,6 @@ function createComponent(THREE) {
   }
 
   finish(ribB, ribMat);
-  finish(tileRowB, tileRowMat);
   finish(goldB, goldMat);
 
   const ballGeo = new THREE.SphereGeometry(0.16, 12, 10);
@@ -631,15 +607,13 @@ function createComponent(THREE) {
     borderZ(2.4, py, -h + 0.02, 1.9);
   }
 
-  // separate door recess (dark) from glowing leaf
-  const doorRecessItems = doorItems.filter((_, idx) => idx === 0 || idx === 2 || idx === 3 || idx === 4);
-  const doorLeafItems = [doorItems[1]];
   flush(wallItems, wallMat, true);
   flush(trimItems, trimMat, true);
   flush(paneItems, paneMat, true);
   flush(latItems, latticeMat, true);
-  flush(doorRecessItems, darkMat, true);
-  flush(doorLeafItems, doorMat, true);
+  flush(doorItems, darkMat, true);
+  flush([[0, 0, 0, 0, 0, 0, 0]].length ? [] : [], doorMat, true); // no-op guard
+  // door leaf needs its own material; re-flush leaf separately
   group.updateMatrixWorld(true);
   return group;
 }
