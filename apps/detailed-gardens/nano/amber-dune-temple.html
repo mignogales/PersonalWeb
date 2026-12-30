@@ -8,632 +8,204 @@
 <script type="module">
 import * as THREE from 'three';
 export function createGarden(THREE) {
+  let seed = 20261206;
+  function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+  function rr(a, b) { return a + (b - a) * rnd(); }
+
   const root = new THREE.Group();
   root.name = 'garden-root';
 
-  // ---------- seeded random ----------
-  let _seed = 20250117;
-  function rnd() { _seed = (_seed * 1664525 + 1013904223) >>> 0; return _seed / 4294967296; }
-  function rr(a, b) { return a + rnd() * (b - a); }
-
-  // ---------- palette: Amber Dune ----------
-  const C = {
-    sand: 0xdcbd92, sandDark: 0xc8a878, sandDeep: 0xb08d5e,
-    terracotta: 0xb5714a,
-    paver: 0xd9c29a, paverDark: 0xbfa276, paverDeep: 0xa5875c,
-    turquoiseDeep: 0x3f9d97,
-    copper: 0xb06a3a, copperDark: 0x8a4f2a,
-    gold: 0xd8a848,
-    olive: 0x7d8f4c, oliveDark: 0x61743a, sage: 0x9cab6d,
-    wood: 0x8a6a42, woodDark: 0x6a4e2e,
-    rock: 0xa8825c, rockDark: 0x8a6a48,
-    ivory: 0xe6d9bd,
-    glow: 0xffb050
-  };
-
-  // ---------- shared materials ----------
-  const matCache = new Map();
-  function mat(color, opts) {
-    opts = opts || {};
-    const key = color + '|' + (opts.rough ?? 0.85) + '|' + (opts.metal ?? 0) + '|' +
-      (opts.emissive ?? 0) + '|' + (opts.ei ?? 1) + '|' + (opts.transparent ? 1 : 0) + '|' +
-      (opts.opacity ?? 1) + '|' + (opts.side ?? 0);
-    if (matCache.has(key)) return matCache.get(key);
-    const m = new THREE.MeshStandardMaterial({
+  const M = {};
+  function defMat(name, color, o) {
+    o = o || {};
+    M[name] = new THREE.MeshStandardMaterial({
       color: color,
-      roughness: opts.rough ?? 0.85,
-      metalness: opts.metal ?? 0,
-      emissive: opts.emissive ?? 0x000000,
-      emissiveIntensity: opts.ei ?? 1,
+      roughness: o.r !== undefined ? o.r : 0.85,
+      metalness: o.m || 0,
+      emissive: o.e || 0x000000,
+      emissiveIntensity: o.ei !== undefined ? o.ei : 1,
       flatShading: true,
-      transparent: opts.transparent ?? false,
-      opacity: opts.opacity ?? 1,
-      side: opts.side ?? THREE.FrontSide
+      transparent: !!o.t,
+      opacity: o.o !== undefined ? o.o : 1,
+      depthWrite: o.dw !== undefined ? o.dw : true
     });
-    matCache.set(key, m);
-    return m;
   }
+  defMat('sand', 0xe8c88a, { r: 0.95 });
+  defMat('sandDk', 0xd9b273, { r: 0.95 });
+  defMat('sandLt', 0xf2ddb0, { r: 0.95 });
+  defMat('stone', 0xc9a86a, { r: 0.85 });
+  defMat('stoneDk', 0xa8855a, { r: 0.88 });
+  defMat('wall', 0xe0bd85, { r: 0.8 });
+  defMat('wallDk', 0xc49a63, { r: 0.82 });
+  defMat('roof', 0xb07a3f, { r: 0.6 });
+  defMat('roofDk', 0x96622f, { r: 0.62 });
+  defMat('gold', 0xe8b64c, { r: 0.35, m: 0.5 });
+  defMat('palmTrunk', 0x8a6a44, { r: 0.9 });
+  defMat('palmLeaf', 0x5f8f4e, { r: 0.8 });
+  defMat('palmLeafDk', 0x4a7a3e, { r: 0.8 });
+  defMat('date', 0xc27a2e, { r: 0.7 });
+  defMat('water', 0x4fb8b0, { r: 0.12, t: true, o: 0.85, dw: false });
+  defMat('waterEdge', 0x8fd8ce, { r: 0.2, t: true, o: 0.7, dw: false });
+  defMat('dark', 0x5a4632, { r: 0.75 });
+  defMat('grass', 0x7a9a52, { r: 0.85 });
 
-  // ---------- instanced collidable world ----------
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
-  const worldGroups = [];
-  function addBox(cx, cy, cz, sx, sy, sz, color, opts, rx, ry, rz) {
-    const m = mat(color, opts || {});
-    let g = null;
-    for (let i = 0; i < worldGroups.length; i++) if (worldGroups[i].mat === m) { g = worldGroups[i]; break; }
-    if (!g) { g = { mat: m, items: [] }; worldGroups.push(g); }
-    g.items.push([cx, cy, cz, sx, sy, sz, rx || 0, ry || 0, rz || 0]);
+  const sets = { solid: [], decor: [], water: [] };
+  function add(set, m, x, y, z, sx, sy, sz, rx, ry, rz) {
+    sets[set].push({ m: m, x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, rx: rx || 0, ry: ry || 0, rz: rz || 0 });
   }
-  function slab(cx, cz, y0, y1, w, d, color, opts) {
-    addBox(cx, (y0 + y1) / 2, cz, w, y1 - y0, d, color, opts);
-  }
-  function ncBox(parent, x, y, z, sx, sy, sz, color, opts, rx, ry, rz) {
-    const m = new THREE.Mesh(unitBox, mat(color, opts || {}));
-    m.position.set(x, y, z);
-    m.scale.set(sx, sy, sz);
-    m.rotation.set(rx || 0, ry || 0, rz || 0);
-    m.castShadow = true; m.receiveShadow = true;
-    m.userData.collidable = false;
-    parent.add(m);
-    return m;
-  }
+  function S(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('solid', m, x, y, z, sx, sy, sz, rx, ry, rz); }
+  function D(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('decor', m, x, y, z, sx, sy, sz, rx, ry, rz); }
+  function W(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('water', m, x, y, z, sx, sy, sz, rx, ry, rz); }
 
-  const GROUND = 0.3;
-
-  // ---------- terrain: layered desert sand ----------
-  const desertBase = new THREE.Mesh(new THREE.CylinderGeometry(49, 49, 0.28, 64), mat(C.sandDark, { rough: 0.95 }));
-  desertBase.position.y = 0.14;
-  desertBase.receiveShadow = true;
-  desertBase.userData.collidable = true;
-  root.add(desertBase);
-  for (let x = -30; x <= 30; x++) {
-    for (let z = -30; z <= 30; z++) {
-      const r = Math.hypot(x, z);
-      if (r > 30) continue;
-      if (r > 27.5 && rnd() < 0.5) continue;
-      if (Math.abs(x) <= 14 && z >= -17 && z <= 12) continue; // courtyard
-      if (Math.abs(x) <= 2 && z <= -16) continue;             // causeway
-      if (x >= 15 && x <= 18 && z >= -12 && z <= 8) continue; // colonnade
-      if (x >= -17 && x <= -15 && z >= -12 && z <= 10) continue; // channel
-      const c = r > 27.5 ? (rnd() < 0.5 ? C.sandDeep : C.sandDark) : (rnd() < 0.25 ? C.sandDark : C.sand);
-      slab(x, z, 0, GROUND, 1, 1, c);
+  function buildSetInto(parent, items, collidable, castShadow) {
+    const groups = new Map();
+    for (let i = 0; i < items.length; i++) {
+      const b = items[i];
+      let g = groups.get(b.m);
+      if (!g) { g = []; groups.set(b.m, g); }
+      g.push(b);
     }
-  }
-
-  // Turquoise courtyard inlays and copper path accents enrich the desert palette.
-  for (const p of [[-12,-16], [12,-16], [-12,10], [12,10]]) {
-    addBox(p[0], 0.36, p[1], 3.0, 0.08, 3.0, C.turquoiseDeep);
-    addBox(p[0], 0.42, p[1], 1.8, 0.08, 1.8, C.paver);
-  }
-  for (let z = -48; z <= -18; z += 3) addBox(0, 0.36, z, 3.2, 0.08, 0.35, C.copper);
-
-  // ---------- geometric courtyard paving ----------
-  for (let x = -14; x <= 14; x++) {
-    for (let z = -17; z <= 12; z++) {
-      const inPool = x >= -7 && x <= 7 && z >= -15 && z <= -9;
-      const inTower = Math.abs(x) <= 8 && z >= -7 && z <= 8;
-      if (inPool || inTower) continue;
-      const inRim = x >= -8 && x <= 8 && z >= -16 && z <= -8;
-      let c;
-      if (inRim) c = (x === -8 || x === 8 || z === -16 || z === -8) ? C.paverDeep : C.turquoiseDeep;
-      else if (Math.abs(x) === 14 || z === -17 || z === 12) c = C.paverDeep;
-      else if (Math.abs(x) === 11 || z === 9) c = C.turquoiseDeep;
-      else c = rnd() < 0.5 ? C.paver : C.paverDark;
-      slab(x, z, 0, GROUND, 1, 1, c);
-    }
-  }
-
-  // ---------- entrance causeway (3m, copper-trimmed) ----------
-  for (let z = -50; z <= -17; z++) {
-    for (let x = -1; x <= 1; x++) {
-      let c;
-      if (Math.abs(x) === 1) c = C.copperDark;
-      else c = (z % 3 === 0) ? C.paverDark : C.paver;
-      slab(x, z, 0, GROUND, 1, 1, c);
-    }
-  }
-
-  // ---------- thin horizontal water ----------
-  const waterMat = new THREE.MeshStandardMaterial({
-    color: 0x46b0a8, roughness: 0.15, metalness: 0.3,
-    transparent: true, opacity: 0.6,
-    emissive: 0x1e6a66, emissiveIntensity: 0.35,
-    side: THREE.DoubleSide, depthWrite: false, flatShading: true
-  });
-  function waterSlab(w, d, x, y, z) {
-    const g = new THREE.Group();
-    g.userData.collidable = false;
-    g.userData.motion = { type: 'bob', amplitude: 0.02, speed: 0.6, phase: rnd() * 6.28 };
-    const geo = new THREE.BoxGeometry(w, 0.08, d);
-    const m = new THREE.Mesh(geo, waterMat);
-    m.position.set(x, y, z);
-    m.receiveShadow = true;
-    m.userData.collidable = false;
-    g.add(m);
-    root.add(g);
-    return geo;
-  }
-  const poolGeo = waterSlab(14, 6, 0, 0.22, -12);   // reflecting pool
-  const chanGeo = waterSlab(1.0, 22, -16, 0.2, -1); // turquoise channel
-
-  // ---------- west turquoise channel rim ----------
-  for (let z = -12; z <= 10; z++) {
-    slab(-17, z, 0, GROUND, 1, 1, C.paverDeep);
-    slab(-15, z, 0, GROUND, 1, 1, C.paverDeep);
-  }
-  slab(-16, -12, 0, GROUND, 1, 1, C.paverDeep);
-  slab(-16, 10, 0, GROUND, 1, 1, C.paverDeep);
-
-  // ---------- entrance gate (opening 2.8w x 2.75h) ----------
-  (function gate() {
-    addBox(-1.7, 0.15, -50, 1.0, 0.3, 1.0, C.paverDeep);
-    addBox(1.7, 0.15, -50, 1.0, 0.3, 1.0, C.paverDeep);
-    addBox(-1.7, 1.4, -50, 0.6, 2.8, 0.6, C.paver);
-    addBox(1.7, 1.4, -50, 0.6, 2.8, 0.6, C.paver);
-    addBox(0, 3.0, -50, 4.2, 0.5, 0.8, C.paver);
-    addBox(0, 3.35, -50, 4.6, 0.22, 0.9, C.copper);
-    addBox(-2.15, 3.55, -50, 0.45, 0.3, 0.45, C.gold);
-    addBox(2.15, 3.55, -50, 0.45, 0.3, 0.45, C.gold);
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), mat(C.glow, { emissive: 0xffaa30, ei: 1.2, rough: 0.4 }));
-    orb.position.set(0, 3.75, -50);
-    orb.userData.collidable = false;
-    root.add(orb);
-    // hanging banners (bobbing, non-collidable)
-    const bg = new THREE.Group();
-    bg.position.set(0, 0, -50);
-    bg.userData.collidable = false;
-    bg.userData.motion = { type: 'bob', amplitude: 0.05, speed: 0.7, phase: 0 };
-    ncBox(bg, -1.2, 2.1, -0.45, 0.55, 1.5, 0.06, C.gold, { rough: 0.7 });
-    ncBox(bg, 1.2, 2.1, -0.45, 0.55, 1.5, 0.06, C.copper, { rough: 0.7 });
-    root.add(bg);
-  })();
-
-  // ---------- pagoda tower ----------
-  function curvedRoof(cx, cz, yBase, half, rise, topHalf, body, trim, rib) {
-    const seg = 16, n = seg + 1, pos = [], idx = [];
-    const inner = Math.max(0.08, Math.min(0.9, topHalf / half));
-    function height(u, v) {
-      const e = Math.max(Math.abs(u), Math.abs(v));
-      const t = Math.max(0, Math.min(1, (1 - e) / (1 - inner)));
-      return yBase + rise * Math.pow(t, 1.35) + 0.5 * Math.pow(Math.abs(u * v), 4) * Math.pow(1 - t, 2);
-    }
-    for (let j = 0; j <= seg; j++) for (let i = 0; i <= seg; i++) {
-      const u = -1 + 2 * i / seg, v = -1 + 2 * j / seg; pos.push(cx + u * half, height(u, v), cz + v * half);
-    }
-    for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) {
-      const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.push(a, c, b, c, d, b);
-    }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-    const roofMat = body.clone(); roofMat.side = THREE.DoubleSide;
-    const mesh = new THREE.Mesh(geo, roofMat); mesh.userData.collidable = true; mesh.castShadow = true; mesh.receiveShadow = true; root.add(mesh);
-    const edges = [], ribs = [], corners = [];
-    function put(arr, x, y, z, sx, sy, sz, ry) {
-      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry || 0);
-      const m = new THREE.Matrix4(); m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz)); arr.push(m);
-    }
-    for (const v of [-1, 1]) for (let s = 0; s < 16; s++) {
-      const u0 = -1 + 2 * s / 16, u1 = -1 + 2 * (s + 1) / 16, um = (u0 + u1) / 2;
-      put(edges, cx + um * half, height(um, v) + 0.02, cz + v * half, (u1 - u0) * half + 0.03, 0.09, 0.16, 0);
-    }
-    for (const u of [-1, 1]) for (let s = 0; s < 16; s++) {
-      const v0 = -1 + 2 * s / 16, v1 = -1 + 2 * (s + 1) / 16, vm = (v0 + v1) / 2;
-      put(edges, cx + u * half, height(u, vm) + 0.02, cz + vm * half, (v1 - v0) * half + 0.03, 0.09, 0.16, Math.PI / 2);
-    }
-    for (const u of [-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8]) for (let s = 0; s < 8; s++) {
-      const v0 = -1 + 2 * s / 8, v1 = -1 + 2 * (s + 1) / 8, vm = (v0 + v1) / 2;
-      put(ribs, cx + u * half, height(u, vm) + 0.07, cz + vm * half, (v1 - v0) * half + 0.02, 0.09, 0.12, Math.PI / 2);
-    }
-    for (const v of [-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8]) for (let s = 0; s < 8; s++) {
-      const u0 = -1 + 2 * s / 8, u1 = -1 + 2 * (s + 1) / 8, um = (u0 + u1) / 2;
-      put(ribs, cx + um * half, height(um, v) + 0.07, cz + v * half, (u1 - u0) * half + 0.02, 0.09, 0.12, 0);
-    }
-    // Copper eave caps and upturned corner finials emphasize each tier.
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      put(corners, cx + sx * (half + 0.15), height(sx, sz) + 0.35, cz + sz * (half + 0.15), 0.24, 0.6, 0.24, 0);
-    }
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(corners, cx + sx * half, height(sx, sz) + 0.12, cz + sz * half, 0.28, 0.28, 0.28, 0);
-    function inst(geo, mat, arr) {
-      if (!arr.length) return;
-      const im = new THREE.InstancedMesh(geo, mat, arr.length);
-      for (let i = 0; i < arr.length; i++) im.setMatrixAt(i, arr[i]);
-      im.instanceMatrix.needsUpdate = true; im.userData.collidable = false; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im);
-    }
-    inst(unitBox, trim, edges); inst(unitBox, rib, ribs); inst(new THREE.SphereGeometry(0.16, 8, 6), trim, corners);
-  }
-  const FLOOR_T = 0.4, BALC_T = 0.3, RAIL_H = 1.0, ROOF_T = 0.45;
-  function tier(cx, cz, baseY, half, wallH, roofHalf, doorFront) {
-    addBox(cx, baseY + FLOOR_T / 2, cz, half * 2 + 1.4, FLOOR_T, half * 2 + 1.4, C.paverDeep);
-    const floorTop = baseY + FLOOR_T;
-    const colW = 0.5, colH = wallH, colY = floorTop + colH / 2;
-    const offs = [-half, -half / 2, half / 2, half];
-    for (let i = 0; i < 4; i++) {
-      const o = offs[i];
-      addBox(cx + o, colY, cz + half, colW, colH, colW, C.paver);
-      addBox(cx + o, colY, cz - half, colW, colH, colW, C.paver);
-    }
-    for (let i = 1; i < 3; i++) {
-      const o = offs[i];
-      addBox(cx + half, colY, cz + o, colW, colH, colW, C.paver);
-      addBox(cx - half, colY, cz + o, colW, colH, colW, C.paver);
-    }
-    function face(fv, varyX, isDoor) {
-      for (let gi = 0; gi < 3; gi += 2) {
-        const a = offs[gi], b = offs[gi + 1];
-        const mid = (a + b) / 2, inner = b - a;
-        const leftW = inner * 0.24, winW = inner * 0.52;
-        const leftC = a + colW / 2 + leftW / 2, rightC = b - colW / 2 - leftW / 2;
-        const winH = colH * 0.8, winY = floorTop + 0.2 + winH / 2;
-        if (varyX) {
-          addBox(cx + leftC, colY, cz + fv, leftW, colH, 0.3, C.ivory);
-          addBox(cx + rightC, colY, cz + fv, leftW, colH, 0.3, C.ivory);
-          addBox(cx + mid, winY, cz + fv, winW, winH, 0.3, C.glow, { emissive: 0xff8a2a, ei: 0.85, rough: 0.4 });
-        } else {
-          addBox(cx + fv, colY, cz + leftC, 0.3, colH, leftW, C.ivory);
-          addBox(cx + fv, colY, cz + rightC, 0.3, colH, leftW, C.ivory);
-          addBox(cx + fv, winY, cz + mid, 0.3, winH, winW, C.glow, { emissive: 0xff8a2a, ei: 0.85, rough: 0.4 });
-        }
-      }
-      if (isDoor) {
-        addBox(cx, floorTop + 1.3, cz - half + 0.18, 2.4, 2.6, 0.25, C.glow, { emissive: 0xff9030, ei: 1.0, rough: 0.4 });
-        addBox(cx, floorTop + 2.78, cz - half + 0.12, 2.9, 0.3, 0.35, C.copperDark);
-        addBox(cx, floorTop + 0.06, cz - half + 0.2, 2.7, 0.12, 0.5, C.paverDeep);
-      }
-    }
-    face(half, true, false);
-    face(-half, true, !!doorFront);
-    face(half, false, false);
-    face(-half, false, false);
-
-    const bh = half + 1.0, balcY = floorTop + colH;
-    addBox(cx, balcY + BALC_T / 2, cz, bh * 2, BALC_T, bh * 2, C.paver);
-    const railBase = balcY + BALC_T, railY = railBase + RAIL_H / 2;
-    for (let x = -bh; x <= bh + 0.01; x += 1.0) {
-      if (doorFront && Math.abs(x) < 1.7) continue; // door gap
-      addBox(cx + x, railY, cz - bh, 0.1, RAIL_H, 0.1, C.woodDark);
-      addBox(cx + x, railY, cz + bh, 0.1, RAIL_H, 0.1, C.woodDark);
-    }
-    for (let z = -bh; z <= bh + 0.01; z += 1.0) {
-      addBox(cx - bh, railY, cz + z, 0.1, RAIL_H, 0.1, C.woodDark);
-      addBox(cx + bh, railY, cz + z, 0.1, RAIL_H, 0.1, C.woodDark);
-    }
-    addBox(cx, railBase + RAIL_H, cz + bh, bh * 2, 0.1, 0.12, C.copper);
-    addBox(cx - bh, railBase + RAIL_H, cz, 0.12, 0.1, bh * 2, C.copper);
-    addBox(cx + bh, railBase + RAIL_H, cz, 0.12, 0.1, bh * 2, C.copper);
-    if (doorFront) {
-      const rw = bh - 1.7, rc = (bh + 1.7) / 2;
-      addBox(cx - rc, railBase + RAIL_H, cz - bh, rw, 0.1, 0.12, C.copper);
-      addBox(cx + rc, railBase + RAIL_H, cz - bh, rw, 0.1, 0.12, C.copper);
-    } else {
-      addBox(cx, railBase + RAIL_H, cz - bh, bh * 2, 0.1, 0.12, C.copper);
-    }
-
-    // copper-gold roof with upturned eave corners
-    const roofBase = balcY + BALC_T;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      addBox(cx + sx * (half - 0.25), roofBase - 0.35, cz + sz * (half - 0.25), 0.9, 0.34, 0.9, C.copperDark);
-      addBox(cx + sx * (half - 0.25), roofBase - 0.12, cz + sz * (half - 0.25), 1.15, 0.15, 1.15, C.gold);
-    }
-    curvedRoof(cx, cz, roofBase, roofHalf, 2.35, roofHalf * 0.5, mat(C.copper, { rough: 0.55, metal: 0.15 }), mat(C.gold, { rough: 0.35, metal: 0.45 }), mat(C.copperDark, { rough: 0.6 }));
-    if (doorFront) {
-      addBox(cx, baseY + 0.5, cz - half - 0.75, 2.6, 0.2, 0.5, C.paver);
-      addBox(cx, baseY + 0.7, cz - half - 0.35, 2.6, 0.2, 0.5, C.paver);
-    }
-    return roofBase + 2.0;
-  }
-
-  (function buildTower() {
-    slab(0, 0, 0.3, 0.6, 15, 15, C.paverDeep);
-    slab(0, 0, 0.6, 0.9, 13, 13, C.paver);
-    let baseY = 0.9;
-    const tiers = [
-      { half: 5.0, wall: 5.0, roof: 6.5, door: true },
-      { half: 4.2, wall: 4.6, roof: 5.6, door: false },
-      { half: 3.4, wall: 4.2, roof: 4.8, door: false },
-      { half: 2.7, wall: 3.8, roof: 4.0, door: false },
-      { half: 2.1, wall: 3.4, roof: 3.3, door: false }
-    ];
-    for (let i = 0; i < tiers.length; i++) {
-      baseY = tier(0, 0, baseY, tiers[i].half, tiers[i].wall, tiers[i].roof, tiers[i].door);
-    }
-    addBox(0, baseY + 0.4, 0, 0.7, 0.8, 0.7, C.gold);
-    addBox(0, baseY + 1.0, 0, 0.5, 0.6, 0.5, C.copper);
-    addBox(0, baseY + 1.5, 0, 0.35, 0.5, 0.35, C.gold);
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), mat(C.glow, { emissive: 0xffaa30, ei: 1.2, rough: 0.4 }));
-    orb.position.set(0, baseY + 2.1, 0);
-    orb.castShadow = true;
-    orb.userData.collidable = false;
-    root.add(orb);
-  })();
-
-  // ---------- bridge over reflecting pool (2m deck, 1m rails) ----------
-  (function bridge() {
-    const x1 = 0, z1 = -16, x2 = 0, z2 = -8, archH = 0.35;
-    const len = Math.hypot(x2 - x1, z2 - z1);
-    const steps = Math.max(4, Math.round(len / 1.0));
-    const dx = (x2 - x1) / len, dz = (z2 - z1) / len;
-    const px = -dz, pz = dx;
-    const ang = Math.atan2(dx, dz);
-    for (let i = 0; i < steps; i++) {
-      const tm = (i + 0.5) / steps;
-      const bx = x1 + (x2 - x1) * tm, bz = z1 + (z2 - z1) * tm;
-      const by = GROUND + Math.sin(tm * Math.PI) * archH;
-      const seg = (len / steps) * 1.2;
-      addBox(bx, by - 0.1, bz, 2.0, 0.2, seg, C.paver, null, 0, ang, 0);
-      for (let s = -1; s <= 1; s += 2) {
-        const ox = bx + px * 0.95 * s, oz = bz + pz * 0.95 * s;
-        addBox(ox, by + 0.5, oz, 0.12, 1.0, 0.12, C.paverDeep, null, 0, ang, 0);
-        addBox(ox, by + 1.02, oz, 0.16, 0.14, seg, C.copper, null, 0, ang, 0);
-      }
-    }
-  })();
-
-  // ---------- shaded colonnade (east) ----------
-  (function colonnade() {
-    const x = 17;
-    for (let z = -12; z <= 8; z++) {
-      for (let dx = 16; dx <= 18; dx++) slab(dx, z, 0, GROUND, 1, 1, C.paverDark);
-    }
-    for (let z = -12; z <= 8; z++) slab(15, z, 0, GROUND, 1, 1, C.paver);
-    for (let z = -12; z <= 8; z += 4) {
-      addBox(x, GROUND + 1.5, z, 0.5, 3.0, 0.5, C.paver);
-      addBox(x, GROUND + 0.15, z, 0.8, 0.3, 0.8, C.paverDeep);
-    }
-    for (let z = -10; z <= 6; z += 4) {
-      addBox(x, GROUND + 0.25, z, 0.4, 0.5, 3.2, C.paverDark);
-    }
-    addBox(x, GROUND + 3.15, -2, 3.6, 0.3, 23, C.copper);
-    addBox(x, GROUND + 3.02, -2, 3.8, 0.14, 23.4, C.gold);
-    for (let sz = -1; sz <= 1; sz += 2) {
-      addBox(x - 1.6, GROUND + 3.3, -2 + sz * 11.2, 0.5, 0.26, 0.5, C.gold, null, 0, 0, sz * 0.4);
-      addBox(x + 1.6, GROUND + 3.3, -2 + sz * 11.2, 0.5, 0.26, 0.5, C.gold, null, 0, 0, -sz * 0.4);
-    }
-  })();
-
-  // ---------- arched gateway (courtyard) ----------
-  (function archGate() {
-    const x = 10, z = 6;
-    addBox(x - 1.5, GROUND + 1.5, z, 0.6, 3.0, 0.6, C.paver);
-    addBox(x + 1.5, GROUND + 1.5, z, 0.6, 3.0, 0.6, C.paver);
-    addBox(x - 1.5, GROUND + 0.15, z, 0.9, 0.3, 0.9, C.paverDeep);
-    addBox(x + 1.5, GROUND + 0.15, z, 0.9, 0.3, 0.9, C.paverDeep);
-    addBox(x - 0.85, GROUND + 2.55, z, 0.9, 0.28, 0.5, C.paverDeep, null, 0, 0, 0.55);
-    addBox(x + 0.85, GROUND + 2.55, z, 0.9, 0.28, 0.5, C.paverDeep, null, 0, 0, -0.55);
-    addBox(x - 0.4, GROUND + 2.95, z, 0.8, 0.28, 0.5, C.paverDeep, null, 0, 0, 0.25);
-    addBox(x + 0.4, GROUND + 2.95, z, 0.8, 0.28, 0.5, C.paverDeep, null, 0, 0, -0.25);
-    addBox(x, GROUND + 3.25, z, 0.5, 0.45, 0.55, C.gold);
-    addBox(x, GROUND + 3.55, z, 3.7, 0.3, 0.75, C.paver);
-    addBox(x, GROUND + 3.8, z, 4.0, 0.16, 0.85, C.copper);
-    for (let sx = -1; sx <= 1; sx += 2) addBox(x + sx * 1.95, GROUND + 3.95, z, 0.4, 0.3, 0.4, C.gold);
-  })();
-
-  // ---------- north sandstone terrace + pavilion ----------
-  (function terrace() {
-    slab(0, 18, 0.3, 0.6, 18, 10, C.paverDark);
-    slab(0, 18, 0.6, 0.9, 14, 6, C.paver);
-    const x = 0, z = 18, b = 0.9;
-    for (let sx = -1; sx <= 1; sx += 2) {
-      for (let sz = -1; sz <= 1; sz += 2) {
-        addBox(x + sx * 2.6, b + 1.3, z + sz * 2.6, 0.45, 2.6, 0.45, C.paver);
-      }
-    }
-    addBox(x, b + 0.25, z, 4.4, 0.5, 0.5, C.paverDark);
-    addBox(x, b + 2.75, z, 7.4, 0.3, 7.4, C.copper);
-    addBox(x, b + 2.62, z - 3.5, 7.6, 0.16, 0.18, C.gold);
-    addBox(x, b + 2.62, z + 3.5, 7.6, 0.16, 0.18, C.gold);
-    addBox(x - 3.5, b + 2.62, z, 0.18, 0.16, 7.6, C.gold);
-    addBox(x + 3.5, b + 2.62, z, 0.18, 0.16, 7.6, C.gold);
-    for (let sx = -1; sx <= 1; sx += 2) {
-      for (let sz = -1; sz <= 1; sz += 2) {
-        addBox(x + sx * 3.3, b + 2.95, z + sz * 3.3, 0.5, 0.26, 0.5, C.gold, null, -sz * 0.4, 0, sx * 0.4);
-      }
-    }
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(C.copper, { rough: 0.5, metal: 0.4 }));
-    dome.position.set(x, b + 2.9, z);
-    dome.castShadow = true;
-    dome.userData.collidable = true;
-    root.add(dome);
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), mat(C.glow, { emissive: 0xffaa30, ei: 1.2, rough: 0.4 }));
-    orb.position.set(x, b + 3.6, z);
-    orb.userData.collidable = false;
-    root.add(orb);
-  })();
-
-  // ---------- lanterns ----------
-  function lantern(lx, lz) {
-    slab(lx, lz, 0, GROUND, 0.9, 0.9, C.paverDeep);
-    addBox(lx, GROUND + 0.45, lz, 0.28, 0.9, 0.28, C.paver);
-    addBox(lx, GROUND + 1.05, lz, 0.4, 0.12, 0.4, C.copper);
-    addBox(lx, GROUND + 1.35, lz, 0.34, 0.5, 0.34, C.glow, { emissive: 0xff9030, ei: 1.0, rough: 0.4 });
-    addBox(lx, GROUND + 1.68, lz, 0.44, 0.12, 0.44, C.copper);
-    addBox(lx, GROUND + 1.8, lz, 0.2, 0.2, 0.2, C.gold);
-  }
-  lantern(2.4, -44); lantern(-2.4, -44);
-  lantern(2.4, -34); lantern(-2.4, -34);
-  lantern(2.4, -24); lantern(-2.4, -24);
-  lantern(9, -13); lantern(-9, -13);
-  lantern(9, 9); lantern(-9, 9);
-  lantern(12, 15); lantern(-12, 15);
-  lantern(14, -13); lantern(14, 9);
-
-  // ---------- desert rock garden ----------
-  function rockCluster(cx, cz, s) {
-    addBox(cx, GROUND + 0.3 * s, cz, 1.7 * s, 0.6 * s, 1.4 * s, C.rock);
-    addBox(cx + 0.7 * s, GROUND + 0.2 * s, cz + 0.4 * s, 1.0 * s, 0.4 * s, 0.9 * s, C.rockDark);
-    addBox(cx - 0.6 * s, GROUND + 0.16 * s, cz - 0.4 * s, 0.9 * s, 0.32 * s, 0.8 * s, C.terracotta);
-    addBox(cx + 0.2 * s, GROUND + 0.62 * s, cz + 0.1 * s, 0.7 * s, 0.4 * s, 0.6 * s, C.rockDark);
-  }
-  rockCluster(-20, 6, 1.2); rockCluster(-18, -9, 0.9);
-  rockCluster(21, 11, 1.0); rockCluster(19, -15, 0.8);
-  rockCluster(-24, -2, 0.9); rockCluster(24, 3, 1.1);
-  rockCluster(-14, 20, 0.8); rockCluster(14, -20, 0.9);
-
-  function ripples(cx, cz, ry) {
-    for (let i = 0; i < 4; i++) {
-      addBox(cx + (i - 1.5) * 1.5, GROUND + 0.02, cz + ((i % 2) ? 0.4 : -0.4), 1.1, 0.1, 2.8, C.sandDark, null, 0, ry, 0);
-    }
-  }
-  ripples(-22, 10, 0.3); ripples(-21, -4, -0.2);
-  ripples(22, -8, 0.4); ripples(20, 16, -0.3); ripples(-26, 16, 0.2);
-
-  // ---------- foliage groups (non-collidable) ----------
-  function foliageGroup(px, py, pz, sets, motion) {
-    const g = new THREE.Group();
-    g.position.set(px, py, pz);
-    g.userData.collidable = false;
-    if (motion) g.userData.motion = motion;
-    const dummy = new THREE.Object3D();
-    for (const key in sets) {
-      const items = sets[key];
-      if (!items.length) continue;
-      const im = new THREE.InstancedMesh(unitBox, mat(C[key], { rough: 0.9 }), items.length);
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        dummy.position.set(it[0], it[1], it[2]);
-        dummy.scale.set(it[3], it[4], it[5]);
-        dummy.rotation.set(0, it[6] || 0, 0);
+    groups.forEach(function (list, matName) {
+      if (!list.length) return;
+      const im = new THREE.InstancedMesh(unitBox, M[matName], list.length);
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < list.length; i++) {
+        const b = list[i];
+        dummy.position.set(b.x, b.y, b.z);
+        dummy.scale.set(b.sx, b.sy, b.sz);
+        dummy.rotation.set(b.rx, b.ry, b.rz);
         dummy.updateMatrix();
         im.setMatrixAt(i, dummy.matrix);
       }
       im.instanceMatrix.needsUpdate = true;
-      im.castShadow = true; im.receiveShadow = true;
+      im.castShadow = castShadow;
+      im.receiveShadow = true;
+      im.userData.collidable = collidable;
       im.computeBoundingSphere();
-      im.userData.collidable = false;
-      g.add(im);
+      parent.add(im);
+    });
+  }
+
+  function roof(cx, cz, yBase, half, h, roofMat, trimMat) {
+    const geo = new THREE.ConeGeometry(half * Math.SQRT2, h, 4, 1);
+    const mesh = new THREE.Mesh(geo, M[roofMat]);
+    mesh.position.set(cx, yBase + h / 2, cz);
+    mesh.rotation.y = Math.PI / 4;
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.collidable = false;
+    root.add(mesh);
+    D(trimMat, cx, yBase + 0.05, cz - half, 2 * half + 0.4, 0.14, 0.22);
+    D(trimMat, cx, yBase + 0.05, cz + half, 2 * half + 0.4, 0.14, 0.22);
+    D(trimMat, cx - half, yBase + 0.05, cz, 0.22, 0.14, 2 * half + 0.4);
+    D(trimMat, cx + half, yBase + 0.05, cz, 0.22, 0.14, 2 * half + 0.4);
+  }
+
+  // ---- sandy ground ----
+  S('sand', 0, 0.15, 0, 96, 0.3, 96);
+  // rolling dune bands
+  for (const p of [[-32, -24, 22, 9, 0.5], [30, -28, 24, 10, -0.4], [-36, 20, 20, 8, 0.3], [32, 24, 22, 9, -0.5], [0, -40, 30, 8, 0]]) {
+    D('sandDk', p[0], 0.7, p[1], p[2], 1.0, p[3], 0, p[4], 0);
+    D('sandLt', p[0], 1.25, p[1], p[2] * 0.85, 0.35, p[3] * 0.85, 0, p[4], 0);
+  }
+  // wind ripples
+  for (let i = 0; i < 26; i++) {
+    const x = rr(-44, 44), z = rr(-44, 44);
+    if (Math.abs(x) < 12 && Math.abs(z) < 12) continue;
+    D('sandDk', x, 0.33, z, rr(3, 7), 0.05, 0.5, 0, rr(-0.3, 0.3), 0);
+  }
+
+  // ---- oasis pool ----
+  const OX = -24, OZ = 20;
+  S('stoneDk', OX, 0.34, OZ, 24, 0.1, 18);
+  W('water', OX, 0.42, OZ, 22, 0.06, 16);
+  W('waterEdge', OX, 0.46, OZ, 20, 0.03, 14);
+  // sandy rim
+  for (const sz of [-1, 1]) D('sandLt', OX, 0.42, OZ + sz * 9.2, 25, 0.2, 1.4);
+  for (const sx of [-1, 1]) D('sandLt', OX + sx * 12.2, 0.42, OZ, 1.4, 0.2, 19);
+  // reeds at pool edge
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    const rx = OX + Math.cos(a) * 11.5, rz = OZ + Math.sin(a) * 9;
+    D('grass', rx, 0.85, rz, 0.14, 1.1, 0.14);
+    D('palmLeafDk', rx, 1.45, rz, 0.4, 0.3, 0.4);
+  }
+
+  // ---- amber sandstone temple ----
+  S('stone', 0, 0.8, 0, 14, 1.6, 14);
+  S('sandLt', 0, 1.66, 0, 13.2, 0.12, 13.2);
+  // grand stair on -z side
+  for (let i = 0; i < 5; i++) {
+    S('stone', 0, 0.3 + i * 0.28, -7.6 - (4 - i) * 0.85, 3.4, 0.28 * (i + 1), 0.9);
+  }
+  const tiers = [
+    { w: 8.0, h: 4.0, roofH: 2.6 },
+    { w: 6.4, h: 3.4, roofH: 2.3 },
+    { w: 5.0, h: 3.0, roofH: 2.0 }
+  ];
+  let y = 1.75;
+  for (let i = 0; i < tiers.length; i++) {
+    const t = tiers[i];
+    const w = t.w, hw = w / 2;
+    S('stone', 0, y + 0.15, 0, w + 1.2, 0.3, w + 1.2);
+    S('wall', 0, y + t.h / 2 + 0.3, 0, w, t.h, w);
+    // pilasters
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      S('wallDk', sx * (hw - 0.15), y + t.h / 2 + 0.3, sz * (hw - 0.15), 0.5, t.h + 0.1, 0.5);
     }
-    root.add(g);
-    return g;
-  }
-
-  // Short wind-ripple marks and scattered stones break up the open sand.
-  for (let i = 0; i < 46; i++) {
-    const rx = rr(-44, 44), rz = rr(-44, 44);
-    if (Math.abs(rx) < 15 && rz > -18 && rz < 14) continue;
-    addBox(rx, GROUND + 0.025, rz, rr(1.2, 3.2), 0.035, 0.16, C.sandDark, null, 0, rr(-0.5, 0.5), 0);
-  }
-  for (let i = 0; i < 18; i++) {
-    const rx = rr(-42, 42), rz = rr(-42, 42);
-    if (Math.abs(rx) < 15 && rz > -18 && rz < 14) continue;
-    addBox(rx, GROUND + 0.18, rz, rr(0.5, 1.2), rr(0.25, 0.5), rr(0.5, 1.1), C.rockDark);
-  }
-
-  // Low faceted dunes use broad cones rather than rectangular blocks.
-  const duneGeo = new THREE.ConeGeometry(1, 1, 7);
-  for (const p of [[-38,24,9,2.2],[38,24,9,2.2],[-38,-24,9,2.2],[38,-24,9,2.2],[0,42,13,2.8],[0,-42,13,2.8]]) {
-    const dune = new THREE.Mesh(duneGeo, mat(p[0] < 0 ? C.sandDark : C.sand, { rough: 0.95 }));
-    dune.position.set(p[0], GROUND + p[3] / 2, p[1]);
-    dune.scale.set(p[2], p[3], p[2] * 0.65);
-    dune.rotation.y = p[0] * 0.07;
-    dune.receiveShadow = true; dune.userData.collidable = false;
-    root.add(dune);
-  }
-  rockCluster(-36, 30, 1.5); rockCluster(36, 30, 1.5); rockCluster(-36, -30, 1.5); rockCluster(36, -30, 1.5);
-  // Outer desert beds and paired rocks give the sand shelf a designed landscape.
-  for (const p of [[-42,0], [42,0], [-30,36], [30,36], [-30,-36], [30,-36]]) {
-    rockCluster(p[0], p[1], 1.1);
-    addBox(p[0] + 2.0, GROUND + 0.25, p[1] + 1.0, 2.4, 0.5, 1.8, C.sandDark);
-  }
-
-  // A restrained outer ring keeps the continuous sand shelf from reading as empty.
-  for (const p of [[-40,-12], [40,-12], [-40,12], [40,12], [-30,40], [30,40], [-30,-40], [30,-40], [0,44], [0,-44], [-44,0], [44,0]]) {
-    addBox(p[0], GROUND + 0.12, p[1], 3.2, 0.24, 2.4, C.sandDark);
-    rockCluster(p[0] + 1.8, p[1] - 1.2, 0.8);
-  }
-
-  // ---------- date palms (swaying canopies) ----------
-  function palm(tx, tz, h, lean, baseY) {
-    if (baseY === undefined) baseY = GROUND;
-    let ox = 0, ang = 0;
-    for (let i = 0; i < h; i++) {
-      const c = (i % 2 === 0) ? C.wood : C.woodDark;
-      addBox(tx + ox, baseY + i + 0.5, tz, 0.42, 1.0, 0.42, c, null, 0, ang, 0);
-      ox += lean * 0.14;
-      ang += lean * 0.05;
+    // door / windows
+    if (i === 0) {
+      S('dark', 0, y + 1.5, -hw - 0.06, 1.7, 2.3, 0.14);
+      S('gold', 0, y + 2.75, -hw - 0.08, 2.1, 0.25, 0.2);
+    } else {
+      for (const sz of [-1, 1]) S('dark', 0, y + t.h * 0.55 + 0.3, sz * (hw + 0.06), 1.2, 1.4, 0.12);
+      for (const sx of [-1, 1]) S('dark', sx * (hw + 0.06), y + t.h * 0.55 + 0.3, 0, 0.12, 1.4, 1.2);
     }
-    const topY = baseY + h;
-    const sets = { olive: [], oliveDark: [], sage: [], gold: [] };
-    const N = 9;
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2 + rr(-0.25, 0.25);
-      const ca = Math.cos(a), sa = Math.sin(a);
-      sets.olive.push([ca * 0.6, 0.12, sa * 0.6, 1.15, 0.46, 0.16, -a]);
-      sets.oliveDark.push([ca * 1.5, -0.3, sa * 1.5, 1.1, 0.4, 0.13, -a]);
-    }
-    sets.sage.push([0, 0.18, 0, 0.75, 0.55, 0.75, 0]);
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2 + 0.5;
-      sets.gold.push([Math.cos(a) * 0.9, -0.1, Math.sin(a) * 0.9, 0.28, 0.55, 0.28, -a]);
-    }
-    foliageGroup(tx + ox, topY, tz, sets, { type: 'sway', amplitude: 0.025, speed: 0.7, phase: rnd() * 6.28 });
+    roof(0, 0, y + t.h + 0.3, hw * 1.4, t.roofH, i % 2 === 0 ? 'roof' : 'roofDk', 'stoneDk');
+    y += t.h + t.roofH * 0.55;
   }
-  palm(-4, -46, 6, 0.8); palm(4, -46, 6, -0.8);
-  palm(12, -10, 6, 0.6); palm(-12, -10, 6, -0.6);
-  palm(8, -20, 5, 0.7); palm(-8, -20, 5, -0.7);
-  palm(19, 14, 7, 0.9); palm(-19, 14, 7, -0.9);
-  palm(22, -4, 6, 0.5); palm(-22, -6, 6, -0.5);
-  palm(16, 22, 6, 0.8); palm(-16, 22, 6, -0.8);
-  palm(10, 18, 5, 0.6, 0.9); palm(-10, 18, 5, -0.6, 0.9);
-  palm(26, 20, 5, 0.5); palm(-26, 20, 5, -0.5);
-  palm(26, -20, 5, -0.4); palm(-26, -20, 5, 0.4);
-  palm(36, 30, 6, 0.7); palm(-36, 30, 6, -0.7);
-  palm(36, -30, 5, -0.6); palm(-36, -30, 5, 0.6);
-  palm(-40, -12, 6, 0.6); palm(40, -12, 6, -0.6);
-  palm(-40, 12, 6, 0.6); palm(40, 12, 6, -0.6);
-  palm(-30, 40, 5, 0.5); palm(30, 40, 5, -0.5);
-  palm(-30, -40, 5, 0.5); palm(30, -40, 5, -0.5);
-  palm(0, 44, 6, 0.4); palm(0, -44, 6, -0.4);
+  S('gold', 0, y + 0.35, 0, 1.2, 0.55, 1.2);
+  S('gold', 0, y + 1.0, 0, 0.7, 0.7, 0.7);
+  S('gold', 0, y + 1.7, 0, 0.2, 1.1, 0.2);
 
-  // ---------- desert shrubs (static) ----------
-  const shrubSets = { olive: [], sage: [], oliveDark: [] };
-  function shrub(sx, sz) {
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dz = -1; dz <= 1; dz++) {
-        if (Math.hypot(dx, dz) > 1.6) continue;
-        const h = rr(0.5, 0.9);
-        const key = rnd() < 0.5 ? 'olive' : (rnd() < 0.5 ? 'sage' : 'oliveDark');
-        shrubSets[key].push([sx + dx * 0.6, GROUND + h / 2, sz + dz * 0.6, rr(0.7, 1.0), h, rr(0.7, 1.0), 0]);
-      }
+  // ---- date palms ----
+  function palm(x, z, h) {
+    const segs = 5;
+    for (let i = 0; i < segs; i++) {
+      const t = i / segs;
+      D('palmTrunk', x + t * 0.8, 0.3 + (i + 0.5) * (h / segs), z, 0.55 - t * 0.2, h / segs + 0.06, 0.55 - t * 0.2);
     }
+    const tx = x + 0.8, ty = 0.3 + h;
+    // fronds
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const fx = tx + Math.cos(a) * 1.5, fz = z + Math.sin(a) * 1.5;
+      D(i % 2 === 0 ? 'palmLeaf' : 'palmLeafDk', fx, ty + 0.15, fz, 1.9, 0.16, 0.5, 0, -a, -0.35);
+    }
+    // dates
+    D('date', tx + 0.35, ty - 0.25, z + 0.2, 0.3, 0.3, 0.3);
+    D('date', tx - 0.2, ty - 0.3, z - 0.3, 0.26, 0.26, 0.26);
   }
-  shrub(-20, -10); shrub(20, -10); shrub(-22, 14); shrub(22, 14);
-  shrub(8, -18); shrub(-8, -18); shrub(14, 12); shrub(-14, 12);
-  shrub(24, 0); shrub(-24, -4); shrub(12, 24); shrub(-12, 24);
-  shrub(4, 26); shrub(-4, 26);
-  shrub(-28, 8); shrub(28, 8); shrub(-28, -14); shrub(28, -14);
-  shrub(18, 26); shrub(-18, 26); shrub(18, -24); shrub(-18, -24);
-  shrub(-34, 18); shrub(34, 18); shrub(-34, -18); shrub(34, -18);
-  shrub(-10, 34); shrub(10, 34); shrub(-10, -34); shrub(10, -34);
-  shrub(-38, 0); shrub(38, 0); shrub(0, 38); shrub(0, -38);
-  foliageGroup(0, 0, 0, shrubSets, null);
+  palm(-36, 30, 6.5);
+  palm(-14, 30, 5.5);
+  palm(-34, 10, 6.0);
+  palm(34, -34, 6.0);
+  palm(38, 30, 5.5);
+  palm(-38, -34, 5.0);
 
-  // ---------- build collidable world instances ----------
-  const dummy = new THREE.Object3D();
-  for (let gi = 0; gi < worldGroups.length; gi++) {
-    const g = worldGroups[gi];
-    if (!g.items.length) continue;
-    const im = new THREE.InstancedMesh(unitBox, g.mat, g.items.length);
-    for (let i = 0; i < g.items.length; i++) {
-      const it = g.items[i];
-      dummy.position.set(it[0], it[1], it[2]);
-      dummy.scale.set(it[3], it[4], it[5]);
-      dummy.rotation.set(it[6], it[7], it[8]);
-      dummy.updateMatrix();
-      im.setMatrixAt(i, dummy.matrix);
-    }
-    im.instanceMatrix.needsUpdate = true;
-    im.castShadow = true; im.receiveShadow = true;
-    im.computeBoundingSphere();
-    im.userData.collidable = true;
-    root.add(im);
+  // ---- desert rocks ----
+  for (const p of [[14, -16, 1.4], [-14, -14, 1.0], [36, 4, 1.6], [-38, -4, 1.2], [22, 36, 1.3], [-20, -36, 1.1]]) {
+    D('stoneDk', p[0], 0.3 + p[2] * 0.35, p[1], p[2] * 1.4, p[2], p[2] * 1.2);
+    D('sandDk', p[0] + 0.4, 0.34, p[1] + 0.5, p[2] * 1.8, 0.14, p[2] * 1.4);
   }
 
-  // ---------- final bounds ----------
-  poolGeo.computeBoundingSphere();
-  chanGeo.computeBoundingSphere();
-  root.updateMatrixWorld(true);
-  root.traverse(function (o) {
-    if (o.isInstancedMesh) o.computeBoundingSphere();
-    else if (o.isMesh && o.geometry) o.geometry.computeBoundingSphere();
-  });
+  // ---- entry path ----
+  S('stone', 0, 0.34, -28, 3.2, 0.08, 22);
+  for (let i = 0; i < 7; i++) D('stoneDk', 0, 0.4, -37 + i * 3.2, 3.4, 0.06, 2.6);
+
+  buildSetInto(root, sets.solid, true, true);
+  buildSetInto(root, sets.decor, false, true);
+  buildSetInto(root, sets.water, false, false);
 
   return root;
 }
@@ -649,9 +221,9 @@ try {
   }
   const scene = new THREE.Scene();
   scene.add(root);
-  parent.postMessage({channel: 'detailed-scene-export', scene: scene.toJSON()}, '*');
+  parent.postMessage({ channel: 'detailed-scene-export', scene: scene.toJSON() }, '*');
 } catch (error) {
-  parent.postMessage({channel: 'detailed-scene-export', error: error.message}, '*');
+  parent.postMessage({ channel: 'detailed-scene-export', error: error.message }, '*');
 }
 </script>
 </body>

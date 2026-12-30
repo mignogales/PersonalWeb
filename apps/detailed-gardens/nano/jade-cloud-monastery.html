@@ -8,7 +8,7 @@
 <script type="module">
 import * as THREE from 'three';
 export function createGarden(THREE) {
-  let seed = 20240607;
+  let seed = 20261201;
   function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
   function rr(a, b) { return a + (b - a) * rnd(); }
 
@@ -29,434 +29,39 @@ export function createGarden(THREE) {
       opacity: o.o !== undefined ? o.o : 1,
       depthWrite: o.dw !== undefined ? o.dw : true
     });
-    return M[name];
   }
-  defMat('ground', 0x9cb287, { r: 0.95 });
-  defMat('cliff', 0xcac5b2, { r: 0.9 });
-  defMat('cliffDk', 0xaaa492, { r: 0.92 });
-  defMat('cap', 0xdedad0, { r: 0.85 });
-  defMat('path', 0xd9d2bf, { r: 0.8 });
-  defMat('step', 0xcfc9b6, { r: 0.85 });
-  defMat('stone', 0xb5b09e, { r: 0.85 });
-  defMat('stoneDk', 0x8f8a7a, { r: 0.88 });
-  defMat('ivory', 0xf7f0dd, { r: 0.7 });
-  defMat('cedar', 0x4a3524, { r: 0.75 });
+  defMat('cloudFloor', 0xe8f1f7, { r: 0.95 });
+  defMat('cloud', 0xf6faff, { r: 0.9 });
+  defMat('cloudDk', 0xd7e4ef, { r: 0.9 });
+  defMat('rock', 0x9aa7b4, { r: 0.9 });
+  defMat('rockDk', 0x7c8997, { r: 0.9 });
+  defMat('moss', 0x5d8c46, { r: 0.9 });
+  defMat('stone', 0xc3cdd6, { r: 0.85 });
+  defMat('stoneDk', 0x96a3b0, { r: 0.88 });
   defMat('jade', 0x3fa66a, { r: 0.5 });
   defMat('jadeDk', 0x1f6b41, { r: 0.55 });
-  defMat('jadeLt', 0x76c98f, { r: 0.45 });
+  defMat('roof', 0x237a56, { r: 0.45 });
   defMat('gold', 0xd9a944, { r: 0.35, m: 0.55 });
   defMat('goldLt', 0xf2ca62, { r: 0.3, m: 0.5, e: 0x8a6a14, ei: 0.35 });
   defMat('red', 0xc23a2b, { r: 0.6 });
   defMat('redDk', 0x8e2a20, { r: 0.65 });
-  defMat('water', 0x3ec9b8, { r: 0.15, t: true, o: 0.82, dw: false });
-  defMat('fall', 0x9feee6, { r: 0.2, t: true, o: 0.7, dw: false });
-  defMat('foam', 0xd9fff8, { r: 0.25, t: true, o: 0.85, dw: false });
-  defMat('moss', 0x5d8c46, { r: 0.9 });
-  defMat('mossLt', 0x77a65a, { r: 0.9 });
-  defMat('mossD', 0x426f38, { r: 0.92 });
-  defMat('rock', 0x8b919a, { r: 0.9 });
-  defMat('rockDk', 0x70767f, { r: 0.9 });
+  defMat('water', 0x8fe3dc, { r: 0.15, t: true, o: 0.75, dw: false });
+  defMat('fall', 0xbdf3ee, { r: 0.2, t: true, o: 0.65, dw: false });
+  defMat('foam', 0xeafffd, { r: 0.25, t: true, o: 0.85, dw: false });
   defMat('pine', 0x2f7a3c, { r: 0.85 });
   defMat('pineDk', 0x1f5a2c, { r: 0.85 });
-  defMat('pineLt', 0x4a9751, { r: 0.85 });
   defMat('bark', 0x513b29, { r: 0.9 });
-  defMat('barkLt', 0x6f5339, { r: 0.9 });
-  defMat('glow', 0xffd27a, { r: 0.5, e: 0xffb347, ei: 1.2 });
   defMat('dark', 0x3a434f, { r: 0.7 });
-  defMat('cloud', 0xf4f8ff, { r: 0.9, t: true, o: 0.38, dw: false });
-  defMat('lily', 0x4c9c4c, { r: 0.8 });
-  defMat('grass', 0x6f9a58, { r: 0.9 });
 
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
-  const dummy = new THREE.Object3D();
-  const solidItems = [];
-  const decorItems = [];
-  const waterItems = [];
-  function addS(m, x, y, z, sx, sy, sz) { solidItems.push({ m: m, x: x, y: y, z: z, sx: sx, sy: sy, sz: sz }); }
-  function addD(m, x, y, z, sx, sy, sz) { decorItems.push({ m: m, x: x, y: y, z: z, sx: sx, sy: sy, sz: sz }); }
-  function addW(m, x, y, z, sx, sy, sz) { waterItems.push({ m: m, x: x, y: y, z: z, sx: sx, sy: sy, sz: sz }); }
-
-  // ---- ground (walking surface y=0.3, underside y=0) ----
-  addS('ground', 0, 0.15, -4, 96, 0.3, 104);
-
-  // ---- asymmetrical terraced pale-stone cliff island ----
-  addS('cliff', -1, 1.5, 6, 30, 3, 40);     // T1  x-16..14 z-14..26 top 3
-  addS('cliffDk', 0, 4.5, 6, 24, 3, 32);    // T2  x-12..12 z-10..22 top 6
-  addS('cliff', 1, 7.5, 6, 18, 3, 24);      // T3  x-8..10  z-6..18  top 9
-  addS('cap', 1, 10.5, 6, 14, 3, 20);       // T4  x-6..8   z-4..16  top 12
-  addS('cap', -1, 3.03, 6, 30.4, 0.08, 40.4);
-  addS('cap', 0, 6.03, 6, 24.4, 0.08, 32.4);
-  addS('cap', 1, 9.03, 6, 18.4, 0.08, 24.4);
-  addS('cap', 1, 12.03, 6, 14.4, 0.08, 20.4);
-  // east spur across the waterfall channel
-  addS('cliffDk', 26, 1.5, 2, 12, 3, 20);   // spur A x20..32 z-8..12 top 3
-  addS('cliff', 27, 3.6, 2, 6, 1.2, 12);    // spur B x24..30 z-4..8 top 4.2
-  addS('cap', 26, 3.03, 2, 12.4, 0.08, 20.4);
-  addS('cap', 27, 4.23, 2, 6.4, 0.08, 12.4);
-  // Recessed stone panels and pale capstones articulate the terrace walls.
-  for (const row of [[1.5, -14.05, 30], [4.5, -10.05, 24], [7.5, -6.05, 18], [10.5, -4.05, 14]]) {
-    const py = row[0], pz = row[1], pw = row[2];
-    for (let x = -pw / 2 + 2; x < pw / 2 - 1; x += 4) {
-      addS('stoneDk', x, py, pz, 2.5, 1.55, 0.12);
-      addS('cap', x, py + 0.88, pz - 0.02, 2.8, 0.12, 0.2);
-    }
+  const sets = { solid: [], decor: [], water: [] };
+  function add(set, m, x, y, z, sx, sy, sz, rx, ry, rz) {
+    sets[set].push({ m: m, x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, rx: rx || 0, ry: ry || 0, rz: rz || 0 });
   }
+  function S(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('solid', m, x, y, z, sx, sy, sz, rx, ry, rz); }
+  function D(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('decor', m, x, y, z, sx, sy, sz, rx, ry, rz); }
+  function W(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('water', m, x, y, z, sx, sy, sz, rx, ry, rz); }
 
-  // ---- turquoise pool (shallow basin, thin horizontal water) ----
-  addS('stoneDk', 22, 0.33, 24, 14.4, 0.06, 12.4);
-  addS('stone', 22, 0.55, 17.6, 16, 0.5, 1.2);
-  addS('stone', 22, 0.55, 30.4, 16, 0.5, 1.2);
-  addS('stone', 14.6, 0.55, 24, 1.2, 0.5, 12.4);
-  addS('stone', 29.4, 0.55, 24, 1.2, 0.5, 12.4);
-  addW('water', 22, 0.4, 24, 13.6, 0.06, 11.6);
-
-  // ---- waterfall cascading down the cliff into the pool ----
-  addW('fall', 9.3, 11.95, 7, 2.6, 0.12, 10);
-  addW('fall', 10.3, 10.5, 7, 0.3, 3.0, 10);
-  addW('fall', 11.3, 8.95, 7, 2.6, 0.12, 10);
-  addW('fall', 12.3, 7.5, 7, 0.3, 3.0, 10);
-  addW('fall', 13.3, 5.95, 7, 2.6, 0.12, 10);
-  addW('fall', 14.3, 4.5, 7, 0.3, 3.0, 10);
-  addW('fall', 14.9, 2.95, 8, 1.8, 0.12, 12);
-  addW('fall', 15.4, 1.6, 10, 0.35, 2.4, 16);
-  addW('foam', 15.7, 0.45, 17.6, 2.4, 0.08, 2.6);
-  addW('foam', 16.6, 0.44, 18.7, 3.2, 0.06, 1.6);
-
-  // ---- entrance path (0,-50) to stairway ----
-  addS('path', 0, 0.34, -34, 2.6, 0.08, 32);
-  addS('stone', -1.55, 0.33, -34, 0.3, 0.06, 32);
-  addS('stone', 1.55, 0.33, -34, 0.3, 0.06, 32);
-  // garden path looping to the pool
-  addS('path', 17, 0.34, -16, 34, 0.08, 2.2);
-  addS('path', 34, 0.34, 4, 2.2, 0.08, 40);
-  addS('path', 31.5, 0.34, 24, 5, 0.08, 2.2);
-
-  // ---- winding switchback stairway (risers 0.3) ----
-  function stair(x, z0, y0, z1, y1, w) {
-    const N = Math.max(2, Math.round((y1 - y0) / 0.3));
-    for (let i = 1; i <= N; i++) {
-      const t = i / N;
-      const z = z0 + (z1 - z0) * t;
-      const yTop = y0 + (y1 - y0) * t;
-      addS('step', x, yTop / 2, z, w, yTop, 0.55);
-    }
-  }
-  stair(-2, -18, 0.3, -13.5, 3.0, 2.4);
-  stair(0, -13.5, 3.0, -9, 6.0, 2.4);
-  stair(-2, -9, 6.0, -4.5, 9.0, 2.4);
-  stair(0, -4.5, 9.0, 0, 12.0, 2.4);
-  addS('path', -1, 3.04, -13.5, 5, 0.08, 2.2);
-  addS('path', -1, 6.04, -9, 5, 0.08, 2.2);
-  addS('path', -1, 9.04, -4.5, 5, 0.08, 2.2);
-  // top-platform walk to the door
-  addS('path', -2.7, 12.04, 0, 5.4, 0.08, 2.0);
-  addS('path', -5.4, 12.04, 3, 1.6, 0.08, 6);
-  addS('path', -5.4, 12.04, 6, 2.2, 0.08, 2.6);
-  // terrace walks to the bridge
-  addS('path', 8, 3.04, 4, 12, 0.08, 2.4);
-  addS('path', 25, 3.04, 4, 9, 0.08, 2.4);
-  // spur B steps
-  for (let i = 1; i <= 4; i++) addS('step', 25.4 + i * 0.55, 1.5 + i * 0.15, 4, 2.2, 3.0 + i * 0.3, 2.4);
-
-  // ---- small red bridge over the waterfall channel (rails 1m) ----
-  addS('step', 13.0, 1.65, 4, 0.9, 3.3, 2.4);
-  addS('step', 13.45, 1.8, 4, 0.7, 3.6, 2.4);
-  addS('step', 20.5, 1.65, 4, 0.9, 3.3, 2.4);
-  addS('step', 20.95, 1.8, 4, 0.7, 3.6, 2.4);
-  addS('red', 17, 3.48, 4, 7.4, 0.24, 2.4);
-  for (let i = 0; i < 7; i++) {
-    const bx = 13.6 + i * 1.13;
-    addS('redDk', bx, 4.1, 2.95, 0.18, 1.0, 0.18);
-    addS('redDk', bx, 4.1, 5.05, 0.18, 1.0, 0.18);
-  }
-  addS('redDk', 17, 4.62, 2.95, 7.4, 0.14, 0.14);
-  addS('redDk', 17, 4.62, 5.05, 7.4, 0.14, 0.14);
-  addS('stone', 13.1, 2.4, 4, 1.0, 4.8, 2.6);
-  addS('stone', 20.9, 2.4, 4, 1.0, 4.8, 2.6);
-
-  // ---- entrance gate (decor) ----
-  addD('cedar', -1.8, 1.6, -50, 0.5, 2.6, 0.5);
-  addD('cedar', 1.8, 1.6, -50, 0.5, 2.6, 0.5);
-  addD('gold', 0, 3.05, -50, 4.4, 0.4, 0.6);
-  addD('jade', 0, 3.5, -50, 3.6, 0.3, 0.5);
-
-  // ---- pagoda ----
-  function curvedRoof(cx, cz, yBase, half, rise, topHalf, body, trim, rib) {
-    const seg = 16, n = seg + 1, pos = [], idx = [];
-    const inner = Math.max(0.08, Math.min(0.9, topHalf / half));
-    function height(u, v) {
-      const e = Math.max(Math.abs(u), Math.abs(v));
-      const t = Math.max(0, Math.min(1, (1 - e) / (1 - inner)));
-      const corner = Math.abs(u * v);
-      return yBase + rise * Math.pow(t, 1.35) + 0.55 * Math.pow(corner, 4) * Math.pow(1 - t, 2);
-    }
-    for (let j = 0; j <= seg; j++) for (let i = 0; i <= seg; i++) {
-      const u = -1 + 2 * i / seg, v = -1 + 2 * j / seg;
-      pos.push(cx + u * half, height(u, v), cz + v * half);
-    }
-    for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) {
-      const a = j * n + i, b = a + 1, c = a + n, d = c + 1;
-      idx.push(a, c, b, c, d, b);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setIndex(idx); geo.computeVertexNormals();
-    const roofMat = body.clone(); roofMat.side = THREE.DoubleSide;
-    const mesh = new THREE.Mesh(geo, roofMat);
-    mesh.userData.collidable = true; mesh.castShadow = true; mesh.receiveShadow = true;
-    root.add(mesh);
-    const edges = [], ribs = [], corners = [];
-    function put(arr, x, y, z, sx, sy, sz, ry) {
-      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry || 0);
-      const m = new THREE.Matrix4();
-      m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz));
-      arr.push(m);
-    }
-    for (const v of [-1, 1]) for (let s = 0; s < 16; s++) {
-      const u0 = -1 + 2 * s / 16, u1 = -1 + 2 * (s + 1) / 16, um = (u0 + u1) / 2;
-      put(edges, cx + um * half, height(um, v) + 0.02, cz + v * half, (u1 - u0) * half + 0.03, 0.09, 0.16, 0);
-    }
-    for (const u of [-1, 1]) for (let s = 0; s < 16; s++) {
-      const v0 = -1 + 2 * s / 16, v1 = -1 + 2 * (s + 1) / 16, vm = (v0 + v1) / 2;
-      put(edges, cx + u * half, height(u, vm) + 0.02, cz + vm * half, (v1 - v0) * half + 0.03, 0.09, 0.16, Math.PI / 2);
-    }
-    for (const u of [-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8]) for (let s = 0; s < 8; s++) {
-      const v0 = -1 + 2 * s / 8, v1 = -1 + 2 * (s + 1) / 8, vm = (v0 + v1) / 2;
-      put(ribs, cx + u * half, height(u, vm) + 0.07, cz + vm * half, (v1 - v0) * half + 0.02, 0.09, 0.12, Math.PI / 2);
-    }
-    // Fine cross-ribs and raised corner tips give the jade eaves a crafted silhouette.
-    for (const v of [-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8]) for (let s = 0; s < 8; s++) {
-      const u0 = -1 + 2 * s / 8, u1 = -1 + 2 * (s + 1) / 8, um = (u0 + u1) / 2;
-      put(ribs, cx + um * half, height(um, v) + 0.08, cz + v * half, (u1 - u0) * half + 0.02, 0.08, 0.11, 0);
-    }
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      put(corners, cx + sx * (half + 0.18), height(sx, sz) + 0.34, cz + sz * (half + 0.18), 0.22, 0.55, 0.22, 0);
-    }
-    for (const v of [-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8]) for (let s = 0; s < 8; s++) {
-      const u0 = -1 + 2 * s / 8, u1 = -1 + 2 * (s + 1) / 8, um = (u0 + u1) / 2;
-      put(ribs, cx + um * half, height(um, v) + 0.07, cz + v * half, (u1 - u0) * half + 0.02, 0.09, 0.12, 0);
-    }
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(corners, cx + sx * half, height(sx, sz) + 0.12, cz + sz * half, 0.28, 0.28, 0.28, 0);
-    function inst(geo, mat, arr) {
-      if (!arr.length) return;
-      const im = new THREE.InstancedMesh(geo, mat, arr.length);
-      for (let i = 0; i < arr.length; i++) im.setMatrixAt(i, arr[i]);
-      im.instanceMatrix.needsUpdate = true; im.userData.collidable = false;
-      im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im);
-    }
-    inst(unitBox, trim, edges); inst(unitBox, rib, ribs); inst(new THREE.SphereGeometry(0.16, 8, 6), trim, corners);
-  }
-  function buildRoof(cx, cz, yBase, span, rh) {
-    curvedRoof(cx, cz, yBase, span / 2, rh, span * 0.12, M.jade, M.gold, M.jadeLt);
-  }
-  function buildTier(cx, cz, y, w, wh, rs, rh, isGround) {
-    const wt = 0.5, hw = w / 2, co = hw - 0.28;
-    addS('stone', cx, y + 0.15, cz, w + 1.4, 0.3, w + 1.4);
-    addS('ivory', cx, y + wh / 2, cz - hw + wt / 2, w, wh, wt);
-    addS('ivory', cx, y + wh / 2, cz + hw - wt / 2, w, wh, wt);
-    addS('ivory', cx - hw + wt / 2, y + wh / 2, cz, wt, wh, w - 2 * wt);
-    addS('ivory', cx + hw - wt / 2, y + wh / 2, cz, wt, wh, w - 2 * wt);
-    for (const sx of [-co, co]) for (const sz of [-co, co]) {
-      addS('cedar', cx + sx, y + wh / 2, cz + sz, 0.55, wh, 0.55);
-    }
-    addS('cedar', cx, y + wh / 2, cz - co, 0.55, wh, 0.55);
-    addS('cedar', cx, y + wh / 2, cz + co, 0.55, wh, 0.55);
-    if (isGround) {
-      addS('cedar', cx + co, y + wh / 2, cz, 0.55, wh, 0.55);
-      addS('cedar', cx - co, y + wh / 2, cz - 1.35, 0.55, wh, 0.55);
-      addS('cedar', cx - co, y + wh / 2, cz + 1.35, 0.55, wh, 0.55);
-      addS('dark', cx - hw - 0.06, y + 1.3, cz, 0.16, 2.6, 1.9);
-      addS('cedar', cx - hw - 0.14, y + 1.3, cz - 1.15, 0.3, 2.8, 0.3);
-      addS('cedar', cx - hw - 0.14, y + 1.3, cz + 1.15, 0.3, 2.8, 0.3);
-      addS('cedar', cx - hw - 0.14, y + 2.75, cz, 0.3, 0.3, 2.6);
-      addS('gold', cx - hw - 0.3, y + 1.35, cz + 0.55, 0.12, 0.22, 0.22);
-    } else {
-      addS('cedar', cx - co, y + wh / 2, cz, 0.55, wh, 0.55);
-      for (const sz of [-1, 1]) {
-        addS('gold', cx, y + wh * 0.55, cz + sz * (hw - 0.1), 1.5, 1.7, 0.14);
-        addS('dark', cx, y + wh * 0.55, cz + sz * (hw - 0.02), 1.2, 1.4, 0.1);
-      }
-    }
-    // Narrow jade-and-gold wall panels give each tier a readable facade.
-    for (const v of [-0.58, 0.58]) {
-      addS('jadeDk', cx + v * w, y + wh * 0.52, cz - hw - 0.08, 0.32, wh * 0.62, 0.12);
-      addS('gold', cx + v * w, y + wh * 0.52, cz - hw - 0.16, 0.12, wh * 0.58, 0.08);
-      addS('jadeDk', cx + v * w, y + wh * 0.52, cz + hw + 0.08, 0.32, wh * 0.62, 0.12);
-      addS('jadeDk', cx - hw - 0.08, y + wh * 0.52, cz + v * w, 0.12, wh * 0.62, 0.32);
-      addS('jadeDk', cx + hw + 0.08, y + wh * 0.52, cz + v * w, 0.12, wh * 0.62, 0.32);
-    }
-    // Layered bracket sets under each eave.
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      addS('cedar', cx + sx * (hw - 0.35), y + wh - 0.35, cz + sz * (hw - 0.35), 1.0, 0.35, 1.0);
-      addS('gold', cx + sx * (hw - 0.35), y + wh - 0.12, cz + sz * (hw - 0.35), 1.25, 0.16, 1.25);
-    }
-    for (const v of [-0.55, 0, 0.55]) {
-      addS('cedar', cx + v * w, y + wh - 0.32, cz - hw - 0.18, 0.7, 0.3, 0.55);
-      addS('cedar', cx + v * w, y + wh - 0.32, cz + hw + 0.18, 0.7, 0.3, 0.55);
-    }
-    buildRoof(cx, cz, y + wh, rs, rh);
-  }
-  const PCX = 1, PCZ = 6, PB = 12;
-  addS('stone', PCX, PB + 0.35, PCZ, 11.5, 0.7, 11.5);
-  addS('cap', PCX, PB + 0.74, PCZ, 11.9, 0.08, 11.9);
-  const tiers = [
-    { w: 8.5, wh: 4.5, rs: 11.5, rh: 2.8 },
-    { w: 7.0, wh: 4.0, rs: 9.8, rh: 2.6 },
-    { w: 5.8, wh: 3.6, rs: 8.4, rh: 2.4 },
-    { w: 4.6, wh: 3.2, rs: 7.0, rh: 2.2 },
-    { w: 3.6, wh: 2.8, rs: 5.6, rh: 2.0 }
-  ];
-  let ty = PB + 0.78;
-  for (let i = 0; i < tiers.length; i++) {
-    const tr = tiers[i];
-    buildTier(PCX, PCZ, ty, tr.w, tr.wh, tr.rs, tr.rh, i === 0);
-    ty += tr.wh + tr.rh;
-  }
-  addS('gold', PCX, ty + 0.3, PCZ, 1.3, 0.6, 1.3);
-  addS('gold', PCX, ty + 0.85, PCZ, 0.95, 0.5, 0.95);
-  addS('goldLt', PCX, ty + 1.4, PCZ, 0.62, 0.62, 0.62);
-  addS('gold', PCX, ty + 2.0, PCZ, 0.22, 0.9, 0.22);
-
-  // ---- bonsai pines (grounded) ----
-  function pine(x, z, gy, s, big) {
-    const trunkH = big ? 2.2 : 1.4;
-    addD('bark', x, gy + trunkH / 2, z, 0.5 * s, trunkH, 0.5 * s);
-    if (big) {
-      addD('barkLt', x - 0.7 * s, gy + trunkH + 0.3, z, 0.9 * s, 0.3, 0.3 * s);
-      addD('barkLt', x + 0.7 * s, gy + trunkH + 0.7, z, 0.9 * s, 0.3, 0.3 * s);
-      addD('pine', x - 1.1 * s, gy + trunkH + 0.7, z, 1.8 * s, 1.2 * s, 1.2 * s);
-      addD('pineDk', x - 1.9 * s, gy + trunkH + 0.5, z, 1.2 * s, 0.9 * s, 1.0 * s);
-      addD('pineLt', x + 1.1 * s, gy + trunkH + 1.1, z, 1.8 * s, 1.2 * s, 1.2 * s);
-      addD('pine', x + 1.9 * s, gy + trunkH + 0.9, z, 1.2 * s, 0.9 * s, 1.0 * s);
-      addD('pine', x, gy + trunkH + 1.6, z, 2.0 * s, 1.3 * s, 1.4 * s);
-      addD('pineDk', x, gy + trunkH + 2.5, z, 1.2 * s, 0.9 * s, 1.0 * s);
-    } else {
-      addD('pine', x - 0.8 * s, gy + trunkH + 0.4, z, 1.4 * s, 1.0 * s, 1.1 * s);
-      addD('pineLt', x + 0.8 * s, gy + trunkH + 0.6, z, 1.4 * s, 1.0 * s, 1.1 * s);
-      addD('pineDk', x, gy + trunkH + 1.1, z, 1.6 * s, 1.0 * s, 1.2 * s);
-    }
-  }
-  pine(-4.8, 13.8, 12, 0.8, false);
-  pine(6.9, 13.2, 12, 0.8, false);
-  pine(6.9, 1.5, 12, 0.75, false);
-  pine(-6.5, 15.5, 9, 1.0, true);
-  pine(8.5, -4.5, 9, 0.95, true);
-  pine(-10.5, 19.5, 6, 1.0, false);
-  pine(10.5, -8.5, 6, 1.0, false);
-  pine(-14.5, 23, 3, 1.05, true);
-  pine(12.5, -12.5, 3, 0.95, false);
-  pine(-14.5, -12, 3, 0.9, false);
-  pine(27, 2, 4.2, 0.9, true);
-  pine(33, 14, 0.3, 1.0, true);
-  pine(12, 32.5, 0.3, 0.95, false);
-  pine(-8, 30, 0.3, 1.0, false);
-  pine(-14, -30, 0.3, 1.0, true);
-  pine(10, -34, 0.3, 0.9, false);
-  pine(-12, -44, 0.3, 0.95, false);
-  pine(12, -46, 0.3, 0.9, false);
-  pine(-24, -36, 0.3, 1.15, true);
-  pine(24, -36, 0.3, 1.1, true);
-  pine(-28, 34, 0.3, 1.0, false);
-  pine(28, 34, 0.3, 1.0, false);
-
-  // ---- mossy rocks ----
-  function rock(x, z, gy) {
-    addS('rock', x, gy + 0.3, z, 1.3, 0.6, 1.1);
-    addS('rockDk', x + 0.9, gy + 0.2, z + 0.4, 0.9, 0.4, 0.8);
-    addS('rock', x - 0.7, gy + 0.22, z + 0.5, 0.8, 0.44, 0.7);
-    addS('moss', x + 0.1, gy + 0.62, z + 0.1, 1.0, 0.14, 0.85);
-    addS('mossLt', x + 0.9, gy + 0.42, z + 0.4, 0.7, 0.12, 0.6);
-  }
-  rock(-6, -12, 3); rock(10, -6, 6); rock(-10, 6, 3); rock(4, 12, 3);
-  rock(-4, 20, 0.3); rock(14, 18, 0.3); rock(-14, -8, 3); rock(32, 28, 0.3);
-  rock(25, 1.5, 4.2); rock(-3, 14, 12);
-  rock(-20, -34, 0.3); rock(20, -34, 0.3);
-  rock(-30, 30, 0.3); rock(30, 30, 0.3);
-  // Mossy outer beds and pale stones keep the landscape readable beyond the cliff.
-  for (const p of [[-34,-8], [34,-8], [-32,12], [32,12], [-20,38], [20,38]]) {
-    addD('moss', p[0], 0.38, p[1], 4.2, 0.16, 3.0);
-    addD('mossLt', p[0] + 0.6, 0.48, p[1] - 0.4, 2.4, 0.12, 1.8);
-    addD('rock', p[0] - 1.2, 0.65, p[1] + 0.5, 1.1, 0.7, 0.9);
-  }
-
-  // ---- lanterns ----
-  function lantern(x, z, gy) {
-    addD('dark', x, gy + 0.25, z, 0.5, 0.5, 0.5);
-    addD('glow', x, gy + 0.85, z, 0.42, 0.7, 0.42);
-    addD('dark', x, gy + 1.4, z, 0.58, 0.18, 0.58);
-  }
-  lantern(2.6, -46, 0.3); lantern(-2.6, -42, 0.3);
-  lantern(2.6, -38, 0.3); lantern(-2.6, -34, 0.3);
-  lantern(2.6, -30, 0.3); lantern(-2.6, -26, 0.3);
-  lantern(-5.2, 12, 4.2); lantern(-5.2, 12, 7.8);
-  lantern(13.8, 3.6, 2.3); lantern(20.2, 3.6, 5.7);
-  lantern(33.5, 0.3, 24); lantern(12.5, 32.5, 0.3);
-  lantern(8, 3.02, 12); lantern(-8, 3.02, 12);
-
-  // ---- lily pads ----
-  const lilyPos = [[18, 20], [24, 19.5], [21, 26], [26, 25], [19, 27.5], [16.5, 23], [28, 22], [23, 28.5], [27, 27], [20, 22.5]];
-  for (let li = 0; li < lilyPos.length; li++) {
-    addD('lily', lilyPos[li][0], 0.45, lilyPos[li][1], 1.2, 0.05, 1.2);
-  }
-
-  // ---- seeded grass tufts on open ground ----
-  function clearGround(x, z) {
-    if (x > -17 && x < 33 && z > -15 && z < 27) return false;
-    if (x > 13 && x < 31 && z > 16 && z < 32) return false;
-    if (Math.abs(x) < 2.4 && z > -51 && z < -17) return false;
-    if (z > -17.6 && z < -14.4 && x > -1 && x < 35) return false;
-    if (x > 32.6 && x < 35.4 && z > -17 && z < 25) return false;
-    if (x > 28 && x < 35 && z > 22.6 && z < 25.4) return false;
-    if (x > -4.5 && x < 2.5 && z > -19 && z < 1) return false;
-    return true;
-  }
-  let placedTufts = 0, guard = 0;
-  while (placedTufts < 260 && guard < 2600) {
-    guard++;
-    const gx = Math.round(rr(-40, 40));
-    const gz = Math.round(rr(-52, 40));
-    if (!clearGround(gx, gz)) continue;
-    addD('grass', gx, 0.5, gz, 0.3, 0.4, 0.3);
-    placedTufts++;
-  }
-  // Low, layered shrubs make the open ground feel planted rather than empty.
-  for (let i = 0; i < 70; i++) {
-    const gx = Math.round(rr(-38, 38)), gz = Math.round(rr(-48, 38));
-    if (!clearGround(gx, gz)) continue;
-    const ss = rr(0.45, 0.9);
-    addD(i % 3 === 0 ? 'pineLt' : (i % 3 === 1 ? 'pine' : 'pineDk'), gx, 0.3 + ss * 0.45, gz, ss * 1.5, ss, ss * 1.4);
-    addD('mossLt', gx + 0.35, 0.34, gz - 0.25, ss * 0.8, 0.12, ss * 0.7);
-  }
-
-  // Gold finials and dark eave accents keep the terrace silhouette crisp.
-  for (const p of [[-5,-42],[5,-42],[-5,-30],[5,-30]]) {
-    addD('gold', p[0], 1.1, p[1], 0.18, 1.4, 0.18);
-    addD('gold', p[0], 1.9, p[1], 0.3, 0.3, 0.3);
-  }
-
-  // Pale stone lanterns and moss-edged paths connect the outer beds to the approach.
-  for (const p of [[-34,-8], [34,-8], [-32,12], [32,12], [-20,38], [20,38]]) {
-    addD('stone', p[0], 0.55, p[1], 1.8, 0.5, 1.8);
-    addD('moss', p[0] + 1.2, 0.36, p[1] + 0.8, 2.8, 0.12, 2.2);
-    addD('gold', p[0], 1.45, p[1], 0.32, 0.55, 0.32);
-  }
-
-  // Hand-placed shrubs frame the approach and pool where random scatter is sparse.
-  for (const p of [[-5,-42],[5,-42],[-5,-30],[5,-30],[-8,-20],[8,-20],[-18,30],[18,32],[32,30],[36,18],[-20,8],[20,8]]) {
-    const ss = 0.75 + (Math.abs(p[0]) % 3) * 0.12;
-    addD('pine', p[0], 0.3 + ss * 0.5, p[1], ss * 1.8, ss, ss * 1.5);
-    addD('pineLt', p[0] + 0.35, 0.3 + ss * 0.9, p[1] - 0.2, ss * 1.1, ss * 0.65, ss);
-  }
-
-  // Broad moss beds and bonsai clusters enrich the open monastery grounds.
-  for (const p of [[-24,-34], [24,-34], [-28,24], [28,24], [-30,0], [30,-8]]) {
-    addD('mossD', p[0], 0.34, p[1], 7.0, 0.12, 5.0);
-    addD('moss', p[0] + 0.8, 0.42, p[1] - 0.4, 4.5, 0.12, 3.2);
-    pine(p[0], p[1], 3.8, 1.15, true);
-    rock(p[0] + 2.2, p[1] + 1.0, 0.3);
-  }
-
-  // ---- instanced builder ----
   function buildSetInto(parent, items, collidable, castShadow) {
     const groups = new Map();
     for (let i = 0; i < items.length; i++) {
@@ -468,11 +73,12 @@ export function createGarden(THREE) {
     groups.forEach(function (list, matName) {
       if (!list.length) return;
       const im = new THREE.InstancedMesh(unitBox, M[matName], list.length);
+      const dummy = new THREE.Object3D();
       for (let i = 0; i < list.length; i++) {
         const b = list[i];
         dummy.position.set(b.x, b.y, b.z);
         dummy.scale.set(b.sx, b.sy, b.sz);
-        dummy.rotation.set(0, 0, 0);
+        dummy.rotation.set(b.rx, b.ry, b.rz);
         dummy.updateMatrix();
         im.setMatrixAt(i, dummy.matrix);
       }
@@ -485,14 +91,138 @@ export function createGarden(THREE) {
     });
   }
 
-  // ---- clouds (bob, non-colliding) ----
-  const cloudOffs = [[0, 0, 0], [1.4, 0.2, 0.2], [-1.3, 0.1, -0.3], [0.5, 0.8, 0.5], [-0.6, 0.9, -0.4], [1.8, 0.7, -0.5], [-1.8, 0.6, 0.4], [0.2, 1.3, 0], [2.4, 0.1, 0.8], [-2.3, 0.2, -0.6]];
+  // ---- pyramidal pagoda roof with upturned eaves ----
+  function roof(cx, cz, yBase, half, h, roofMat, trimMat) {
+    const geo = new THREE.ConeGeometry(half * Math.SQRT2, h, 4, 1);
+    const mesh = new THREE.Mesh(geo, M[roofMat]);
+    mesh.position.set(cx, yBase + h / 2, cz);
+    mesh.rotation.y = Math.PI / 4;
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.collidable = false;
+    root.add(mesh);
+    D(trimMat, cx, yBase + 0.05, cz - half, 2 * half + 0.5, 0.14, 0.2);
+    D(trimMat, cx, yBase + 0.05, cz + half, 2 * half + 0.5, 0.14, 0.2);
+    D(trimMat, cx - half, yBase + 0.05, cz, 0.2, 0.14, 2 * half + 0.5);
+    D(trimMat, cx + half, yBase + 0.05, cz, 0.2, 0.14, 2 * half + 0.5);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      D(trimMat, cx + sx * (half + 0.16), yBase + 0.26, cz + sz * (half + 0.16), 0.55, 0.16, 0.16, 0, Math.PI / 4, sx * sz * 0.5);
+    }
+  }
+
+  // ---- multi-tier pagoda ----
+  function pagoda(cx, cz, baseY, tiers, wallMat, columnMat) {
+    let y = baseY;
+    for (let i = 0; i < tiers.length; i++) {
+      const t = tiers[i];
+      const w = t.w, hw = w / 2;
+      S('stone', cx, y + 0.15, cz, w + 1.2, 0.3, w + 1.2);
+      S(wallMat, cx, y + t.h / 2 + 0.3, cz, w, t.h, w);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        S(columnMat, cx + sx * (hw - 0.12), y + t.h / 2 + 0.3, cz + sz * (hw - 0.12), 0.42, t.h + 0.12, 0.42);
+      }
+      // door on the front face of the lowest tier, windows above
+      if (i === 0) {
+        S('dark', cx, y + 1.35, cz - hw - 0.06, 1.5, 2.1, 0.14);
+        S('gold', cx, y + 2.5, cz - hw - 0.1, 1.9, 0.22, 0.16);
+      } else {
+        S('dark', cx, y + t.h * 0.55 + 0.3, cz - hw - 0.06, 1.1, 1.3, 0.12);
+        S('dark', cx, y + t.h * 0.55 + 0.3, cz + hw + 0.06, 1.1, 1.3, 0.12);
+      }
+      // jade wall panels
+      for (const v of [-0.55, 0.55]) {
+        D('jadeDk', cx + v * w, y + t.h * 0.5 + 0.3, cz - hw - 0.08, 0.3, t.h * 0.6, 0.1);
+        D('jadeDk', cx + v * w, y + t.h * 0.5 + 0.3, cz + hw + 0.08, 0.3, t.h * 0.6, 0.1);
+      }
+      roof(cx, cz, y + t.h + 0.3, hw * 1.3, t.roofH, 'roof', 'gold');
+      y += t.h + t.roofH * 0.55;
+    }
+    // golden finial
+    S('gold', cx, y + 0.35, cz, 1.1, 0.5, 1.1);
+    S('goldLt', cx, y + 0.95, cz, 0.7, 0.7, 0.7);
+    S('gold', cx, y + 1.6, cz, 0.2, 1.0, 0.2);
+    return y;
+  }
+
+  // ---- cloud sea floor (walkable) ----
+  S('cloudFloor', 0, 0.15, 0, 96, 0.3, 96);
+  // soft cloud banks resting on the floor
+  for (const p of [[-30, -20, 10, 6], [28, -24, 12, 7], [-34, 18, 9, 5], [32, 20, 11, 6], [0, 34, 14, 7], [-12, -36, 8, 5]]) {
+    D('cloud', p[0], 0.7, p[1], p[2], 1.2, p[3]);
+    D('cloudDk', p[0] + 1.5, 0.5, p[1] + 1, p[2] * 0.6, 0.8, p[3] * 0.6);
+    D('cloud', p[0] - p[2] * 0.3, 1.3, p[1] - 1, p[2] * 0.5, 0.9, p[3] * 0.5);
+  }
+
+  // ---- stone approach path and vermilion gate ----
+  S('stone', 0, 0.34, -28, 3.2, 0.08, 26);
+  for (const sx of [-1, 1]) {
+    S('red', sx * 2.4, 1.9, -38, 0.55, 3.2, 0.55);
+    S('redDk', sx * 2.4, 0.35, -38, 0.9, 0.5, 0.9);
+  }
+  S('red', 0, 3.35, -38, 6.4, 0.45, 0.6);
+  S('redDk', 0, 3.85, -38, 7.4, 0.3, 0.8);
+  S('gold', 0, 3.35, -38.35, 2.2, 0.5, 0.1);
+
+  // ---- main jade pagoda ----
+  S('rock', 0, 0.75, 0, 15, 1.5, 15);
+  S('moss', 0, 1.53, 0, 15.4, 0.12, 15.4);
+  const tiers = [
+    { w: 8.5, h: 4.2, roofH: 2.8 },
+    { w: 7.0, h: 3.8, roofH: 2.6 },
+    { w: 5.8, h: 3.4, roofH: 2.4 },
+    { w: 4.6, h: 3.0, roofH: 2.2 },
+    { w: 3.6, h: 2.6, roofH: 2.0 }
+  ];
+  pagoda(0, 0, 1.6, tiers, 'jade', 'redDk');
+
+  // ---- floating islands with waterfalls ----
+  function floatingIsland(ix, iy, iz, s) {
+    S('rockDk', ix, iy, iz, 9 * s, 1.6 * s, 7 * s);
+    S('rock', ix, iy + 1.0 * s, iz, 8 * s, 0.5 * s, 6 * s);
+    D('moss', ix, iy + 1.3 * s, iz, 7 * s, 0.16, 5 * s);
+    // tiny shrine on the island
+    S('stone', ix, iy + 1.6 * s, iz, 2.6 * s, 0.4 * s, 2.6 * s);
+    S('jade', ix, iy + 2.6 * s, iz, 1.8 * s, 1.6 * s, 1.8 * s);
+    roof(ix, iz, iy + 3.4 * s, 1.5 * s, 1.2 * s, 'roof', 'gold');
+    // pine on the island
+    D('bark', ix + 2.6 * s, iy + 2.2 * s, iz + 1.5 * s, 0.4 * s, 1.8 * s, 0.4 * s);
+    D('pine', ix + 2.6 * s, iy + 3.4 * s, iz + 1.5 * s, 2.2 * s, 1.4 * s, 2.0 * s);
+    D('pineDk', ix + 2.6 * s, iy + 4.3 * s, iz + 1.5 * s, 1.4 * s, 1.0 * s, 1.3 * s);
+    // waterfall pouring off the front edge down to the cloud floor
+    const edgeZ = iz + 3.5 * s;
+    const falls = Math.floor(iy / 1.4);
+    for (let f = 0; f < falls; f++) {
+      const fy = iy - 0.8 - f * 1.4;
+      W('fall', ix + (f % 2 === 0 ? -1.2 : 1.2), fy, edgeZ + 0.4, 2.2 * s, 1.5, 0.5);
+      W('fall', ix + (f % 2 === 0 ? 1.2 : -1.2), fy - 0.7, edgeZ + 0.4, 0.5, 1.5, 1.6 * s);
+    }
+    W('foam', ix, 0.42, edgeZ + 1.2, 3.4 * s, 0.1, 2.4);
+    W('foam', ix + 1.4, 0.4, edgeZ + 2.0, 2.2, 0.08, 1.4);
+  }
+  floatingIsland(-21, 11, -12, 1.0);
+  floatingIsland(20, 14, -4, 1.15);
+  floatingIsland(6, 17, 20, 0.9);
+
+  // ---- small pines flanking the main platform ----
+  function pine(x, z, gy, s) {
+    D('bark', x, gy + 0.9 * s, z, 0.45 * s, 1.8 * s, 0.45 * s);
+    D('pine', x, gy + 2.4 * s, z, 2.4 * s, 1.6 * s, 2.2 * s);
+    D('pineDk', x, gy + 3.5 * s, z, 1.5 * s, 1.1 * s, 1.4 * s);
+  }
+  pine(-9.5, -9.5, 1.6, 1.0);
+  pine(9.5, -9.5, 1.6, 1.0);
+  pine(-11, 30, 0.3, 1.1);
+  pine(12, 32, 0.3, 1.0);
+  pine(-30, 30, 0.3, 1.15);
+  pine(30, -34, 0.3, 1.0);
+
+  // ---- bobbing clouds drifting around the islands ----
+  const cloudOffs = [[0, 0, 0], [1.6, 0.3, 0.3], [-1.5, 0.2, -0.4], [0.6, 0.9, 0.6], [-0.7, 1.0, -0.5], [2.0, 0.8, -0.6], [-2.0, 0.7, 0.5], [0.3, 1.4, 0]];
   const cloudDefs = [
-    { x: -14, y: 17, z: -8, s: 1.0, ph: 0.0 },
-    { x: 16, y: 21, z: -6, s: 1.2, ph: 1.1 },
-    { x: -10, y: 24, z: 14, s: 0.9, ph: 2.2 },
-    { x: 18, y: 26, z: 10, s: 1.1, ph: 3.3 },
-    { x: -6, y: 15, z: 22, s: 0.8, ph: 4.4 }
+    { x: -14, y: 20, z: -20, s: 1.2, ph: 0.0 },
+    { x: 16, y: 24, z: -14, s: 1.4, ph: 1.1 },
+    { x: -8, y: 26, z: 10, s: 1.1, ph: 2.2 },
+    { x: 20, y: 21, z: 16, s: 1.3, ph: 3.3 },
+    { x: -20, y: 18, z: 22, s: 1.0, ph: 4.4 }
   ];
   for (let ci = 0; ci < cloudDefs.length; ci++) {
     const cd = cloudDefs[ci];
@@ -500,38 +230,19 @@ export function createGarden(THREE) {
     cg.name = 'cloud-' + ci;
     cg.position.set(cd.x, cd.y, cd.z);
     cg.userData.collidable = false;
-    cg.userData.motion = { type: 'bob', amplitude: 0.12, speed: 0.7, phase: cd.ph };
+    cg.userData.motion = { type: 'bob', amplitude: 0.5, speed: 0.35, phase: cd.ph };
     const items = [];
     for (let oj = 0; oj < cloudOffs.length; oj++) {
       const o = cloudOffs[oj];
-      const w = (1.0 + rnd() * 1.0) * cd.s;
-      const d = (0.9 + rnd() * 0.8) * cd.s;
-      items.push({ m: 'cloud', x: o[0] * cd.s, y: o[1] * cd.s, z: o[2] * cd.s, sx: w, sy: (0.85 + rnd() * 0.45) * cd.s, sz: d });
+      items.push({ m: oj % 3 === 0 ? 'cloudDk' : 'cloud', x: o[0] * cd.s, y: o[1] * cd.s, z: o[2] * cd.s, sx: (1.4 + rnd()) * cd.s, sy: (1.0 + rnd() * 0.5) * cd.s, sz: (1.2 + rnd() * 0.6) * cd.s, rx: 0, ry: 0, rz: 0 });
     }
     buildSetInto(cg, items, false, false);
     root.add(cg);
   }
 
-  // ---- reeds (sway, non-colliding) ----
-  const swayGroup = new THREE.Group();
-  swayGroup.name = 'reeds';
-  swayGroup.position.set(13.4, 0.36, 15.5);
-  swayGroup.userData.collidable = false;
-  swayGroup.userData.motion = { type: 'sway', amplitude: 0.025, speed: 0.7, phase: 1.3 };
-  const swayItems = [];
-  for (let ri = 0; ri < 8; ri++) {
-    const rx = (rnd() - 0.5) * 2.0;
-    const rz = (rnd() - 0.5) * 2.0;
-    const rh = 0.9 + rnd() * 0.8;
-    swayItems.push({ m: 'grass', x: rx, y: rh / 2, z: rz, sx: 0.14, sy: rh, sz: 0.14 });
-  }
-  buildSetInto(swayGroup, swayItems, false, true);
-  root.add(swayGroup);
-
-  // ---- build all instanced sets ----
-  buildSetInto(root, solidItems, true, true);
-  buildSetInto(root, decorItems, false, true);
-  buildSetInto(root, waterItems, false, false);
+  buildSetInto(root, sets.solid, true, true);
+  buildSetInto(root, sets.decor, false, true);
+  buildSetInto(root, sets.water, false, false);
 
   return root;
 }
@@ -547,9 +258,9 @@ try {
   }
   const scene = new THREE.Scene();
   scene.add(root);
-  parent.postMessage({channel: 'detailed-scene-export', scene: scene.toJSON()}, '*');
+  parent.postMessage({ channel: 'detailed-scene-export', scene: scene.toJSON() }, '*');
 } catch (error) {
-  parent.postMessage({channel: 'detailed-scene-export', error: error.message}, '*');
+  parent.postMessage({ channel: 'detailed-scene-export', error: error.message }, '*');
 }
 </script>
 </body>
