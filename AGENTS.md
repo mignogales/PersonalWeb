@@ -10,10 +10,9 @@
 
 ## Pagoda Gardens (`apps/detailed-gardens/` & `apps/gardens/`)
 - Live page: `personal.miguelnogales.com/apps/gardens/`
-- Directories: `vision-trial/` (first 4), `new-four/` (new 4), `flash/` (8 Qwen Flash pagodas, untouched since `ce17b17`, 2026-12-27), `nano/` (8 Mistral 5 Nano pagodas).
-- **Nano set naming (avoid mix-ups):**
-  - **Set A (standard names, added `ce17b17` Dec 27):** `jade-cloud-monastery`, `moonwater-pavilion`, `ember-maple-sanctuary`, `wisteria-cascade`, `snow-crane-retreat`, `amber-dune-temple`, `obsidian-rain-sanctuary`, `coral-tide-pavilion`.
-  - **Set B (new names, added `88fed62`/`043f286` Dec 29):** `jade-terrace-pagoda`, `saffron-oasis-court`, `bamboo-whisper-terrace`, `moon-gate-jasmine-court`, `indigo-lotus-sanctum`, `golden-ginkgo-court`, `velvet-moss-amphitheater`, `silver-birch-bothy`.
+- Directories: `qwen3.8-27b/` (8 Qwen 3.8 27B pagodas), `qwen3.8-flash/` (8 Qwen 3.8 Flash pagodas), `nano/` (8 Mistral 5 Nano pagodas).
+- `apps/detailed-gardens/manifest.json` is the combined eight-scene Qwen 3.8 27B walk manifest.
+- **Set naming (avoid mix-ups):** Qwen Flash manifest IDs are prefixed `flash-`; Nano manifest IDs are prefixed `nano-`. Preview filenames use the standard parcel IDs without those prefixes.
 - Detail standard (Three.js r180, InstancedMesh, `roofHeight(u,v,base)`): 3-tier stepped dougong brackets, 6 concentric roof tile rings `[0.85, 0.70, 0.55, 0.40, 0.25, 0.10]` (8 segments/side), gold trim, corner spheres, radial ribs.
 - Alternate working copy: `Documents/Codex/2026-10-26/can/work/site/public/apps/detailed-gardens/`.
 
@@ -21,10 +20,10 @@
 - Script: `scripts/generate-preview.py` — generates PNG thumbnails (960x640) for pagoda gardens.
 - Requirements: `pip install playwright && playwright install chromium`
 - Usage:
-  - All gardens in a collection: `python3 scripts/generate-preview.py --collection new-four`
-  - Single garden: `python3 scripts/generate-preview.py --collection new-four --garden snow-crane-retreat`
-  - Collections: `new-four`, `vision-trial`, `nano`, `flash`
-- Output: `apps/gardens/previews/<collection>/<garden-id>.png`
+  - All gardens in a collection: `python3 scripts/generate-preview.py --collection qwen3.8-27b`
+  - Single garden: `python3 scripts/generate-preview.py --collection qwen3.8-27b --garden snow-crane-retreat`
+  - Collections: `qwen3.8-27b`, `qwen3.8-flash`, `nano`
+- Output: `apps/gardens/previews/<collection>/<preview-id>.png`
 - The script starts a temporary HTTP server, loads each garden via the individual viewer URL (`?individual=1&preview=1&embed=1&manifest=...&garden=...`), waits for Three.js to render, and captures a screenshot.
 - After generating, update `apps/gardens/catalog.json` thumbnail references if paths changed, then commit and push.
 

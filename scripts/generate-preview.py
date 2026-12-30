@@ -3,7 +3,7 @@
 Generate preview/thumbnail images for pagoda garden scenes.
 
 Usage:
-    python3 scripts/generate-preview.py [--collection new-four|vision-trial|nano|flash] [--garden <id>] [--output <dir>]
+    python3 scripts/generate-preview.py [--collection qwen3.8-27b|qwen3.8-flash|nano] [--garden <id>] [--output <dir>]
 
 Requirements:
     pip install playwright
@@ -14,14 +14,14 @@ The script:
 2. For each garden in the specified collection, navigates to the individual viewer URL
 3. Waits for the Three.js scene to render
 4. Captures a screenshot at 960x640 (matching catalog thumbnail dimensions)
-5. Saves to apps/gardens/previews/<collection>/<garden-id>.png
+5. Saves to apps/gardens/previews/<collection>/<preview-id>.png
 
 Examples:
-    # Generate previews for all new-four pagodas
-    python3 scripts/generate-preview.py --collection new-four
+    # Generate previews for all Qwen 3.8 27B pagodas
+    python3 scripts/generate-preview.py --collection qwen3.8-27b
 
     # Generate preview for a specific garden
-    python3 scripts/generate-preview.py --collection new-four --garden snow-crane-retreat
+    python3 scripts/generate-preview.py --collection qwen3.8-27b --garden snow-crane-retreat
 
     # Generate with custom output directory
     python3 scripts/generate-preview.py --collection nano --output /tmp/previews
@@ -112,8 +112,17 @@ async def generate_previews(collection: str, garden_filter: str | None, output_d
         manifest = json.load(f)
 
     gardens = manifest["parcels"]
+    preview_prefix = {"qwen3.8-flash": "flash-", "nano": "nano-"}.get(collection, "")
     if garden_filter:
-        gardens = [g for g in gardens if g["id"] == garden_filter]
+        gardens = [
+            g for g in gardens
+            if g["id"] == garden_filter
+            or (
+                preview_prefix
+                and g["id"].startswith(preview_prefix)
+                and g["id"][len(preview_prefix):] == garden_filter
+            )
+        ]
         if not gardens:
             print(f"Error: garden '{garden_filter}' not found in {collection}")
             return 1
@@ -149,7 +158,10 @@ async def generate_previews(collection: str, garden_filter: str | None, output_d
 
             for garden in gardens:
                 garden_id = garden["id"]
-                output_path = target_dir / f"{garden_id}.png"
+                preview_id = garden_id
+                if preview_prefix and garden_id.startswith(preview_prefix):
+                    preview_id = garden_id[len(preview_prefix):]
+                output_path = target_dir / f"{preview_id}.png"
                 try:
                     await capture_preview(browser, base_url, collection, garden_id, output_path)
                 except Exception as e:
@@ -171,9 +183,9 @@ def main():
     )
     parser.add_argument(
         "--collection",
-        choices=["new-four", "vision-trial", "nano", "flash"],
-        default="new-four",
-        help="Collection to generate previews for (default: new-four)"
+        choices=["qwen3.8-27b", "qwen3.8-flash", "nano"],
+        default="qwen3.8-27b",
+        help="Collection to generate previews for (default: qwen3.8-27b)"
     )
     parser.add_argument(
         "--garden",

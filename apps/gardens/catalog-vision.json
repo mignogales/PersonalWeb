@@ -17,13 +17,13 @@
         {
           "id": "vision-trial",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=jade-cloud-monastery",
-          "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=jade-cloud-monastery",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=jade-cloud-monastery",
+          "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=jade-cloud-monastery",
           "model": "Qwen3.8 \u00b7 visually refined"
         }
       ],
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=jade-cloud-monastery",
-      "thumbnail": "previews/vision-trial/jade-cloud-monastery.png?v=20261022",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=jade-cloud-monastery",
+      "thumbnail": "previews/qwen3.8-27b/jade-cloud-monastery.png?v=20261022",
       "model": "Qwen3.8 \u00b7 visually refined"
     },
     {
@@ -38,14 +38,14 @@
       "number": 2,
       "season": "Lake / blue hour",
       "status": "draft",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=moonwater-pavilion",
-      "thumbnail": "previews/vision-trial/moonwater-pavilion.png?v=20261022",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=moonwater-pavilion",
+      "thumbnail": "previews/qwen3.8-27b/moonwater-pavilion.png?v=20261022",
       "drafts": [
         {
           "id": "vision-trial",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=moonwater-pavilion",
-          "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=moonwater-pavilion",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=moonwater-pavilion",
+          "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=moonwater-pavilion",
           "model": "Qwen3.8 \u00b7 visually refined"
         }
       ],
@@ -67,13 +67,13 @@
         {
           "id": "vision-trial",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=ember-maple-sanctuary",
-          "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=ember-maple-sanctuary",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=ember-maple-sanctuary",
+          "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=ember-maple-sanctuary",
           "model": "Qwen3.8 \u00b7 visually refined"
         }
       ],
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=ember-maple-sanctuary",
-      "thumbnail": "previews/vision-trial/ember-maple-sanctuary.png?v=20261022",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=ember-maple-sanctuary",
+      "thumbnail": "previews/qwen3.8-27b/ember-maple-sanctuary.png?v=20261022",
       "model": "Qwen3.8 \u00b7 visually refined"
     },
     {
@@ -88,14 +88,14 @@
       "number": 4,
       "season": "Spring / blossom",
       "status": "draft",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=wisteria-cascade",
-      "thumbnail": "previews/vision-trial/wisteria-cascade.png?v=20261022",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=wisteria-cascade",
+      "thumbnail": "previews/qwen3.8-27b/wisteria-cascade.png?v=20261022",
       "drafts": [
         {
           "id": "vision-trial",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=wisteria-cascade",
-          "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/vision-trial/manifest.json&garden=wisteria-cascade",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=wisteria-cascade",
+          "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=wisteria-cascade",
           "model": "Qwen3.8 \u00b7 visually refined"
         }
       ],
@@ -113,15 +113,15 @@
       ],
       "description": "Snow terraces, silver-blue roofs, pine groves and a crane-inspired gate.",
       "status": "draft",
-      "thumbnail": "previews/new-four/snow-crane-retreat.png?v=20261022",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/new-four/manifest.json&garden=snow-crane-retreat",
+      "thumbnail": "previews/qwen3.8-27b/snow-crane-retreat.png?v=20261022",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=snow-crane-retreat",
       "model": "Qwen3.8 \u00b7 visually refined",
       "drafts": [
         {
           "id": "autonomous-final",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/new-four/manifest.json&garden=snow-crane-retreat",
-          "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/new-four/manifest.json&garden=snow-crane-retreat",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=snow-crane-retreat",
+          "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=snow-crane-retreat",
           "model": "Qwen3.8 \u00b7 visually refined"
         }
       ]
@@ -138,15 +138,15 @@
       ],
       "description": "Copper roofs, sandstone courts, palms and turquoise water channels.",
       "status": "draft",
-      "thumbnail": "previews/new-four/amber-dune-temple.png?v=20261022",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/new-four/manifest.json&garden=amber-dune-temple",
+      "thumbnail": "previews/qwen3.8-27b/amber-dune-temple.png?v=20261022",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=amber-dune-temple",
       "model": "Qwen3.8 \u00b7 visually refined",
       "drafts": [
         {
           "id": "autonomous-final",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/new-four/manifest.json&garden=amber-dune-temple",
-          "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/new-four/manifest.json&garden=amber-dune-temple",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=amber-dune-temple",
+          "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=amber-dune-temple",
           "model": "Qwen3.8 \u00b7 visually refined"
         }
       ]
@@ -163,15 +163,15 @@
       ],
       "description": "Bronze eaves above a dark tower, dense tropical planting and rain gardens.",
       "status": "draft",
-      "thumbnail": "previews/new-four/obsidian-rain-sanctuary.png?v=20261022",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/new-four/manifest.json&garden=obsidian-rain-sanctuary",
+      "thumbnail": "previews/qwen3.8-27b/obsidian-rain-sanctuary.png?v=20261022",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=obsidian-rain-sanctuary",
       "model": "Qwen3.8 \u00b7 visually refined",
       "drafts": [
         {
           "id": "autonomous-final",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/new-four/manifest.json&garden=obsidian-rain-sanctuary",
-          "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/new-four/manifest.json&garden=obsidian-rain-sanctuary",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=obsidian-rain-sanctuary",
+          "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=obsidian-rain-sanctuary",
           "model": "Qwen3.8 \u00b7 visually refined"
         }
       ]
@@ -188,15 +188,15 @@
       ],
       "description": "Coral and pearl tiers, tidal pools and curved boardwalks. Experimental draft; some floating foliage remains.",
       "status": "draft",
-      "thumbnail": "previews/new-four/coral-tide-pavilion.png?v=20261022",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/new-four/manifest.json&garden=coral-tide-pavilion",
+      "thumbnail": "previews/qwen3.8-27b/coral-tide-pavilion.png?v=20261022",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=coral-tide-pavilion",
       "model": "Qwen3.8 \u00b7 visually refined",
       "drafts": [
         {
           "id": "autonomous-final",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/new-four/manifest.json&garden=coral-tide-pavilion",
-          "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/new-four/manifest.json&garden=coral-tide-pavilion",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=coral-tide-pavilion",
+          "viewer_page": "/apps/detailed-gardens/?individual=1&embed=1&manifest=/apps/detailed-gardens/qwen3.8-27b/manifest.json&garden=coral-tide-pavilion",
           "model": "Qwen3.8 \u00b7 visually refined"
         }
       ]
@@ -217,13 +217,13 @@
         {
           "id": "flash-selected-round-6",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-jade-cloud-monastery",
-          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-jade-cloud-monastery&individual=1&embed=1",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-jade-cloud-monastery",
+          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-jade-cloud-monastery&individual=1&embed=1",
           "model": "Qwen3.8 Flash Next \u00b7 selected refinement"
         }
       ],
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-jade-cloud-monastery",
-      "thumbnail": "previews/flash/jade-cloud-monastery.png?v=selected-20261105",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-jade-cloud-monastery",
+      "thumbnail": "previews/qwen3.8-flash/jade-cloud-monastery.png?v=selected-20261105",
       "model": "Qwen3.8 Flash Next \u00b7 selected refinement",
       "collection": "flash"
     },
@@ -239,14 +239,14 @@
       "number": 2,
       "season": "Lake / blue hour",
       "status": "draft",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-moonwater-pavilion",
-      "thumbnail": "previews/flash/moonwater-pavilion.png?v=selected-20261105",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-moonwater-pavilion",
+      "thumbnail": "previews/qwen3.8-flash/moonwater-pavilion.png?v=selected-20261105",
       "drafts": [
         {
           "id": "flash-selected-round-6",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-moonwater-pavilion",
-          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-moonwater-pavilion&individual=1&embed=1",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-moonwater-pavilion",
+          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-moonwater-pavilion&individual=1&embed=1",
           "model": "Qwen3.8 Flash Next \u00b7 selected refinement"
         }
       ],
@@ -269,13 +269,13 @@
         {
           "id": "flash-selected-round-6",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-ember-maple-sanctuary",
-          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-ember-maple-sanctuary&individual=1&embed=1",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-ember-maple-sanctuary",
+          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-ember-maple-sanctuary&individual=1&embed=1",
           "model": "Qwen3.8 Flash Next \u00b7 selected refinement"
         }
       ],
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-ember-maple-sanctuary",
-      "thumbnail": "previews/flash/ember-maple-sanctuary.png?v=selected-20261105",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-ember-maple-sanctuary",
+      "thumbnail": "previews/qwen3.8-flash/ember-maple-sanctuary.png?v=selected-20261105",
       "model": "Qwen3.8 Flash Next \u00b7 selected refinement",
       "collection": "flash"
     },
@@ -291,14 +291,14 @@
       "number": 4,
       "season": "Spring / blossom",
       "status": "draft",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-wisteria-cascade",
-      "thumbnail": "previews/flash/wisteria-cascade.png?v=selected-20261105",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-wisteria-cascade",
+      "thumbnail": "previews/qwen3.8-flash/wisteria-cascade.png?v=selected-20261105",
       "drafts": [
         {
           "id": "flash-selected-round-6",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-wisteria-cascade",
-          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-wisteria-cascade&individual=1&embed=1",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-wisteria-cascade",
+          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-wisteria-cascade&individual=1&embed=1",
           "model": "Qwen3.8 Flash Next \u00b7 selected refinement"
         }
       ],
@@ -317,15 +317,15 @@
       ],
       "description": "Snow terraces, silver-blue roofs, pine groves and a crane-inspired gate.",
       "status": "draft",
-      "thumbnail": "previews/flash/snow-crane-retreat.png?v=selected-20261105",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-snow-crane-retreat",
+      "thumbnail": "previews/qwen3.8-flash/snow-crane-retreat.png?v=selected-20261105",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-snow-crane-retreat",
       "model": "Qwen3.8 Flash Next \u00b7 selected refinement",
       "drafts": [
         {
           "id": "flash-selected-round-6",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-snow-crane-retreat",
-          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-snow-crane-retreat&individual=1&embed=1",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-snow-crane-retreat",
+          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-snow-crane-retreat&individual=1&embed=1",
           "model": "Qwen3.8 Flash Next \u00b7 selected refinement"
         }
       ],
@@ -343,15 +343,15 @@
       ],
       "description": "Copper roofs, sandstone courts, palms and turquoise water channels.",
       "status": "draft",
-      "thumbnail": "previews/flash/amber-dune-temple.png?v=selected-20261105",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-amber-dune-temple",
+      "thumbnail": "previews/qwen3.8-flash/amber-dune-temple.png?v=selected-20261105",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-amber-dune-temple",
       "model": "Qwen3.8 Flash Next \u00b7 selected refinement",
       "drafts": [
         {
           "id": "flash-selected-round-6",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-amber-dune-temple",
-          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-amber-dune-temple&individual=1&embed=1",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-amber-dune-temple",
+          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-amber-dune-temple&individual=1&embed=1",
           "model": "Qwen3.8 Flash Next \u00b7 selected refinement"
         }
       ],
@@ -369,15 +369,15 @@
       ],
       "description": "Bronze eaves above a dark tower, dense tropical planting and rain gardens.",
       "status": "draft",
-      "thumbnail": "previews/flash/obsidian-rain-sanctuary.png?v=selected-20261105",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-obsidian-rain-sanctuary",
+      "thumbnail": "previews/qwen3.8-flash/obsidian-rain-sanctuary.png?v=selected-20261105",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-obsidian-rain-sanctuary",
       "model": "Qwen3.8 Flash Next \u00b7 selected refinement",
       "drafts": [
         {
           "id": "flash-selected-round-6",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-obsidian-rain-sanctuary",
-          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-obsidian-rain-sanctuary&individual=1&embed=1",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-obsidian-rain-sanctuary",
+          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-obsidian-rain-sanctuary&individual=1&embed=1",
           "model": "Qwen3.8 Flash Next \u00b7 selected refinement"
         }
       ],
@@ -395,15 +395,15 @@
       ],
       "description": "Coral and pearl tiers, tidal pools and curved boardwalks, refined with Qwen Flash.",
       "status": "draft",
-      "thumbnail": "previews/flash/coral-tide-pavilion.png?v=selected-20261105",
-      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-coral-tide-pavilion",
+      "thumbnail": "previews/qwen3.8-flash/coral-tide-pavilion.png?v=selected-20261105",
+      "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-coral-tide-pavilion",
       "model": "Qwen3.8 Flash Next \u00b7 selected refinement",
       "drafts": [
         {
           "id": "flash-selected-round-6",
           "status": "ready",
-          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-coral-tide-pavilion",
-          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/flash/manifest.json&garden=flash-coral-tide-pavilion&individual=1&embed=1",
+          "page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-coral-tide-pavilion",
+          "viewer_page": "/apps/detailed-gardens/?manifest=/apps/detailed-gardens/qwen3.8-flash/manifest.json&garden=flash-coral-tide-pavilion&individual=1&embed=1",
           "model": "Qwen3.8 Flash Next \u00b7 selected refinement"
         }
       ],

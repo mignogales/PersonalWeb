@@ -3,13 +3,13 @@
   const root = '/apps/gardens/';
   const list = document.getElementById('garden-list');
   const count = document.getElementById('collection-count');
-  const names = { original: 'Qwen 3.8 27B', flash: 'Qwen Flash', nano: 'Mistral 5 Nano' };
+  const names = { original: 'Qwen 3.8 27B', flash: 'Qwen 3.8 Flash', nano: 'Mistral 5 Nano' };
   const modelName = garden => names[garden.collection || 'original'] || garden.model;
   const gardenURL = garden => root + '?garden=' + encodeURIComponent(garden.id);
+  const manifestFolders = { original: 'qwen3.8-27b', flash: 'qwen3.8-flash', nano: 'nano' };
   function walkURL(collection) {
-    const base = '/apps/detailed-gardens/?walk=1';
-    return ['flash', 'nano'].includes(collection)
-      ? base + '&manifest=/apps/detailed-gardens/' + collection + '/manifest.json' : base;
+    const folder = manifestFolders[collection] || manifestFolders.original;
+    return '/apps/detailed-gardens/?walk=1&manifest=/apps/detailed-gardens/' + folder + '/manifest.json';
   }
   let gardens = [];
   let filter = 'all';
@@ -101,7 +101,6 @@
     const walk = document.getElementById('walk-all');
     walk.href = walkURL(selected);
     walk.textContent = 'Walk all eight' + (compare ? ' Qwen gardens' : '') + ' →';
-    document.getElementById('walk-new').hidden = selected !== 'original';
   }
 
   function showGarden(garden) {
