@@ -88,14 +88,20 @@ function createComponent(THREE) {
   addInst(sq, mBr, nose, true);
   const decks = [], fasc = []; for (let i = 0; i < 5; i++) { const dw = (HW[i] + 1.15) * 2; decks.push([0, F[i] - 0.15, 0, dw, 0.3, dw, 0]); fasc.push([0, F[i] - 0.36, 0, dw + 0.08, 0.08, dw + 0.08, 0]); }
   addInst(sq, mBM, decks, true); addInst(sq, mBrD, fasc, true);
-  const colG = new THREE.CylinderGeometry(0.22, 0.24, 1, 10); const cols = [], bases = [], caps = [], brk = [];
+  const colG = new THREE.CylinderGeometry(0.22, 0.24, 1, 10); const cols = [], bases = [], brk1 = [], brk2 = [], brk3 = [], acc1 = [], acc2 = [];
   for (let i = 0; i < 5; i++) {
     const hw = HW[i]; const k = Math.max(2, Math.round((2 * hw) / 2.2));
-    function put(x, z) { cols.push([x, F[i] + 2.0, z, 1, 4.0, 1, 0]); bases.push([x, F[i] + 0.12, z, 0.55, 0.24, 0.55, 0]); caps.push([x, F[i] + 3.94, z, 0.6, 0.18, 0.6, 0]); brk.push([x, F[i] + 4.12, z, 0.74, 0.14, 0.74, 0]); }
+    function put(x, z) { cols.push([x, F[i] + 2.0, z, 1, 4.0, 1, 0]); bases.push([x, F[i] + 0.12, z, 0.55, 0.24, 0.55, 0]);
+      brk1.push([x, F[i] + 3.80, z, 0.74, 0.12, 0.74, 0]); acc1.push([x, F[i] + 3.88, z, 0.30, 0.06, 0.30, 0]);
+      brk2.push([x, F[i] + 3.96, z, 0.60, 0.12, 0.60, 0]); acc2.push([x, F[i] + 4.04, z, 0.24, 0.06, 0.24, 0]);
+      brk3.push([x, F[i] + 4.12, z, 0.46, 0.12, 0.46, 0]); }
     for (let j = 0; j <= k; j++) { const v = -hw + (2 * hw) * (j / k); if (!(i === 0 && Math.abs(v) < 1.5)) put(v, -hw); put(v, hw); }
     for (let j = 1; j < k; j++) { const v = -hw + (2 * hw) * (j / k); put(-hw, v); put(hw, v); }
   }
-  addInst(colG, mT, cols, true); addInst(sq, mBrD, bases, true); addInst(sq, mBr, caps, true); addInst(sq, mBrD, brk, true);
+  addInst(colG, mT, cols, true); addInst(sq, mBrD, bases, true);
+  addInst(sq, mBrD, brk1, true); addInst(sq, mBr, acc1, true);
+  addInst(sq, mBrD, brk2, true); addInst(sq, mBr, acc2, true);
+  addInst(sq, mBr, brk3, true);
   const beams = []; for (let i = 0; i < 5; i++) { const hw = HW[i]; beams.push([0, F[i] + 4.24, -hw, hw * 2 + 0.7, 0.24, 0.5, 0]); beams.push([0, F[i] + 4.24, hw, hw * 2 + 0.7, 0.24, 0.5, 0]); beams.push([-hw, F[i] + 4.24, 0, 0.5, 0.24, hw * 2 + 0.7, 0]); beams.push([hw, F[i] + 4.24, 0, 0.5, 0.24, hw * 2 + 0.7, 0]); }
   addInst(sq, mTD, beams, true);
   const rise = 1.7 / 7, dep = 11 / 7, st = []; for (let i = 0; i < 7; i++) { const top = 0.3 + (i + 1) * rise; st.push([0, top / 2, -20 + (i + 0.5) * dep, 3.4, top, dep, 0]); }
@@ -128,16 +134,24 @@ function createComponent(THREE) {
   const d = new THREE.Object3D(); const UP = new THREE.Vector3(0, 1, 0);
   function addInst(geo, mat, items) { if (!items.length) return; const im = new THREE.InstancedMesh(geo, mat, items.length); for (let i = 0; i < items.length; i++) { const it = items[i]; d.position.set(it[0], it[1], it[2]); d.quaternion.copy(it[3]); d.scale.set(it[4], it[5], it[6]); d.updateMatrix(); im.setMatrixAt(i, d.matrix); } im.instanceMatrix.needsUpdate = true; if (im.computeBoundingSphere) im.computeBoundingSphere(); im.userData.collidable = true; g.add(im); return im; }
   function qd(x, y, z) { const l = Math.hypot(x, y, z) || 1; return new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(x / l, y / l, z / l)); }
-  const ribs = [], edges = [], tails = [], corners = []; const N = 20;
+  const ribs = [], edges = [], tails = [], corners = [], tiles = []; const N = 20;
   for (let r = 0; r < RH.length; r++) {
     const h = RH[r], b = RB[r];
     const lines = [{ u: 0, dz: 1 }, { u: 0.45, dz: 1 }, { u: -0.45, dz: 1 }, { v: 0, dz: 0 }, { v: 0.45, dz: 0 }, { v: -0.45, dz: 0 }];
     for (const ln of lines) { for (let s = 0; s < 6; s++) { const t0 = -1 + (2 * s) / 6, t1 = -1 + (2 * (s + 1)) / 6; let ax, ay, az, bx, by, bz; if (ln.dz) { ax = ln.u * h; az = t0 * h; bx = ln.u * h; bz = t1 * h; ay = rh(ln.u, t0, b); by = rh(ln.u, t1, b); } else { az = ln.v * h; ax = t0 * h; bz = ln.v * h; bx = t1 * h; ay = rh(t0, ln.v, b); by = rh(t1, ln.v, b); } const len = Math.hypot(bx - ax, by - ay, bz - az) + 0.02; ribs.push([(ax + bx) / 2, (ay + by) / 2 + 0.015, (az + bz) / 2, qd(bx - ax, by - ay, bz - az), 0.07, len, 0.05]); } }
+    for (const f of [0.85, 0.70, 0.55, 0.40, 0.25, 0.10]) { const seg = 8;
+      for (let s = 0; s < seg; s++) { const u0 = -f + (2 * f * s) / seg, u1 = -f + (2 * f * (s + 1)) / seg;
+        let ax = u0 * h, az = f * h, bx = u1 * h, bz = f * h; let ay = rh(u0, f, b), by = rh(u1, f, b); let len = Math.hypot(bx - ax, by - ay, bz - az) + 0.02; tiles.push([(ax + bx) / 2, (ay + by) / 2 + 0.01, (az + bz) / 2, qd(bx - ax, by - ay, bz - az), 0.05, len, 0.04]);
+        ax = u0 * h; az = -f * h; bx = u1 * h; bz = -f * h; ay = rh(u0, -f, b); by = rh(u1, -f, b); len = Math.hypot(bx - ax, by - ay, bz - az) + 0.02; tiles.push([(ax + bx) / 2, (ay + by) / 2 + 0.01, (az + bz) / 2, qd(bx - ax, by - ay, bz - az), 0.05, len, 0.04]);
+        let vx0 = f - (2 * f * s) / seg, vx1 = f - (2 * f * (s + 1)) / seg;
+        ax = f * h; az = vx0 * h; bx = f * h; bz = vx1 * h; ay = rh(f, vx0, b); by = rh(f, vx1, b); len = Math.hypot(bx - ax, by - ay, bz - az) + 0.02; tiles.push([(ax + bx) / 2, (ay + by) / 2 + 0.01, (az + bz) / 2, qd(bx - ax, by - ay, bz - az), 0.05, len, 0.04]);
+        ax = -f * h; az = vx0 * h; bx = -f * h; bz = vx1 * h; ay = rh(-f, vx0, b); by = rh(-f, vx1, b); len = Math.hypot(bx - ax, by - ay, bz - az) + 0.02; tiles.push([(ax + bx) / 2, (ay + by) / 2 + 0.01, (az + bz) / 2, qd(bx - ax, by - ay, bz - az), 0.05, len, 0.04]); }
+    }
     for (const vv of [-1, 1]) for (let s = 0; s < N; s++) { const u0 = -1 + (2 * s) / N, u1 = -1 + (2 * (s + 1)) / N; const ax = u0 * h, az = vv * h, bx = u1 * h, bz = vv * h; const ay = rh(u0, vv, b), by = rh(u1, vv, b); const len = Math.hypot(bx - ax, by - ay, bz - az) + 0.02; edges.push([(ax + bx) / 2, (ay + by) / 2 - 0.02, (az + bz) / 2, qd(bx - ax, by - ay, bz - az), 0.16, len, 0.06]); }
     for (const uu of [-1, 1]) for (let s = 0; s < N; s++) { const v0 = -1 + (2 * s) / N, v1 = -1 + (2 * (s + 1)) / N; const ax = uu * h, az = v0 * h, bx = uu * h, bz = v1 * h; const ay = rh(uu, v0, b), by = rh(uu, v1, b); const len = Math.hypot(bx - ax, by - ay, bz - az) + 0.02; edges.push([(ax + bx) / 2, (ay + by) / 2 - 0.02, (az + bz) / 2, qd(bx - ax, by - ay, bz - az), 0.16, len, 0.06]); }
     for (const sx of [1, -1]) for (const sz of [1, -1]) { const yc = rh(1, 1, b); tails.push([sx * h, yc + 0.12, sz * h, qd(sx * 0.75, 0.85, sz * 0.75), 0.16, 1.1, 0.3]); corners.push([sx * (h + 0.55), yc + 0.62, sz * (h + 0.55), new THREE.Quaternion(), 0.3, 0.3, 0.3]); }
   }
-  addInst(new THREE.BoxGeometry(1, 1, 1), mRib, ribs); addInst(new THREE.BoxGeometry(1, 1, 1), mGold, edges); addInst(new THREE.BoxGeometry(1, 1, 1), mTail, tails); addInst(new THREE.SphereGeometry(0.5, 10, 8), mGold, corners);
+  addInst(new THREE.BoxGeometry(1, 1, 1), mRib, ribs); addInst(new THREE.BoxGeometry(1, 1, 1), mRib, tiles); addInst(new THREE.BoxGeometry(1, 1, 1), mGold, edges); addInst(new THREE.BoxGeometry(1, 1, 1), mTail, tails); addInst(new THREE.SphereGeometry(0.5, 10, 8), mGold, corners);
   const topY = RB[4] + 1.5;
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 0.7, 8), mGold); shaft.position.y = topY + 0.35; shaft.userData.collidable = true;
   const orb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), mGold); orb.position.y = topY + 0.85; orb.userData.collidable = true;

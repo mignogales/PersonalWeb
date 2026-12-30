@@ -196,13 +196,18 @@ function createComponent(THREE) {
     trimM.push(compose(er, f + 4.02, 0, 0.34, 0.08, er * 2 + 0.05));
     trimM.push(compose(-er, f + 4.02, 0, 0.34, 0.08, er * 2 + 0.05));
 
-    // two-tier bracket capitals at every column; upper tier is wider than the
+    // three-tier stepped bracket capitals at every column; upper tier is wider than the
     // column so it visibly bridges the 0.35m gap into the eave beam ring,
     // replacing the old hidden 0.45 stubs (and the orphan block over the door).
     for (const c of cols) {
       if (i === 0 && c[0] === 0 && c[1] === -w) continue;
-      brkM.push(compose(c[0], f + 3.62, c[1], 0.74, 0.16, 0.74));
-      brkM.push(compose(c[0], f + 3.78, c[1], 0.94, 0.16, 0.94));
+      brkM.push(compose(c[0], f + 3.58, c[1], 0.80, 0.14, 0.80));   // bottom widest
+      brkM.push(compose(c[0], f + 3.70, c[1], 0.68, 0.12, 0.68));   // middle
+      brkM.push(compose(c[0], f + 3.80, c[1], 0.56, 0.10, 0.56));   // top narrowest
+      topBrkM.push(compose(c[0] - 0.20, f + 3.64, c[1], 0.12, 0.10, 0.12)); // accent blocks
+      topBrkM.push(compose(c[0] + 0.20, f + 3.64, c[1], 0.12, 0.10, 0.12));
+      topBrkM.push(compose(c[0], f + 3.64, c[1] - 0.20, 0.12, 0.10, 0.12));
+      topBrkM.push(compose(c[0], f + 3.64, c[1] + 0.20, 0.12, 0.10, 0.12));
     }
 
     // balcony load path: continuous edge stringers just under the deck,
@@ -319,7 +324,7 @@ function createComponent(THREE) {
     group.add(im);
   }
 
-  const edgeM = [], cornerM = [], ribM = [], N = 20;
+  const edgeM = [], cornerM = [], ribM = [], tileRowM = [], N = 20;
   for (let r = 0; r < roofHalf.length; r++) {
     const h = roofHalf[r], base = roofBase[r];
     for (const v of [-1, 1]) for (let s = 0; s < N; s++) {
@@ -341,11 +346,36 @@ function createComponent(THREE) {
         ribM.push(compose(um * h, roofHeight(um, line.v, base) - 0.025, line.v * h, (u1 - u0) * h + 0.01, 0.04, 0.08));
       }
     }
+    // horizontal tile row lines (concentric squares at increasing heights)
+    for (const c of [0.85, 0.70, 0.55, 0.40, 0.25, 0.10]) {
+      const per = 12;
+      // top edge (z = c*h)
+      for (let s = 0; s < per; s++) {
+        const u0 = -c + (2 * c * s) / per, u1 = -c + (2 * c * (s + 1)) / per, um = (u0 + u1) / 2;
+        tileRowM.push(compose(um * h, roofHeight(um, c, base) + 0.01, c * h, (u1 - u0) * h + 0.01, 0.03, 0.06));
+      }
+      // right edge (x = c*h)
+      for (let s = 0; s < per; s++) {
+        const v0 = c - (2 * c * s) / per, v1 = c - (2 * c * (s + 1)) / per, vm = (v0 + v1) / 2;
+        tileRowM.push(compose(c * h, roofHeight(c, vm, base) + 0.01, vm * h, 0.06, 0.03, (v0 - v1) * h + 0.01, Math.PI / 2));
+      }
+      // bottom edge (z = -c*h)
+      for (let s = 0; s < per; s++) {
+        const u0 = c - (2 * c * s) / per, u1 = c - (2 * c * (s + 1)) / per, um = (u0 + u1) / 2;
+        tileRowM.push(compose(um * h, roofHeight(um, -c, base) + 0.01, -c * h, (u0 - u1) * h + 0.01, 0.03, 0.06));
+      }
+      // left edge (x = -c*h)
+      for (let s = 0; s < per; s++) {
+        const v0 = -c + (2 * c * s) / per, v1 = -c + (2 * c * (s + 1)) / per, vm = (v0 + v1) / 2;
+        tileRowM.push(compose(-c * h, roofHeight(-c, vm, base) + 0.01, vm * h, 0.06, 0.03, (v1 - v0) * h + 0.01, Math.PI / 2));
+      }
+    }
   }
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
   addInstanced(boxGeo, goldMat, edgeM);
   addInstanced(new THREE.SphereGeometry(0.18, 10, 8), goldMat, cornerM);
   addInstanced(boxGeo, ribMat, ribM);
+  addInstanced(boxGeo, ribMat, tileRowM);
 
   // ---- small gold finial at top center ----
   const topCenterY = roofBase[4] + 1.5;
