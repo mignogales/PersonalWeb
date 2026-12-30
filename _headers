@@ -1,19 +1,31 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+
 /apps/gardens/buildings/*
+  ! Referrer-Policy
+  ! X-Content-Type-Options
   Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
 
 /apps/gardens/views/*
+  ! Referrer-Policy
+  ! X-Content-Type-Options
   Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://personal.miguelnogales.com/apps/gardens/scene-bridge.js https://cdn.jsdelivr.net/npm/three@0.180.0/; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
 
 
 /apps/gardens/scene-bridge.js
+  ! X-Content-Type-Options
   Access-Control-Allow-Origin: *
   X-Content-Type-Options: nosniff
 
 /apps/detailed-gardens/nano/*
+  ! Referrer-Policy
+  ! X-Content-Type-Options
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
 
@@ -66,6 +78,8 @@
   Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; worker-src 'none'
 
 /apps/inkcheck/*
+  ! Referrer-Policy
+  ! X-Content-Type-Options
   Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer

@@ -58,6 +58,9 @@ test('chat worker requires shared grant and injects the server-only test passwor
     assert.equal((await worker.fetch(browser.clone(),env)).status,403);
     apps = ['chat'];
     assert.equal((await worker.fetch(browser.clone(),env)).status,200);
+    const limited = await worker.fetch(browser.clone(), { ...env, PERSONAL_LOGIN_LIMITER: { async limit({ key }) { assert.equal(key, 'chat:test'); return { success: false }; } } });
+    assert.equal(limited.status, 429);
+    assert.equal(limited.headers.get('Retry-After'), '60');
   } finally {globalThis.fetch = previous;}
 });
 test('preserves existing worker routes', async () => {

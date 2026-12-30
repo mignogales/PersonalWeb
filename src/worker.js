@@ -33,6 +33,11 @@ export default {
       const identity = await sharedIdentity(request);
       if (!identity) return Response.json({ error: "Sign in required" }, { status: 401 });
       if (!identity.apps.includes("chat")) return Response.json({ error: "No access to Chat Lab" }, { status: 403 });
+      const limiter = env.CHAT_LIMITER || env.PERSONAL_LOGIN_LIMITER;
+      if (limiter) {
+        const { success } = await limiter.limit({ key: `chat:${identity.user.id}` });
+        if (!success) return Response.json({ error: "Demasiados mensajes seguidos. Espera un minuto." }, { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": "60" } });
+      }
       const headers = new Headers(request.headers);
       headers.set("X-Chat-Password", env.CHAT_TEST_PASSWORD || "");
       return handleChat(new Request(request, { headers }), env);

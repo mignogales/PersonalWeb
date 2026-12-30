@@ -161,11 +161,11 @@ function renderLogs(logs) {
             <div class="log-head">
               <span>Weight</span>
               <div class="log-actions">
-                <span>${formatDate(log.timestamp)}</span>
-                <button class="danger ghost delete-log" type="button" data-log-type="weight" data-log-id="${log.id}">Delete</button>
+                <span>${escapeHtml(formatDate(log.timestamp))}</span>
+                <button class="danger ghost delete-log" type="button" data-log-type="weight" data-log-id="${escapeHtml(log.id)}">Delete</button>
               </div>
             </div>
-            <strong>${log.weight_kg} kg</strong>
+            <strong>${escapeHtml(log.weight_kg)} kg</strong>
             <p class="muted">${escapeHtml(log.transcript || "")}</p>
           </article>
         `;
@@ -173,7 +173,7 @@ function renderLogs(logs) {
       const rows = log.items
         .map(
           (item) => `
-            <tr data-food-item-id="${item.id}">
+            <tr data-food-item-id="${escapeHtml(item.id)}">
               <td data-label="Food item">
                 <input
                   class="table-input food-item-name"
@@ -189,16 +189,16 @@ function renderLogs(logs) {
                     min="0.1"
                     max="10000"
                     step="0.1"
-                    value="${item.amount_g ?? ""}"
+                    value="${escapeHtml(item.amount_g ?? "")}"
                     aria-label="Amount in grams"
                   />
                   <span>g</span>
                 </div>
               </td>
-              <td data-label="Calories">${item.calories ?? "-"}</td>
-              <td data-label="Protein">${item.protein_g ?? "-"}</td>
-              <td data-label="Carbs">${item.carbs_g ?? "-"}</td>
-              <td data-label="Fat">${item.fat_g ?? "-"}</td>
+              <td data-label="Calories">${escapeHtml(item.calories ?? "-")}</td>
+              <td data-label="Protein">${escapeHtml(item.protein_g ?? "-")}</td>
+              <td data-label="Carbs">${escapeHtml(item.carbs_g ?? "-")}</td>
+              <td data-label="Fat">${escapeHtml(item.fat_g ?? "-")}</td>
               <td data-label="Status" class="${item.status === "resolved" ? "" : "flag"}">${escapeHtml(item.status)}</td>
               <td data-label="Actions"><button class="secondary save-food-item" type="button">Save changes</button></td>
             </tr>
@@ -210,15 +210,15 @@ function renderLogs(logs) {
           <div class="log-head">
             <span>Food</span>
             <div class="log-actions">
-              <span>${formatDate(log.timestamp)}</span>
-              <button class="danger ghost delete-log" type="button" data-log-type="food" data-log-id="${log.id}">Delete</button>
+              <span>${escapeHtml(formatDate(log.timestamp))}</span>
+              <button class="danger ghost delete-log" type="button" data-log-type="food" data-log-id="${escapeHtml(log.id)}">Delete</button>
             </div>
           </div>
           <table class="item-table">
             <thead><tr><th>Item</th><th>Amount</th><th>kcal</th><th>P</th><th>C</th><th>F</th><th>Status</th><th></th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
-          <p class="muted">${log.total_summary.calories} kcal total from resolved items.</p>
+          <p class="muted">${escapeHtml(log.total_summary.calories)} kcal total from resolved items.</p>
         </article>
       `;
     })
@@ -246,9 +246,9 @@ function renderSummary(summary) {
     .map(
       (day) => `
         <article class="day-item">
-          <span class="muted">${day.day}</span>
-          <strong>${day.calories} kcal</strong>
-          <span class="muted">P ${day.protein_g} g · C ${day.carbs_g} g · F ${day.fat_g} g</span>
+          <span class="muted">${escapeHtml(day.day)}</span>
+          <strong>${escapeHtml(day.calories)} kcal</strong>
+          <span class="muted">P ${escapeHtml(day.protein_g)} g · C ${escapeHtml(day.carbs_g)} g · F ${escapeHtml(day.fat_g)} g</span>
         </article>
       `,
     )
@@ -288,7 +288,7 @@ function renderCalorieChart(daily, target) {
       const x = padding.left + index * (barWidth + barGap);
       const y = yFor(calories);
       const h = padding.top + chartHeight - y;
-      const label = formatShortDay(day.day);
+      const label = escapeHtml(formatShortDay(day.day));
       return `
         <g>
           <rect class="bar" x="${x}" y="${y}" width="${barWidth}" height="${h}" rx="4"></rect>
@@ -337,7 +337,7 @@ function renderProteinChart(daily, target) {
       const x = padding.left + index * (barWidth + barGap);
       const y = yFor(protein);
       const h = padding.top + chartHeight - y;
-      const label = formatShortDay(day.day);
+      const label = escapeHtml(formatShortDay(day.day));
       return `
         <g>
           <rect class="bar protein-bar" x="${x}" y="${y}" width="${barWidth}" height="${h}" rx="4"></rect>
@@ -388,7 +388,7 @@ function renderWeightChart(weights) {
       return `
         <g>
           <circle class="line-dot" cx="${x}" cy="${y}" r="4"></circle>
-          <text class="axis-label" x="${x}" y="${height - 10}" text-anchor="middle">${formatShortDay(row.timestamp.slice(0, 10))}</text>
+          <text class="axis-label" x="${x}" y="${height - 10}" text-anchor="middle">${escapeHtml(formatShortDay(row.timestamp.slice(0, 10)))}</text>
         </g>
       `;
     })
@@ -667,7 +667,8 @@ function escapeHtml(value) {
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 }
 
 await checkApi();

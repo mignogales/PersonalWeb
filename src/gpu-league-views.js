@@ -162,13 +162,13 @@ function wireSparks() {
       const cx = P + (i * (W - 2 * P)) / (series.length - 1), cy = H - P - (series[i][1] / max) * (H - 2 * P);
       guide.setAttribute("x1", cx); guide.setAttribute("x2", cx); guide.setAttribute("visibility", "visible");
       dot.setAttribute("cx", cx); dot.setAttribute("cy", cy); dot.setAttribute("visibility", "visible");
-      showTip(e, \`\${series[i][0]} · <b>\${f1(series[i][1])}</b> pts\`);
+      showTip(e, \`\${esc(series[i][0])} · <b>\${f1(series[i][1])}</b> pts\`);
     });
     svg.addEventListener("mouseleave", () => { guide.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); hideTip(); });
   }
 }
 
-const badgeHtml = (r) => r.badges.map((b) => \`<span class="b" title="\${esc(b.label)}" data-tip="\${esc(b.label)}">\${b.emoji}</span>\`).join("");
+const badgeHtml = (r) => r.badges.map((b) => \`<span class="b" title="\${esc(b.label)}" data-tip="\${esc(b.label)}">\${esc(b.emoji)}</span>\`).join("");
 const nameHtml = (r) => r.listed ? esc(r.name) : \`<span class="anon">\${esc(r.name)}</span>\`;
 
 function renderPodium(board) {
