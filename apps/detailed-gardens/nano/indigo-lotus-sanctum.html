@@ -259,7 +259,7 @@
       // iris bed, scatter rocks
       // ------------------------------------------------------------------
       // Lotus clusters at fixed positions, clear of the bridge corridor.
-      const clusters = [[-8, 4], [8, -4], [-16, 6], [16, -6], [-22, 0], [22, 0], [-10, -6], [10, 6], [-18, -5], [18, 5]];
+      const clusters = [[-8, 4], [8, -4], [-16, 6], [16, -6], [-22, 0], [22, 0], [-10, -6], [10, 6], [-18, -5], [18, 5], [-12, 2], [12, -2], [-6, 7], [6, -7], [-20, 5], [20, -5], [-24, -4], [24, 4]];
       for (const [cx, cz] of clusters) {
         for (let k = 0; k < 3; k++) {
           const px = cx + rr(-1.2, 1.2), pz = cz + rr(-1.2, 1.2);
@@ -283,13 +283,14 @@
         g.userData.collidable = false;
         const cb = makeBuilder(g);
         cb.cyl6(M.woodD, 0, 2.1, 0, 0.55, 4.2, 0.55);
-        cb.sphere(M.willowD, 0, 4.7, 0, 3.4, 2.2, 3.4);
-        cb.sphere(M.willow, 0.4, 5.5, -0.3, 2.8, 1.8, 2.8);
-        cb.sphere(M.willowL, -0.5, 5.1, 0.4, 2.6, 1.7, 2.6);
+        cb.sphere(M.willowD, 0, 4.7, 0, 4.2, 2.6, 4.2);
+        cb.sphere(M.willow, 0.5, 5.6, -0.4, 3.6, 2.2, 3.6);
+        cb.sphere(M.willowL, -0.6, 5.2, 0.5, 3.2, 2.0, 3.2);
+        cb.sphere(M.willow, 0.1, 6.3, 0.1, 2.4, 1.6, 2.4);
         for (let k = 0; k < 22; k++) {
           const a = (k / 22) * Math.PI * 2 + rr(-0.1, 0.1);
-          const r = rr(1.2, 2.2);
-          const anchorY = rr(4.2, 5.2);
+          const r = rr(1.5, 2.7);
+          const anchorY = rr(4.4, 5.5);
           const len = rr(1.8, 3.4);
           const sx = Math.cos(a) * r, sz = Math.sin(a) * r;
           cb.box(M.willowD, sx, anchorY - len / 2, sz, 0.07, len, 0.07, 0, 0, 0, false);
@@ -359,6 +360,72 @@
         tbD.cyl(M.potD, px, 0.3 + 0.72 * s, pz, 0.8 * s, 0.12 * s, 0.8 * s);
         tbD.sphere(M.willowD, px, 0.3 + 1.0 * s, pz, 0.9 * s, 0.5 * s, 0.9 * s);
       }
+
+      // ------------------------------------------------------------------
+      // DENSITY PASS — extra willows, water rocks, SE iris bed,
+      // moss mounds, field scatter and extra lanterns
+      // ------------------------------------------------------------------
+      // More swaying willows filling out the moss fields.
+      willow(-20, 34, 5.3);
+      willow(20, 34, 0.8);
+      willow(-40, -34, 2.1);
+      willow(40, -34, 3.4);
+
+      // Feature rocks emerging from the lotus pool.
+      scatterRock(-14, -6, 1.8, 1.0, 1.6);
+      scatterRock(14, 6, 1.6, 0.9, 1.5);
+
+      // A second iris bed in the south-east corner.
+      for (let i = 0; i < 24; i++) {
+        const x = rr(26, 36), z = rr(28, 40);
+        const h = rr(0.8, 1.4);
+        tbL.cyl6(M.stem, x, 0.3 + h / 2, z, 0.05, h, 0.05, rr(-0.08, 0.08), 0, rr(-0.08, 0.08), false);
+        if (i % 2 === 0) tbL.cone(pick([M.iris, M.irisD]), x, 0.3 + h + 0.15, z, 0.14, 0.4, 0.14, 0, 0, 0, false);
+        tbL.box(M.stem, x + 0.1, 0.3 + h * 0.4, z, 0.06, h * 0.8, 0.16, 0, rr(0, Math.PI), 0.25, false);
+      }
+
+      // Moss mounds anchoring the corners and edges of the terrain.
+      const MOUNDS = [[42, 42, 1.8, 5], [-42, -42, 1.7, 5], [42, -42, 1.5, 4.5], [-46, 8, 1.2, 4], [46, 8, 1.2, 4], [8, 47, 1.1, 4], [-8, 47, 1.1, 4], [47, -20, 1.1, 4], [-47, -20, 1.1, 4]];
+      function mossMound(x, z, h, r) {
+        tbT.cyl24(M.mossD, x, 0.3 + h * 0.25, z, r * 2, h * 0.5, r * 2);
+        tbT.cyl24(M.moss, x, 0.3 + h * 0.55, z, r * 1.5, h * 0.5, r * 1.5);
+        tbT.cyl24(M.mossL, x, 0.3 + h * 0.8, z, r * 0.9, h * 0.4, r * 0.9);
+      }
+      for (const [mx, mz, mh, mr] of MOUNDS) mossMound(mx, mz, mh, mr);
+
+      // Field scatter: shrubs, grass tufts and small stones.
+      const NEW_TREES = [[-20, 34], [20, 34], [-40, -34], [40, -34]];
+      function blocked2(x, z) {
+        if (blocked(x, z)) return true;
+        for (const [tx, tz] of NEW_TREES) if (Math.hypot(x - tx, z - tz) < 3.4) return true;
+        for (const [mx, mz, , mr] of MOUNDS) if (Math.hypot(x - mx, z - mz) < mr + 1) return true;
+        if (x > 24 && x < 38 && z > 26 && z < 42) return true; // SE iris bed
+        return false;
+      }
+      function scatterPos() {
+        for (let i = 0; i < 60; i++) {
+          const x = rr(-49, 49), z = rr(-49, 49);
+          if (!blocked2(x, z)) return [x, z];
+        }
+        return null;
+      }
+      for (let i = 0; i < 30; i++) {
+        const p = scatterPos(); if (!p) continue;
+        const s = rr(0.8, 1.4);
+        tbL.sphere(i % 2 ? M.mossD : M.moss, p[0], 0.3 + s * 0.35, p[1], s * 1.7, s, s * 1.5, 0, rr(0, 3), 0);
+      }
+      for (let i = 0; i < 60; i++) {
+        const p = scatterPos(); if (!p) continue;
+        tbL.cone(i % 2 ? M.moss : M.mossL, p[0], 0.5, p[1], 0.5, rr(0.4, 0.7), 0.5, 0, rr(0, 3), 0, false);
+      }
+      for (let i = 0; i < 20; i++) {
+        const p = scatterPos(); if (!p) continue;
+        scatterRock(p[0], p[1], rr(0.6, 1.4), rr(0.4, 0.8), rr(0.6, 1.2));
+      }
+
+      // Extra lantern pairs along the south approach and shrine path.
+      stoneLantern(-3, 30, 0.3); stoneLantern(3, 30, 0.3);
+      stoneLantern(-4, -20, 0.3); stoneLantern(4, -20, 0.3);
 
       tbT.build(); tbS.build(); tbR.build(); tbF.build(); tbD.build(); tbL.build();
       return root;

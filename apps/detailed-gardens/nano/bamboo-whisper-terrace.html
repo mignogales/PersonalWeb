@@ -325,26 +325,34 @@
         g.userData.motion = { type: 'sway', amplitude: rr(0.012, 0.02), speed: rr(0.5, 0.75), phase };
         g.userData.collidable = false;
         const cb = makeBuilder(g);
-        const stalks = 14;
+        const stalks = 18;
         for (let i = 0; i < stalks; i++) {
-          const h = rr(7, 13);
-          const dia = rr(0.22, 0.34);
+          const h = rr(9, 15);
+          const dia = rr(0.24, 0.38);
           const ox = rr(-1.6, 1.6), oz = rr(-1.6, 1.6);
           const tiltX = rr(-0.04, 0.04), tiltZ = rr(-0.04, 0.04);
           cb.cyl6(i % 3 ? M.bamboo : M.bambooD, ox, h / 2, oz, dia, h, dia, tiltX, 0, tiltZ);
           // Leaf pads near the top, drooping slightly.
-          for (let k = 0; k < 3; k++) {
+          for (let k = 0; k < 4; k++) {
             const ly = h * rr(0.72, 0.98);
             cb.box(pick([M.leaf, M.leafD, M.bambooL]), ox + rr(-0.9, 0.9), ly, oz + rr(-0.9, 0.9),
               rr(1.2, 1.8), 0.1, rr(0.4, 0.6), rr(-0.25, 0.25), rr(0, Math.PI), rr(-0.25, 0.25), false);
           }
           // One angled branch near the top.
           cb.box(M.bambooD, ox + rr(-0.5, 0.5), h * 0.8, oz + rr(-0.5, 0.5), 1.4, 0.08, 0.08, 0, rr(0, Math.PI), rr(-0.5, -0.2), false);
+          // Flattened leaf blobs give the clump real canopy mass.
+          for (let k = 0; k < 2; k++) {
+            const by = h * rr(0.68, 0.92);
+            cb.sphere(pick([M.leaf, M.leafD, M.bambooL]), ox + rr(-1.1, 1.1), by, oz + rr(-1.1, 1.1),
+              rr(1.6, 2.4), rr(0.55, 0.85), rr(1.6, 2.4), 0, rr(0, Math.PI), 0, false);
+          }
         }
         cb.build();
         C.landscape.add(g);
       }
-      const clumps = [[-38, -30], [-30, -42], [-45, -16], [26, -40], [42, -26], [-40, 34]];
+      const clumps = [[-38, -30], [-30, -42], [-45, -16], [26, -40], [42, -26], [-40, 34],
+        [-44, 8], [-34, 44], [30, 42], [44, 34], [-24, -44], [12, -44],
+        [-8, -40], [8, 44], [-48, 20], [22, 46], [-2, 36], [48, 44]];
       clumps.forEach(([x, z], i) => bambooClump(x, z, i * 0.9));
 
       function reedClump(x, z, phase) {
@@ -363,6 +371,12 @@
       }
       reedClump(20, -28.4, 0.4);
       reedClump(40, -28.4, 2.1);
+      reedClump(20, 28.4, 1.2);
+      reedClump(40, 28.4, 3.4);
+      reedClump(12.6, -12, 0.8);
+      reedClump(12.6, 12, 2.6);
+      reedClump(47.4, -12, 1.7);
+      reedClump(47.4, 12, 4.1);
 
       // Scatter rocks: pond rim outside, path edges, bamboo bases. Yaw-only
       // rotation keeps each rock's lowest vertex at y = 0.2 (above the bound).
@@ -377,7 +391,7 @@
       function scatterRock(x, z, sx, sy, sz) {
         tbL.rock(pick([M.stone, M.stoneD, M.stoneL]), x, 0.2 + ROCK_TOP * sy, z, sx, sy, sz, 0, rr(0, Math.PI), 0);
       }
-      for (let i = 0; i < 26; i++) {
+      for (let i = 0; i < 40; i++) {
         let x, z, tries = 0;
         do { x = rr(-49, 49); z = rr(-49, 49); tries++; } while (tries < 60 && blocked(x, z));
         if (tries >= 60) continue;
@@ -386,6 +400,42 @@
       // A few feature rocks at the pond corners.
       scatterRock(12.4, -27.6, 2.6, 1.4, 2.2);
       scatterRock(47.6, 27.6, 2.4, 1.2, 2.0);
+
+      // Edge moss mounds around the terrain rim for fullness.
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + 0.26;
+        const x = Math.cos(a) * rr(42, 48), z = Math.sin(a) * rr(42, 48);
+        if (blocked(x, z)) continue;
+        const s = rr(3, 5.5);
+        tbL.sphere(pick([M.mossD, M.moss]), x, 0.3, z, s, 0.55, s * 0.8, 0, rr(0, Math.PI), 0, false);
+      }
+
+      // Heavy ground scatter: shrub clumps, grass tufts and flower patches.
+      function shrub(x, z, s) {
+        tbL.sphere(M.leafD, x, 0.3 + 0.35 * s, z, 1.1 * s, 0.7 * s, 1.1 * s, 0, rr(0, Math.PI), 0, false);
+        tbL.sphere(M.leaf, x + rr(-0.3, 0.3) * s, 0.3 + 0.55 * s, z + rr(-0.3, 0.3) * s, 0.8 * s, 0.5 * s, 0.8 * s, 0, 0, 0, false);
+      }
+      function grassTuft(x, z) {
+        tbL.cone(pick([M.bambooD, M.leafD, M.mossD]), x, 0.3 + 0.5, z, 0.8, 1.1, 0.8, rr(-0.12, 0.12), rr(0, Math.PI), rr(-0.12, 0.12), false);
+      }
+      let placed = 0;
+      for (let i = 0; i < 55 && placed < 55; i++) {
+        const x = rr(-49, 49), z = rr(-49, 49);
+        if (blocked(x, z)) continue;
+        shrub(x, z, rr(1.6, 2.8)); placed++;
+      }
+      placed = 0;
+      for (let i = 0; i < 110 && placed < 110; i++) {
+        const x = rr(-49, 49), z = rr(-49, 49);
+        if (blocked(x, z)) continue;
+        grassTuft(x, z); placed++;
+      }
+      // White flower patches flanking the main path and pond rim.
+      for (const [fx, fz] of [[-21.5, 14], [-14.5, 14], [-21.5, 32], [-14.5, 32], [10.5, -24], [10.5, 24]]) {
+        for (let k = 0; k < 5; k++) {
+          tbL.sphere(M.flowerW, fx + rr(-1.2, 1.2), 0.42, fz + rr(-1.2, 1.2), 0.22, 0.18, 0.22, 0, 0, 0, false);
+        }
+      }
 
       // ------------------------------------------------------------------
       // DETAILS — stone lanterns, entrance gate with curved roof, veranda
@@ -401,6 +451,7 @@
       stoneLantern(-22, 40, 0.3); stoneLantern(-14, 40, 0.3);
       stoneLantern(-22, 26, 0.3); stoneLantern(-14, 26, 0.3);
       stoneLantern(11, -20, 0.3); stoneLantern(11, 20, 0.3);
+      stoneLantern(-22, 8, 0.3); stoneLantern(-14, 8, 0.3);
 
       // Entrance gate at the south end of the main path, with a small
       // curved two-layer roof.

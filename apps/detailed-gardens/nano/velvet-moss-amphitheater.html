@@ -62,6 +62,8 @@
         stone: std(0xa8a493), stoneD: std(0x918d7e), stoneL: std(0xc4bfae),
         water: std(0x3f6f80, { r: 0.2 }), waterD: std(0x335c6b, { r: 0.2 }),
         glow: std(0xffe6a8, { e: 0xffb347, ei: 0.85, r: 0.4 }),
+        trunk: std(0x6f5a41, { r: 0.9 }), trunkD: std(0x584636, { r: 0.9 }),
+        bloom: std(0xdce8b4), bloomD: std(0xc2d49a),
       };
 
       // Shared unit geometries.
@@ -132,7 +134,7 @@
       // approach from the south, rill channel and ring of moss patches
       // ------------------------------------------------------------------
       tbT.box(M.mossD, 0, 0.15, 0, 104, 0.3, 104);
-      for (let i = 0; i < 22; i++) {
+      for (let i = 0; i < 45; i++) {
         const x = rr(-49, 49), z = rr(-49, 49);
         if (Math.hypot(x, z) < 18) continue; // keep the amphitheater arcs clean
         if (Math.abs(x) < 4 && z > 0) continue; // approach axis
@@ -197,9 +199,8 @@
       });
 
       // ------------------------------------------------------------------
-      // ROOFS — small stone caps over the entry lanterns are built in
-      // details; the roofs group carries the monolith shadow stones' lintels
-      // (kept empty of cameras/lights per contract; group remains named)
+      // ROOFS — flat moss-capped shelter roof over the north listening
+      // shelter (added in the density pass below)
       // ------------------------------------------------------------------
 
       // ------------------------------------------------------------------
@@ -249,12 +250,16 @@
       }
 
       // Mossy scatter rocks, keeping arcs, rill and axis clear.
+      const treeSpots = [[-30, -18], [30, -18], [-34, 6], [34, 6], [-38, -2], [38, -2],
+        [-22, -32], [22, -32], [-40, 14], [40, 14]];
       function blocked(x, z) {
         if (Math.hypot(x, z) < 21.5) return true;
         if (Math.abs(x) < 4 && z > 0) return true;
+        if (Math.abs(x) < 5 && z < -22) return true; // north shelter
+        if (treeSpots.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 2.6)) return true;
         return false;
       }
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < 26; i++) {
         let x, z, tries = 0;
         do { x = rr(-49, 49); z = rr(-49, 49); tries++; } while (tries < 60 && blocked(x, z));
         if (tries >= 60) continue;
@@ -275,6 +280,193 @@
       }
       stoneLantern(-3, 32, 0.3); stoneLantern(3, 32, 0.3);
       stoneLantern(-3, 24, 0.3); stoneLantern(3, 24, 0.3);
+
+      // ------------------------------------------------------------------
+      // DENSITY PASS — outer stone ring, north shelter, moss trees, extra
+      // ferns, ground scatter, lanterns, pots and facade inlays
+      // ------------------------------------------------------------------
+      // Second, outer ring of shorter standing stones, offset from the first.
+      const outerAngles = [155, 195, 235, 275, 315, 345];
+      outerAngles.forEach((deg, i) => {
+        const a = deg * Math.PI / 180;
+        const x = Math.cos(a) * 24.5, z = Math.sin(a) * 24.5;
+        const h = rr(2.2, 3.2);
+        const ry = rr(0, Math.PI);
+        tbS.box(i % 2 ? M.stone : M.stoneD, x, 0.3 + h / 2, z, 1.1, h, 0.8, 0, ry, 0);
+        tbS.box(M.moss, x, 0.3 + h + 0.05, z, 1.16, 0.1, 0.86, 0, ry, 0, false);
+      });
+
+      // Open-air listening shelter at the north end, facing the circle.
+      const SHELTER_Z = -27;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        tbS.cyl6(M.stoneD, sx * 2.2, 1.8, SHELTER_Z + sz * 2.2, 0.55, 3.0, 0.55);
+      }
+      tbS.box(M.stone, 0, 0.42, SHELTER_Z, 5.4, 0.24, 5.4);
+      tbR.box(M.stoneL, 0, 3.45, SHELTER_Z, 6.4, 0.35, 6.4);
+      tbR.box(M.moss, 0, 3.68, SHELTER_Z, 6.5, 0.1, 6.5, 0, 0, 0, false);
+      tbD.box(M.stoneD, 0, 0.75, SHELTER_Z - 1.6, 3.4, 0.18, 0.7);
+      for (const sx of [-1, 1]) tbD.box(M.stoneD, sx * 1.4, 0.55, SHELTER_Z - 1.6, 0.3, 0.5, 0.6);
+
+      // Mossy broadleaf trees ringing the amphitheater.
+      function mossTree(x, z, h) {
+        const segs = 4;
+        for (let i = 0; i < segs; i++) {
+          const t = (i + 1) / segs;
+          const dia = 1.3 - i * 0.2;
+          tbL.cyl(i % 2 ? M.trunk : M.trunkD, x, 0.3 + h * t - h / segs / 2, z, dia, h / segs * 1.04, dia);
+        }
+        const crownY = 0.3 + h;
+        tbL.sphere(M.moss, x, crownY + 0.6, z, 4.8, 3.0, 4.8);
+        tbL.sphere(M.fern, x - 1.3, crownY + 1.4, z + 0.6, 3.4, 2.3, 3.4);
+        tbL.sphere(M.mossL, x + 1.2, crownY + 1.5, z - 0.7, 3.2, 2.2, 3.2);
+        tbL.sphere(M.fernL, x + 0.3, crownY + 2.5, z + 0.3, 2.6, 1.8, 2.6);
+        tbL.sphere(M.moss, x - 0.4, crownY + 3.1, z - 0.4, 2.0, 1.5, 2.0);
+      }
+      treeSpots.forEach(([x, z]) => mossTree(x, z, rr(5.2, 7.0)));
+
+      // Extra static fern clumps outside the arcs.
+      for (const [fx, fz] of [[-24, 14], [24, -6], [-18, -16], [20, 18], [30, 8], [-30, -8], [14, -26], [-14, 26], [26, -20], [-26, 20]]) {
+        fernFronds(tbL, fx, 0.3, fz);
+      }
+
+      // Extra swaying fern groups beyond the arcs.
+      fernGroup(-19, 7, 2.2); fernGroup(19, -7, 0.8);
+      fernGroup(-7, 19, 4.0); fernGroup(7, -19, 5.2);
+
+      // Grass tufts and pale blooms scattered beyond the stone ring.
+      function openScatter() {
+        for (let i = 0; i < 80; i++) {
+          const x = rr(-49, 49), z = rr(-49, 49);
+          if (Math.hypot(x, z) < 26) continue;
+          if (Math.abs(x) < 5 && z > 0) continue;
+          if (Math.abs(x) < 5 && z < -22) continue;
+          if (treeSpots.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 2.6)) continue;
+          return [x, z];
+        }
+        return null;
+      }
+      for (let i = 0; i < 55; i++) {
+        const p = openScatter(); if (!p) continue;
+        tbL.cone(i % 2 ? M.moss : M.mossL, p[0], 0.5, p[1], 0.5, rr(0.4, 0.7), 0.5, 0, rr(0, 3), 0, false);
+      }
+      for (let i = 0; i < 40; i++) {
+        const p = openScatter(); if (!p) continue;
+        tbL.sphere(i % 2 ? M.bloom : M.bloomD, p[0], 0.42, p[1], 0.32, 0.24, 0.32, 0, 0, 0, false);
+      }
+
+      // More path lanterns along the approach and around the outer ring.
+      for (const z of [40, 36]) { stoneLantern(-3, z, 0.3); stoneLantern(3, z, 0.3); }
+      for (const deg of [45, 135, 225, 315]) {
+        const a = deg * Math.PI / 180;
+        stoneLantern(Math.cos(a) * 22, Math.sin(a) * 22, 0.3);
+      }
+      stoneLantern(-3.4, SHELTER_Z + 3.4, 0.3); stoneLantern(3.4, SHELTER_Z + 3.4, 0.3);
+
+      // Fern pots at the shelter and beside two standing stones.
+      function fernPot(x, z) {
+        tbD.cyl6(M.stoneD, x, 0.55, z, 0.85, 0.5, 0.85);
+        tbD.cyl6(M.stone, x, 0.82, z, 0.95, 0.12, 0.95);
+        tbD.sphere(M.fern, x, 1.15, z, 1.0, 0.6, 1.0);
+        tbD.sphere(M.fernL, x, 1.45, z, 0.6, 0.45, 0.6);
+      }
+      fernPot(-3.6, SHELTER_Z + 3.2); fernPot(3.6, SHELTER_Z + 3.2);
+      fernPot(-18.4, -1.8); fernPot(17.6, -5.6);
+
+      // Offering stones before the shelter.
+      for (const [ox, oz] of [[0, -23.2], [-1.6, -24], [1.6, -24]]) {
+        tbD.box(M.stoneD, ox, 0.42, oz, 1.0, 0.24, 0.8);
+        tbD.box(M.moss, ox, 0.56, oz, 1.04, 0.06, 0.84, 0, 0, 0, false);
+      }
+
+      // Facade inlays: second ring on the circle and bands along the rill.
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+        tbF.box(M.stoneD, Math.cos(a) * 5.4, 0.42, Math.sin(a) * 5.4, 1.2, 0.05, 0.45, 0, -a, 0, false);
+      }
+      for (let z = 8.5; z <= 20.5; z += 2.4) {
+        for (const sx of [-1, 1]) tbF.box(M.stoneD, sx * 1.28, 0.4, z, 0.5, 0.05, 1.1, 0, 0, 0, false);
+      }
+
+      // ------------------------------------------------------------------
+      // DENSITY PASS 2 — heart tree, outer grove ring, edge mounds,
+      // mid-ring ferns and heavy full-terrain scatter
+      // ------------------------------------------------------------------
+      // Heart of the amphitheater: an ancient moss-crowned tree on the
+      // performance circle, giving the scene its vertical centerpiece.
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        tbL.box(M.trunkD, Math.cos(a) * 1.1, 0.55, Math.sin(a) * 1.1, 1.8, 0.5, 0.7, 0, -a, 0.25);
+      }
+      {
+        const segs = 5, h = 7.5;
+        for (let i = 0; i < segs; i++) {
+          const t = (i + 0.5) / segs;
+          const dia = 2.2 - i * 0.28;
+          tbL.cyl(i % 2 ? M.trunk : M.trunkD, 0, 0.3 + h * t, 0, dia, h / segs * 1.02, dia);
+        }
+        const crownY = 0.3 + h;
+        tbL.sphere(M.moss, 0, crownY + 1.2, 0, 8.5, 4.6, 8.5);
+        tbL.sphere(M.fern, -2.2, crownY + 2.4, 1.2, 5.5, 3.4, 5.5);
+        tbL.sphere(M.mossL, 2.0, crownY + 2.6, -1.4, 5.2, 3.2, 5.2);
+        tbL.sphere(M.fernL, 0.4, crownY + 4.0, 0.6, 4.2, 2.8, 4.2);
+        tbL.sphere(M.moss, -1.0, crownY + 4.6, -0.8, 3.4, 2.4, 3.4);
+      }
+
+      // Outer grove ring — a second rank of trees beyond the standing stones.
+      const outerSpots = [[28, 28], [-28, 28], [40, -20], [-40, -20], [12, -40], [-12, -40]];
+      outerSpots.forEach(([x, z]) => mossTree(x, z, rr(5.6, 7.4)));
+
+      // Moss mounds (dunes) anchoring the corners and edges of the terrain.
+      function mossMound(x, z, h, r) {
+        tbT.cyl24(M.mossD, x, 0.3 + h * 0.25, z, r * 2, h * 0.5, r * 2);
+        tbT.cyl24(M.moss, x, 0.3 + h * 0.55, z, r * 1.5, h * 0.5, r * 1.5);
+        tbT.cyl24(M.mossL, x, 0.3 + h * 0.8, z, r * 0.9, h * 0.4, r * 0.9);
+      }
+      mossMound(42, 42, 1.8, 5); mossMound(-42, 42, 1.6, 5);
+      mossMound(42, -42, 1.5, 4.5); mossMound(-42, -42, 1.7, 5);
+      mossMound(47, 10, 1.2, 4); mossMound(-47, 10, 1.2, 4);
+      mossMound(10, 47, 1.1, 4); mossMound(-10, 47, 1.1, 4);
+      mossMound(47, -14, 1.1, 4); mossMound(-47, -14, 1.1, 4);
+
+      // Fern clumps in the mid ring, between the arcs and the standing stones.
+      for (const [fx, fz] of [[-17.4, 6.3], [-17.4, -6.3], [-9.25, -16], [3.2, -18.2], [14.2, -11.9], [18.5, 0]]) {
+        fernFronds(tbL, fx, 0.3, fz);
+      }
+
+      // Heavy scatter across the full terrain: shrubs, grass, blooms, stones.
+      const allTreeSpots = treeSpots.concat(outerSpots);
+      function blocked2(x, z) {
+        if (Math.hypot(x, z) < 22) return true;
+        if (Math.abs(x) < 4 && z > 0) return true;
+        if (Math.abs(x) < 5 && z < -22) return true;
+        if (allTreeSpots.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 2.8)) return true;
+        return false;
+      }
+      function scatterPos2() {
+        for (let i = 0; i < 60; i++) {
+          const x = rr(-49, 49), z = rr(-49, 49);
+          if (!blocked2(x, z)) return [x, z];
+        }
+        return null;
+      }
+      for (let i = 0; i < 45; i++) {
+        const p = scatterPos2(); if (!p) continue;
+        const s = rr(0.8, 1.5);
+        tbL.sphere(i % 2 ? M.moss : M.fern, p[0], 0.3 + s * 0.35, p[1], s * 1.6, s, s * 1.6, 0, rr(0, 3), 0);
+      }
+      for (let i = 0; i < 80; i++) {
+        const p = scatterPos2(); if (!p) continue;
+        tbL.cone(i % 2 ? M.moss : M.mossL, p[0], 0.5, p[1], 0.5, rr(0.4, 0.7), 0.5, 0, rr(0, 3), 0, false);
+      }
+      for (let i = 0; i < 70; i++) {
+        const p = scatterPos2(); if (!p) continue;
+        tbL.sphere(i % 2 ? M.bloom : M.bloomD, p[0], 0.42, p[1], 0.32, 0.24, 0.32, 0, 0, 0, false);
+      }
+      for (let i = 0; i < 20; i++) {
+        const p = scatterPos2(); if (!p) continue;
+        const s = rr(0.6, 1.4);
+        tbL.rock(pick([M.stone, M.stoneD]), p[0], 0.2 + ROCK_TOP * s * 0.6, p[1], s * 1.4, s * 0.7, s * 1.2, 0, rr(0, Math.PI), 0);
+      }
 
       tbT.build(); tbS.build(); tbR.build(); tbF.build(); tbD.build(); tbL.build();
       return root;

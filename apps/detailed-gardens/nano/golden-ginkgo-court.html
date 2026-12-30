@@ -147,7 +147,9 @@
       }
 
       // Fallen golden leaves: soft carpets under the trees and scattered singles.
-      const treePos = [[-22, -16], [0, -22], [22, -16], [-22, 16], [0, 22], [22, 16]];
+      const treePos = [[-22, -16], [0, -22], [22, -16], [-22, 16], [0, 22], [22, 16],
+        [-38, -32], [38, -32], [-40, 0], [40, 0], [-38, 32], [38, 32], [0, -40],
+        [-16, -38], [16, -38], [-44, 18], [44, 18], [-20, 40], [20, 40]];
       for (const [tx, tz] of treePos) {
         tbT.cyl24(pick([M.leafGold, M.leafGoldD]), tx, 0.318, tz, rr(7, 9), 0.03, rr(7, 9), 0, 0, 0, false);
         for (let i = 0; i < 20; i++) {
@@ -288,6 +290,85 @@
 
       // Clay pots flanking the south approach.
       for (const [px, pz, s] of [[-2.6, 40.5, 1], [2.6, 40.5, 0.9]]) {
+        tbD.cyl(M.pot, px, 0.3 + 0.35 * s, pz, 0.7 * s, 0.7 * s, 0.7 * s);
+        tbD.cyl(M.potD, px, 0.3 + 0.72 * s, pz, 0.8 * s, 0.12 * s, 0.8 * s);
+        tbD.sphere(M.grassD, px, 0.3 + 1.0 * s, pz, 0.9 * s, 0.5 * s, 0.9 * s);
+      }
+
+      // ------------------------------------------------------------------
+      // DENSITY PASS — outer ring path, entrance gate, edge mounds,
+      // field scatter and extra lanterns
+      // ------------------------------------------------------------------
+      // Outer ring path around the court, opening at the south axis.
+      for (let k = 0; k < 28; k++) {
+        const a = (k / 28) * Math.PI * 2;
+        const x = Math.cos(a) * 14, z = Math.sin(a) * 14;
+        if (Math.abs(x) < 2.5 && z > 0) continue; // south axis opening
+        tbT.cyl(k % 2 ? M.stoneD : M.stone, x, 0.36, z, 1.3, 0.1, 1.3, 0, -a, 0);
+      }
+      // Stone linking the gate to the stepping-stone approach.
+      tbT.cyl(M.stone, 0, 0.36, 47.2, 1.5, 0.1, 1.9);
+
+      // Entrance gate at the south end of the approach.
+      for (const sx of [-1, 1]) {
+        tbD.box(M.stoneD, sx * 3.2, 1.55, 48, 0.8, 2.5, 0.8);
+        tbD.box(M.stoneL, sx * 3.2, 2.85, 48, 1.0, 0.2, 1.0);
+      }
+      tbD.box(M.woodD, 0, 3.15, 48, 8.2, 0.35, 0.6);
+      tbR.roof(M.roof, 0, 3.55, 48, 9.0, 0.5, 1.6);
+      tbR.box(M.roofD, 0, 3.85, 48, 8.4, 0.14, 1.2);
+
+      // Grass mounds anchoring the corners and edges of the terrain.
+      function grassMound(x, z, h, r) {
+        tbT.cyl24(M.grassD, x, 0.3 + h * 0.25, z, r * 2, h * 0.5, r * 2);
+        tbT.cyl24(M.grass, x, 0.3 + h * 0.55, z, r * 1.5, h * 0.5, r * 1.5);
+        tbT.cyl24(M.grassL, x, 0.3 + h * 0.8, z, r * 0.9, h * 0.4, r * 0.9);
+      }
+      grassMound(42, 42, 1.8, 5); grassMound(-42, 42, 1.6, 5);
+      grassMound(42, -42, 1.5, 4.5); grassMound(-42, -42, 1.7, 5);
+      grassMound(47, 10, 1.2, 4); grassMound(-47, 10, 1.2, 4);
+      grassMound(10, 47, 1.1, 4); grassMound(-10, 47, 1.1, 4);
+      grassMound(47, -14, 1.1, 4); grassMound(-47, -14, 1.1, 4);
+
+      // Field scatter: shrubs, grass tufts, fallen leaves and small stones.
+      function blocked2(x, z) {
+        if (blocked(x, z)) return true;
+        if (Math.abs(Math.hypot(x, z) - 14) < 1.5) return true; // outer ring path
+        if (Math.abs(x) < 5 && z > 44) return true;             // gate
+        return false;
+      }
+      function scatterPos() {
+        for (let i = 0; i < 60; i++) {
+          const x = rr(-49, 49), z = rr(-49, 49);
+          if (!blocked2(x, z)) return [x, z];
+        }
+        return null;
+      }
+      for (let i = 0; i < 40; i++) {
+        const p = scatterPos(); if (!p) continue;
+        const s = rr(0.8, 1.4);
+        tbL.sphere(i % 2 ? M.grassD : M.grass, p[0], 0.3 + s * 0.35, p[1], s * 1.7, s, s * 1.5, 0, rr(0, 3), 0);
+      }
+      for (let i = 0; i < 70; i++) {
+        const p = scatterPos(); if (!p) continue;
+        tbL.cone(i % 2 ? M.grass : M.grassL, p[0], 0.5, p[1], 0.5, rr(0.4, 0.7), 0.5, 0, rr(0, 3), 0, false);
+      }
+      for (let i = 0; i < 80; i++) {
+        const p = scatterPos(); if (!p) continue;
+        tbT.box(pick([M.gold, M.goldL, M.goldD]), p[0], 0.325, p[1], 0.34, 0.04, 0.26, 0, rr(0, Math.PI), 0, false);
+      }
+      for (let i = 0; i < 16; i++) {
+        const p = scatterPos(); if (!p) continue;
+        scatterRock(p[0], p[1], rr(0.6, 1.4), rr(0.4, 0.8), rr(0.6, 1.2));
+      }
+
+      // Extra lanterns along the approach and flanking the ring path.
+      for (const z of [36, 22]) { stoneLantern(-3, z, 0.3); stoneLantern(3, z, 0.3); }
+      stoneLantern(-10.5, 0, 0.3); stoneLantern(10.5, 0, 0.3);
+      stoneLantern(0, -10.5, 0.3);
+
+      // Pots flanking the gate.
+      for (const [px, pz, s] of [[-4.6, 47, 1], [4.6, 47, 1]]) {
         tbD.cyl(M.pot, px, 0.3 + 0.35 * s, pz, 0.7 * s, 0.7 * s, 0.7 * s);
         tbD.cyl(M.potD, px, 0.3 + 0.72 * s, pz, 0.8 * s, 0.12 * s, 0.8 * s);
         tbD.sphere(M.grassD, px, 0.3 + 1.0 * s, pz, 0.9 * s, 0.5 * s, 0.9 * s);
