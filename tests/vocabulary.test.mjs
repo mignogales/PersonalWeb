@@ -18,7 +18,7 @@ test('shared vocabulary, private durable progress, resume, grading and race prot
   }; } };
   const savedFetch = globalThis.fetch;
   let user = 'alice';
-  globalThis.fetch = async () => user ? Response.json({ user:{ id:user, name:user }, apps:[] }) : Response.json({}, { status:401 });
+  globalThis.fetch = async () => user ? Response.json({ user:{ id:user, name:user }, apps:user === 'learner' ? ['italian'] : ['vocabulary'] }) : Response.json({}, { status:401 });
   const env = { VOCABULARY:db, ASSETS:{ fetch:async () => new Response('public') } };
   const request = async (path = '/api/vocabulary', data, overrides = {}) => {
     const headers = { Cookie:'synthetic', ...(data ? { Origin:'https://example.test', 'Content-Type':'application/json', 'X-Expected-User':user } : {}), ...overrides };
@@ -30,8 +30,12 @@ test('shared vocabulary, private durable progress, resume, grading and race prot
     user = null;
     assert.equal((await request()).status, 401);
     assert.equal((await request('/apps/vocabulary/')).status, 303);
+    user = 'learner';
+    assert.equal((await request('/apps/vocabulary/')).status, 403);
+    assert.equal((await request()).status, 403);
+    assert.equal((await request('/api/vocabulary/words', { italian:'ciao', english:'hi' })).status, 403);
     user = 'alice';
-    assert.equal((await request('/apps/vocabulary/')).status, 200); // Any signed-in user, no owner grant.
+    assert.equal((await request('/apps/vocabulary/')).status, 200);
     let a = (await request()).body;
     assert.equal(a.words.length, 0);
     assert.equal((await request('/api/vocabulary/start', { mode:'ten', direction:'en', revision:0 })).status, 400);

@@ -13,7 +13,8 @@ with tempfile.TemporaryDirectory(prefix="sso-test-") as root:
     os.environ["ITALIAN_DATA_DIR"] = str(Path(root) / "italian")
     os.environ["OFFICE_DATA_DIR"] = str(Path(root) / "office")
     import shared_auth as auth
-    from sso_gateway import Gateway, ThreadingHTTPServer
+    from sso_gateway import Gateway, ThreadingHTTPServer, LAUNCHER_APPS
+    from unittest.mock import patch
 
     alice_id = auth.create_user("alice", "synthetic-alice-password", ["italian"])
     auth.create_user("bob", "synthetic-bob-password", ["italian", "office"])
@@ -33,9 +34,11 @@ with tempfile.TemporaryDirectory(prefix="sso-test-") as root:
     worker.start()
     port = server.server_address[1]
 
-    def request(method, path, cookie="", body=b"", content_type=None, expected=None, origin=None, fetch_site=None, host=None):
+    def request(method, path, cookie="", body=b"", content_type=None, expected=None, origin=None, fetch_site=None, host=None, scoped=False):
         conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
         headers = {"Host": host or f"127.0.0.1:{port}"}
+        if scoped:
+            headers["X-Personalweb-Session"] = "grants-v1"
         if origin is None:
             origin = f"http://127.0.0.1:{port}"
         if origin:
@@ -113,7 +116,8 @@ with tempfile.TemporaryDirectory(prefix="sso-test-") as root:
         assert status == 200 and b"<h3>Italian</h3>" in alice_launcher
         assert b"<h3>Scale</h3>" not in alice_launcher and b"<h3>Calories</h3>" not in alice_launcher
         status, _, owner_launcher = request("GET", "/auth/", scale_tester)
-        assert status == 200 and owner_launcher.count(b'class="card tone-') == len(auth.APPS)
+        assert status == 200 and owner_launcher.count(b'class="card tone-') == len(LAUNCHER_APPS)
+        assert {item[0] for item in LAUNCHER_APPS} == auth.APPS
         if os.environ.get("LAUNCHER_PREVIEW_PATH"):
             Path(os.environ["LAUNCHER_PREVIEW_PATH"]).write_bytes(owner_launcher)
         csrf_cookie, csrf = login_form()
@@ -121,7 +125,8 @@ with tempfile.TemporaryDirectory(prefix="sso-test-") as root:
         for route in ("/scale/api/measurements", "/calories/api/logs", "/nightwatch/api/state", "/office/schedule"):
             assert request("GET", route, alice)[0] == 403, route
         assert request("GET", "/office/schedule", bob)[0] == 200
-        assert request("GET", "/scale/", scale_tester)[0] == 200
+        with patch.object(Gateway, "scale", lambda self, user: self.send_json(200, {"ok": True})):
+            assert request("GET", "/scale/", scale_tester)[0] == 200
         assert request("GET", "/italian/progress", alice)[0] == 200
         assert request("GET", "/italian/progress", bob)[0] == 200
         progress = {"forms": {}, "currentStreak": 1, "bestStreak": 1, "practicedDays": ["2026-09-17"], "attemptHistory": []}
@@ -151,8 +156,59 @@ with tempfile.TemporaryDirectory(prefix="sso-test-") as root:
         csrf_cookie, csrf = login_form()
         old = urlencode({"username": "alice", "password": "synthetic-alice-password", "csrf": csrf}).encode()
         assert request("POST", "/auth/login", cookie=csrf_cookie, body=old, content_type="application/x-www-form-urlencoded")[0] == 401
-        assert login("alice", "synthetic-alice-new-password")
+        alice = login("alice", "synthetic-alice-new-password")
         assert request("GET", "//evil.example/scale/", bob)[0] == 404
+        # Public enrollment gets a separate namespace and exactly one app.
+        import sprint_signup as sprint
+        assert request("GET", sprint.LOGIN)[2].count(sprint.SIGNUP.encode()) == 1
+        assert sprint.SIGNUP.encode() not in request("GET", "/auth/login")[2]
+        status, headers, page = request("GET", sprint.SIGNUP)
+        assert status == 200 and headers["Cache-Control"] == "no-store"
+        form_cookie = headers["Set-Cookie"].split(";", 1)[0]
+        fields = {"csrf": re.search(rb'name="csrf" value="([^"]+)"', page).group(1).decode(),
+                  "username": "New_Student", "password": "synthetic-sprint-password"}
+        def register(fields=fields, cookie=form_cookie, **kwargs):
+            return request("POST", sprint.SIGNUP, cookie, urlencode(fields).encode(),
+                           "application/x-www-form-urlencoded", **kwargs)
+        assert register(cookie="")[0] == 403
+        assert register(origin="https://invalid.example")[0] == 403
+        assert register(fetch_site="cross-site")[0] == 403
+        assert register(dict(fields, csrf="wrong"))[0] == 403
+        assert register(dict(fields, password="short"))[0] == 400
+        assert register(dict(fields, password="x" * 4200))[0] == 413
+        for key in ("apps", "grant", "next", "id"):
+            assert register(dict(fields, **{key: "personal"}))[0] == 400
+        assert register(dict(fields, username="ALICE"))[0] == 409
+        assert register(cookie=alice)[0] == 409
+        status, headers, _ = register()
+        assert status == 303 and headers["Location"] == sprint.HOME
+        learner = headers["Set-Cookie"].split(";", 1)[0]
+        assert register(dict(fields, username="new_student"))[0] == 409
+        assert request("GET", "/auth/session", learner)[0] == 403
+        scoped = json.loads(request("GET", "/auth/session", learner, scoped=True)[2])
+        assert scoped["apps"] == ["italian"]
+        assert "vocabulary" in json.loads(request("GET", "/auth/session", alice, scoped=True)[2])["apps"]
+        uid = scoped["user"]["id"]
+        assert auth.sprint_user(uid) and uid != alice_id
+        for app in auth.APPS - {"italian"}:
+            try:
+                auth.grant(uid, app)
+            except ValueError:
+                continue
+            raise AssertionError(app)
+        for route in ("/scale/", "/calories/api/logs", "/office/schedule", "/nightwatch/api/state"):
+            assert request("GET", route, learner)[0] == 403, route
+        assert json.loads(request("GET", "/italian/auth/me", learner)[2])["user"]["id"] == uid
+        assert json.loads(request("GET", "/italian/progress", learner)[2])["revision"] == 0
+        assert request("PUT", "/italian/progress", learner, payload, "application/json")[0] == 200
+        assert request("POST", "/auth/logout", learner)[0] == 303
+        assert request("GET", "/italian/progress", learner)[0] == 401
+        learner = login("new_student", fields["password"])
+        assert json.loads(request("GET", "/italian/progress", learner)[2])["revision"] == 1
+        for _ in range(3):
+            assert register()[0] == 409
+        assert register()[0] == 429
+        print("PASS: signup, scope, isolation, duplicate handling, CSRF, rate limit, progress and login")
         print("PASS: shared login, session revocation, app grants, private route denial, legacy health")
     finally:
         server.shutdown()

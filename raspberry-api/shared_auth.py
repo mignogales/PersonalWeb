@@ -57,11 +57,21 @@ def connect():
         db.close()
 
 
-def password_hash(password, salt):
-    return hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), 200_000).hex()
+def password_hash(password, salt, *, modern=False):
+    # Existing owner verifiers are also used by the Calories adapter.
+    rounds = 600_000 if modern else 200_000
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), rounds).hex()
+    return "v2$" + digest if modern else digest
 
 
-def create_user(username, password, apps=()):
+def sprint_user(user_id):
+    # Legacy and operator-created IDs are hex. Only public signup uses this namespace.
+    return user_id.startswith("sprint_")
+
+
+def create_user(username, password, apps=(), *, sprint_only=False):
+    if sprint_only:
+        apps = ("italian",)
     username = " ".join(username.split())
     if not 2 <= len(username) <= 60 or not re.fullmatch(r"[\w .@+-]+", username, re.UNICODE):
         raise ValueError("Invalid username")
@@ -71,9 +81,11 @@ def create_user(username, password, apps=()):
         raise ValueError("Unknown app grant")
     if set(apps) & OWNER_ONLY:
         raise ValueError("Private apps are reserved for the owner")
-    user_id, salt = secrets.token_hex(16), secrets.token_hex(16)
+    user_id = ("sprint_" if sprint_only else "") + secrets.token_hex(16)
+    salt = secrets.token_hex(16)
+    digest = password_hash(password, salt, modern=True)
     with connect() as db:
-        db.execute("INSERT INTO users VALUES (?,?,?,?,?,?)", (user_id, username, username.casefold(), salt, password_hash(password, salt), int(time.time())))
+        db.execute("INSERT INTO users VALUES (?,?,?,?,?,?)", (user_id, username, username.casefold(), salt, digest, int(time.time())))
         db.executemany("INSERT INTO grants VALUES (?,?)", ((user_id, app) for app in apps))
     return user_id
 
@@ -93,7 +105,7 @@ def authenticate(username, password, source):
                 db.execute("INSERT INTO attempts VALUES (?,?,1)", (source, now))
         user = db.execute("SELECT * FROM users WHERE username_key=?", (username.strip().casefold(),)).fetchone()
         salt = user["salt"] if user else "00" * 16
-        candidate = password_hash(password, salt)
+        candidate = password_hash(password, salt, modern=not user or user["password_hash"].startswith("v2$"))
         if not user or not hmac.compare_digest(candidate, user["password_hash"]):
             return None, "invalid"
         db.execute("DELETE FROM attempts WHERE source=?", (source,))
@@ -128,6 +140,8 @@ def identity(headers):
             return None
         result = dict(row)
         result["grants"] = {r[0] for r in db.execute("SELECT app FROM grants WHERE user_id=?", (row["id"],))}
+        if sprint_user(row["id"]):
+            result["grants"].intersection_update({"italian"})
         return result
 
 
@@ -145,6 +159,8 @@ def cookie(value, secure=True, max_age=SESSION_AGE):
 
 
 def grant(user_id, app):
+    if sprint_user(user_id) and app != "italian":
+        raise ValueError("Sprint accounts can only use Italian")
     if app not in APPS:
         raise ValueError("Unknown app")
     with connect() as db:
@@ -159,7 +175,7 @@ def reset_password(username, password):
     if not 12 <= len(password) <= 256:
         raise ValueError("Password must have 12–256 characters")
     salt = secrets.token_hex(16)
-    digest = password_hash(password, salt)
+    digest = password_hash(password, salt, modern=True)
     with connect() as db:
         row = db.execute("SELECT id FROM users WHERE username_key=?", (username.casefold(),)).fetchone()
         if not row:

@@ -1,9 +1,9 @@
-const CACHE_NAME = "italian-verb-sprint-v10";
+const CACHE_NAME = "italian-verb-sprint-v11";
 
 const sharedAssets = [
   "/css/app-theme.css?v=20260930",
   "/css/project-scenes.css?v=20261230",
-  "/css/verb-sprint.css?v=20261230",
+  "/css/verb-sprint.css?v=20261230-signup",
   "/js/app-theme.js?v=20261230",
   "/assets/fonts/VT323-Regular.ttf",
   "/assets/apps/italian-day.png",

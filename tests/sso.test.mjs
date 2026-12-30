@@ -8,6 +8,7 @@ let lastProxy = null;
 globalThis.fetch = async (input, init = {}) => {
   const url = String(input);
   if (url.endsWith("/auth/session")) {
+    assert.equal(init.headers["X-Personalweb-Session"], "grants-v1");
     if (!apps) return Response.json({ error: "Sign in required" }, { status: 401 });
     assert.equal(init.headers.Cookie, "personalweb_session=synthetic");
     return Response.json({ user: { id: "test", name: "alice" }, apps });
@@ -25,6 +26,9 @@ try {
   assert.equal((await worker.fetch(browser("/calories/"), env)).status, 403);
   assert.equal((await worker.fetch(browser("/personal/dashboard"), env)).status, 403);
   assert.equal((await worker.fetch(browser("/italian/"), env)).status, 200);
+  for (const path of ["/apps/chat-lab/", "/apps/office-scheduler/", "/apps/vocabulary/", "/api/vocabulary", "/gpu-league"]) {
+    assert.equal((await worker.fetch(browser(path), env)).status, 403, path);
+  }
   apps = ["calories"];
   const request = new Request("https://personal.miguelnogales.com/calories/api/me", {
     headers: { Cookie: "personalweb_session=synthetic", "X-Access-Token": "old-local-token", "X-Expected-User": "alice" },

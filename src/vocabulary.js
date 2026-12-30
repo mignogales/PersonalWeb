@@ -36,6 +36,7 @@ export async function handleVocabulary(request, env) {
   const api = path.startsWith('/api/vocabulary');
   const identity = await sharedIdentity(request);
   if (!identity) return api ? vocabReply({ error: 'Sign in to continue.' }, 401) : loginRedirect(request);
+  if (!identity.apps.includes('vocabulary')) return vocabReply({ error: 'No access to Parole.' }, 403);
   const userId = String(identity.user.id);
   if (!api) {
     if (!['GET', 'HEAD'].includes(request.method)) return vocabReply({ error: 'Method not allowed.' }, 405);

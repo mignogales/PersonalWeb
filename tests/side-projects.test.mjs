@@ -11,7 +11,7 @@ test('three featured projects keep the other five accessible', async () => {
   const section = (await read('index.html')).split('id="running-projects"')[1].split('</section>')[0];
   const [featured, archive] = section.split('<details');
   assert.equal(featured.match(/running-project-card/g).length, 3);
-  for (const href of ['/personal/affluenza', '/italian/', '/apps/gardens/']) {
+  for (const href of ['/personal/affluenza', '/italian/', 'https://api.miguelnogales.com/auth/register/italian', '/apps/gardens/']) {
     assert.ok(featured.includes('href="' + href + '"'), href);
   }
   for (const href of ['/apps/vocabulary/', '/apps/inkcheck/', '/apps/caso-cero/', '/calories/']) {

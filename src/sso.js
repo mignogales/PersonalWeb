@@ -3,7 +3,7 @@ const base = "https://api.miguelnogales.com";
 export async function sharedIdentity(request) {
   try {
     const response = await fetch(`${base}/auth/session`, {
-      headers: { Cookie: request.headers.get("Cookie") || "" },
+      headers: { Cookie: request.headers.get("Cookie") || "", "X-Personalweb-Session": "grants-v1" },
       redirect: "manual",
       signal: AbortSignal.timeout(8000),
     });

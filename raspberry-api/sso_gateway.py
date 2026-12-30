@@ -23,6 +23,7 @@ from italian import APIError, connect as italian_connect, handle as italian_hand
 from office import connect as office_connect, handle as office_handle, snapshot as office_snapshot
 from pi_gateway import Gateway as BaseGateway, ThreadingHTTPServer
 import shared_auth as auth
+import sprint_signup as sprint
 from affluenza import summarize as affluenza_summary
 
 CALORIE_DB = Path.home() / "CalorieTracking/data/calorie_tracker.sqlite3"
@@ -172,6 +173,8 @@ class Gateway(BaseGateway):
         return "/auth/"
 
     def login_page(self, next_url, message="", status=200):
+        if sprint.destination(next_url):
+            return sprint.page(self, signup=False, message=message, status=status, next_url=next_url)
         alert = f'<p class="error" role="alert">{html.escape(message)}</p>' if message else ""
         csrf, cookie = self.new_form_token()
         markup = f'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · Your apps</title><style>body{{font:16px system-ui;background:#101827;color:#eef4fa;min-height:100vh;display:grid;place-items:center;margin:0}}main{{width:min(390px,calc(100% - 40px));background:#1b2a3a;padding:32px;border:1px solid #3b536a;border-radius:20px;box-shadow:0 22px 75px #050b14}}h1{{font-size:2rem;margin:.2em 0}}p{{color:#b9cbd8}}label{{display:block;margin:16px 0 6px}}input{{box-sizing:border-box;width:100%;padding:13px;border-radius:9px;border:1px solid #60788c;background:#0c1723;color:white;font:inherit}}button{{margin-top:24px;width:100%;padding:14px;border:0;border-radius:9px;background:#7ce1ce;color:#10231d;font-weight:800;font:inherit;cursor:pointer}}.error{{color:#ffb0ad}}</style><main><p>One account for your apps</p><h1>Sign in</h1>{alert}<form method="post" action="/auth/login"><input type="hidden" name="next" value="{html.escape(next_url, quote=True)}"><input type="hidden" name="csrf" value="{csrf}"><label for="username">Username</label><input id="username" name="username" autocomplete="username" required maxlength="60" autofocus><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button type="submit">Continue</button></form></main></html>'''
@@ -211,12 +214,26 @@ class Gateway(BaseGateway):
     def auth_route(self, path):
         user = auth.identity(self.headers)
         query = parse_qs(urlsplit(self.path).query)
+        if path == sprint.SIGNUP:
+            return sprint.register(self, user)
         if path in ("/auth", "/auth/") and self.command == "GET":
             if not user:
                 return self.redirect("/auth/login")
             return self.launcher_page(user)
         if path == "/auth/session" and self.command == "GET":
-            return self.send_json(200, {"user": {"id": user["id"], "name": user["username"]}, "apps": sorted(user["grants"])}) if user else self.send_json(401, {"error": "Sign in required"})
+            if not user:
+                return self.send_json(401, {"error": "Sign in required"})
+            apps = set(user["grants"])
+            # Older clients (including historical Worker previews) treat any
+            # identity as trusted. Never expose a learner to those clients.
+            scoped = self.headers.get("X-Personalweb-Session") == "grants-v1"
+            if auth.sprint_user(user["id"]):
+                if not scoped:
+                    return self.send_json(403, {"error": "Italian Sprint only"})
+            elif scoped:
+                # Parole has always been shared by operator-created accounts.
+                apps.add("vocabulary")
+            return self.send_json(200, {"user": {"id": user["id"], "name": user["username"]}, "apps": sorted(apps)})
         if path == "/auth/login" and self.command == "GET":
             next_url = self.safe_next(query.get("next", ["/auth/"])[0])
             return self.redirect(next_url) if user else self.login_page(next_url)
@@ -255,7 +272,8 @@ class Gateway(BaseGateway):
             if self.headers.get("Sec-Fetch-Site") == "cross-site" or not (self.valid_origin() or self.valid_form_token(form.get("csrf", [""])[0])):
                 return self.send_json(403, {"error": "Invalid origin"})
             auth.revoke_session(self.headers)
-            return self.redirect("/auth/login", auth.cookie("", self.public_https(), 0))
+            login = sprint.LOGIN if user and auth.sprint_user(user["id"]) else "/auth/login"
+            return self.redirect(login, auth.cookie("", self.public_https(), 0))
         return self.send_json(404, {"error": "Not found"})
 
     def require(self, app):
