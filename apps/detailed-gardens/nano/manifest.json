@@ -1,76 +1,76 @@
 {
   "parcels": [
     {
-      "id": "nano-jade-terrace-pagoda",
-      "name": "Jade Terrace Pagoda \u00b7 Mistral 5 Nano",
-      "x": 0,
-      "z": 0,
-      "file": "jade-terrace-pagoda.html",
-      "source_sha256": "dee1f92ba0e8f153c21ea5552d552807a5c885a8b86ff3ddd181ab9951901d5c",
+      "id": "nano-jade-cloud-monastery",
+      "name": "Jade Cloud Monastery \u00b7 Mistral 5 Nano",
+      "x": -238,
+      "z": -124,
+      "file": "jade-cloud-monastery.html",
+      "source_sha256": "a9ac90c9a2c902c01faf1ceeb6d68e7fff8ddb2d68288f40a85656666d32efcb",
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "nano-moonwater-pavilion",
+      "name": "Moonwater Pavilion \u00b7 Mistral 5 Nano",
+      "x": -122,
+      "z": -124,
+      "file": "moonwater-pavilion.html",
+      "source_sha256": "791da5ba4539f000f4e26be96003eba44ecc408ae80a928556a3c13ad7ab9a1e",
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "nano-ember-maple-sanctuary",
+      "name": "Ember Maple Sanctuary \u00b7 Mistral 5 Nano",
+      "x": -238,
+      "z": -4,
+      "file": "ember-maple-sanctuary.html",
+      "source_sha256": "2ea82a39d1040680b95aacc746bce30b6d418f12e7b7e8e41370ea7052221978",
       "rotation": 0
     },
     {
-      "id": "nano-saffron-oasis-court",
-      "name": "Saffron Oasis Court \u00b7 Mistral 5 Nano",
-      "x": -116,
-      "z": 0,
-      "file": "saffron-oasis-court.html",
-      "source_sha256": "6c40173cc44adb162cab046d4213d1d8f20f83694eb1213eef702f9ebda8f612",
+      "id": "nano-wisteria-cascade",
+      "name": "Wisteria Cascade \u00b7 Mistral 5 Nano",
+      "x": -122,
+      "z": -4,
+      "file": "wisteria-cascade.html",
+      "source_sha256": "612464f82af6493db8aaffa1d76830d7063eb02604a1bec959a1ea56765705dd",
       "rotation": 0
     },
     {
-      "id": "nano-bamboo-whisper-terrace",
-      "name": "Bamboo Whisper Terrace \u00b7 Mistral 5 Nano",
-      "x": 116,
-      "z": 0,
-      "file": "bamboo-whisper-terrace.html",
-      "source_sha256": "fa1bebb3bf0a02b339dfbb7852afd049b9ffe6c57902cbf144059938c74e049a",
-      "rotation": 0
+      "id": "nano-snow-crane-retreat",
+      "name": "Snow Crane Retreat \u00b7 Mistral 5 Nano",
+      "x": -6,
+      "z": -124,
+      "rotation": 3.141592653589793,
+      "file": "snow-crane-retreat.html",
+      "source_sha256": "731780f13a5287f91b6da9204f0bb3e7662c07943a12af616c12663475116341"
     },
     {
-      "id": "nano-moon-gate-jasmine-court",
-      "name": "Moon Gate Jasmine Court \u00b7 Mistral 5 Nano",
-      "x": 232,
-      "z": 0,
-      "file": "moon-gate-jasmine-court.html",
-      "source_sha256": "576d44abdaeb5e3c3896450416dec3ab2c3bfc0eb3fb4e4f3a13cba929d3a229",
-      "rotation": 0
+      "id": "nano-amber-dune-temple",
+      "name": "Amber Dune Temple \u00b7 Mistral 5 Nano",
+      "x": 110,
+      "z": -124,
+      "rotation": 3.141592653589793,
+      "file": "amber-dune-temple.html",
+      "source_sha256": "e34ad546fbf5a7e93eeedfae5dde45a9e6b20a661c6bfdc47311d26f07d93903"
     },
     {
-      "id": "nano-indigo-lotus-sanctum",
-      "name": "Indigo Lotus Sanctum \u00b7 Mistral 5 Nano",
-      "x": 348,
-      "z": 0,
-      "file": "indigo-lotus-sanctum.html",
-      "source_sha256": "2416352e6c84b915030076f3bc600abf1de7e0e3041444b34364cc2cf0e516cc",
-      "rotation": 0
+      "id": "nano-obsidian-rain-sanctuary",
+      "name": "Obsidian Rain Sanctuary \u00b7 Mistral 5 Nano",
+      "x": -6,
+      "z": -4,
+      "rotation": 0,
+      "file": "obsidian-rain-sanctuary.html",
+      "source_sha256": "db69cee84fe8386bf8d6eb9a45fa0c79bb1dcaa2a77cb7bd3236c53914bdcb5c"
     },
     {
-      "id": "nano-golden-ginkgo-court",
-      "name": "Golden Ginkgo Court \u00b7 Mistral 5 Nano",
-      "x": -116,
-      "z": -116,
-      "file": "golden-ginkgo-court.html",
-      "source_sha256": "57cb250694bea28dd85113a4750d69cc246049c6dec837bca69cd4e42032f3b2",
-      "rotation": 0
-    },
-    {
-      "id": "nano-velvet-moss-amphitheater",
-      "name": "Velvet Moss Amphitheater \u00b7 Mistral 5 Nano",
-      "x": 0,
-      "z": -116,
-      "file": "velvet-moss-amphitheater.html",
-      "source_sha256": "bde462e93904e5ca815d3183fbc76feb378782ee36a1483bca0115c8bc7b8379",
-      "rotation": 0
-    },
-    {
-      "id": "nano-silver-birch-bothy",
-      "name": "Silver Birch Bothy \u00b7 Mistral 5 Nano",
-      "x": 116,
-      "z": -116,
-      "file": "silver-birch-bothy.html",
-      "source_sha256": "06602c0b0d7c8b45a00c0d8eb84dbd47df00c436433177e70499d33d3cb324ab",
-      "rotation": 0
+      "id": "nano-coral-tide-pavilion",
+      "name": "Coral Tide Pavilion \u00b7 Mistral 5 Nano",
+      "x": 110,
+      "z": -4,
+      "rotation": 0,
+      "file": "coral-tide-pavilion.html",
+      "source_sha256": "5c2864b928b291ae8654b3978e7a4095b6e3080a2525205c508cffdcbe4f6ae3"
     }
   ]
 }

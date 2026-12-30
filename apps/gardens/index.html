@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/css/app-theme.css?v=20260930">
   <link rel="stylesheet" href="/apps/gardens/style.css?v=20261007-individual-spin">
   <script src="/js/app-theme.js?v=20260930"></script>
-  <script src="/apps/gardens/gardens.js?v=nano-20261223" defer></script>
+  <script src="/apps/gardens/gardens.js?v=flash-selected-20261105" defer></script>
 </head>
 <body>
   <main class="garden-shell">
@@ -25,12 +25,6 @@
 
     
     <section id="collection" aria-labelledby="collection-title">
-      <div class="model-tabs" role="tablist" aria-label="Filter by model">
-        <button type="button" role="tab" data-model="all" aria-selected="true" class="active">All models</button>
-        <button type="button" role="tab" data-model="original" aria-selected="false">Qwen 3.8 27B</button>
-        <button type="button" role="tab" data-model="flash" aria-selected="false">Qwen Flash</button>
-        <button type="button" role="tab" data-model="nano" aria-selected="false">Mistral 5 Nano</button>
-      </div>
       <div class="collection-bar">
         <div><h2 id="collection-title">The collection</h2><p id="collection-count" role="status">Opening the garden journal…</p></div>
         <a class="solid-button" href="/apps/detailed-gardens/?walk=1">Walk the first four gardens ↗</a><a class="solid-button" href="/apps/detailed-gardens/?walk=1&manifest=/apps/detailed-gardens/new-four/manifest.json">Walk the new pagodas ↗</a><div class="filters" role="group" aria-label="Filter gardens">
@@ -42,6 +36,10 @@
       <div id="garden-list" class="garden-grid"></div>
       <p id="empty-state" class="empty-state" hidden>No gardens in this part of the collection yet.</p>
       <p id="load-error" role="alert" hidden>The garden journal could not be loaded. <button type="button" id="retry">Try again</button></p>
+      <div id="flash-collection" aria-labelledby="flash-title">
+        <div class="collection-bar"><div><h2 id="flash-title">Qwen Flash experiments</h2><p>Eight selected pagodas refined with Qwen Flash.</p></div><a class="solid-button" href="/apps/detailed-gardens/?walk=1&amp;manifest=/apps/detailed-gardens/flash/manifest.json">Walk the eight Flash gardens ↗</a></div>
+        <div id="flash-garden-list" class="garden-grid"></div>
+      </div>
     </section>
 
     <section id="garden-view" class="garden-view" hidden aria-labelledby="view-title">
