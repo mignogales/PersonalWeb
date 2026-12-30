@@ -72,7 +72,7 @@ return createComponent(THREE);})());
 root.add((()=>{
 function createComponent(THREE) {
   const g = new THREE.Group(); g.name = 'structure';
-  const F = [2, 8, 14, 20, 26], HW = [7, 6.1, 5.2, 4.3, 3.4];
+  const F = [2, 9.5, 17, 24.5, 32], HW = [7, 6.1, 5.2, 4.3, 3.4], BH = 5.5;
   const mB = new THREE.MeshStandardMaterial({ color: 0x23272c, roughness: 0.95, flatShading: true });
   const mBM = new THREE.MeshStandardMaterial({ color: 0x2b3138, roughness: 0.9, flatShading: true });
   const mT = new THREE.MeshStandardMaterial({ color: 0x241c16, roughness: 0.8, flatShading: true });
@@ -91,12 +91,12 @@ function createComponent(THREE) {
   const colG = new THREE.CylinderGeometry(0.22, 0.24, 1, 10); const cols = [], bases = [], caps = [], brk = [];
   for (let i = 0; i < 5; i++) {
     const hw = HW[i]; const k = Math.max(2, Math.round((2 * hw) / 2.2));
-    function put(x, z) { cols.push([x, F[i] + 2.0, z, 1, 4.0, 1, 0]); bases.push([x, F[i] + 0.12, z, 0.55, 0.24, 0.55, 0]); caps.push([x, F[i] + 3.94, z, 0.6, 0.18, 0.6, 0]); brk.push([x, F[i] + 4.12, z, 0.74, 0.14, 0.74, 0]); }
+    function put(x, z) { cols.push([x, F[i] + BH / 2, z, 1, BH, 1, 0]); bases.push([x, F[i] + 0.12, z, 0.55, 0.24, 0.55, 0]); caps.push([x, F[i] + BH - 0.06, z, 0.6, 0.18, 0.6, 0]); brk.push([x, F[i] + BH + 0.12, z, 0.74, 0.14, 0.74, 0]); }
     for (let j = 0; j <= k; j++) { const v = -hw + (2 * hw) * (j / k); if (!(i === 0 && Math.abs(v) < 1.5)) put(v, -hw); put(v, hw); }
     for (let j = 1; j < k; j++) { const v = -hw + (2 * hw) * (j / k); put(-hw, v); put(hw, v); }
   }
   addInst(colG, mT, cols, true); addInst(sq, mBrD, bases, true); addInst(sq, mBr, caps, true); addInst(sq, mBrD, brk, true);
-  const beams = []; for (let i = 0; i < 5; i++) { const hw = HW[i]; beams.push([0, F[i] + 4.24, -hw, hw * 2 + 0.7, 0.24, 0.5, 0]); beams.push([0, F[i] + 4.24, hw, hw * 2 + 0.7, 0.24, 0.5, 0]); beams.push([-hw, F[i] + 4.24, 0, 0.5, 0.24, hw * 2 + 0.7, 0]); beams.push([hw, F[i] + 4.24, 0, 0.5, 0.24, hw * 2 + 0.7, 0]); }
+  const beams = []; for (let i = 0; i < 5; i++) { const hw = HW[i]; beams.push([0, F[i] + BH + 0.24, -hw, hw * 2 + 0.7, 0.24, 0.5, 0]); beams.push([0, F[i] + BH + 0.24, hw, hw * 2 + 0.7, 0.24, 0.5, 0]); beams.push([-hw, F[i] + BH + 0.24, 0, 0.5, 0.24, hw * 2 + 0.7, 0]); beams.push([hw, F[i] + BH + 0.24, 0, 0.5, 0.24, hw * 2 + 0.7, 0]); }
   addInst(sq, mTD, beams, true);
   const rise = 1.7 / 7, dep = 11 / 7, st = []; for (let i = 0; i < 7; i++) { const top = 0.3 + (i + 1) * rise; st.push([0, top / 2, -20 + (i + 0.5) * dep, 3.4, top, dep, 0]); }
   addInst(sq, mBM, st, true); box(3.4, 0.3, 2.2, mBM, 0, 1.85, -8.4);
@@ -107,11 +107,12 @@ return createComponent(THREE);})());
 root.add((()=>{
 function createComponent(THREE) {
   const g = new THREE.Group(); g.name = 'roofs';
-  const RH = [10, 8.8, 7.6, 6.4, 5.2], RB = [6.2, 12.2, 18.2, 24.2, 30.2], TH = 0.12;
+  const RH = [10, 8.8, 7.6, 6.4, 5.2], RB = [7.7, 15.2, 22.7, 30.2, 37.7], TH = 0.12;
   const mR = new THREE.MeshStandardMaterial({ color: 0x5a4526, roughness: 0.5, metalness: 0.55, side: THREE.DoubleSide });
   const mRib = new THREE.MeshStandardMaterial({ color: 0x33241a, roughness: 0.7, metalness: 0.3, flatShading: true });
   const mGold = new THREE.MeshStandardMaterial({ color: 0xd9a94e, roughness: 0.3, metalness: 0.75, flatShading: true });
   const mTail = new THREE.MeshStandardMaterial({ color: 0xb08a4a, roughness: 0.4, metalness: 0.65, flatShading: true });
+  const mLantern = new THREE.MeshStandardMaterial({ color: 0xffd27a, roughness: 0.4, metalness: 0.3, emissive: 0xffb347, emissiveIntensity: 0.9, flatShading: true });
   function rh(u, v, b) { const e = Math.max(Math.abs(u), Math.abs(v)), c = Math.abs(u) * Math.abs(v), a = Math.max(0, 1 - e); return b + 1.5 * Math.pow(a, 1.4) + 0.65 * Math.pow(c, 1.4); }
   function mk(h, b) {
     const seg = 20, n = seg + 1, tc = n * n, pos = [], idx = [];
@@ -138,6 +139,22 @@ function createComponent(THREE) {
     for (const sx of [1, -1]) for (const sz of [1, -1]) { const yc = rh(1, 1, b); tails.push([sx * h, yc + 0.12, sz * h, qd(sx * 0.75, 0.85, sz * 0.75), 0.16, 1.1, 0.3]); corners.push([sx * (h + 0.55), yc + 0.62, sz * (h + 0.55), new THREE.Quaternion(), 0.3, 0.3, 0.3]); }
   }
   addInst(new THREE.BoxGeometry(1, 1, 1), mRib, ribs); addInst(new THREE.BoxGeometry(1, 1, 1), mGold, edges); addInst(new THREE.BoxGeometry(1, 1, 1), mTail, tails); addInst(new THREE.SphereGeometry(0.5, 10, 8), mGold, corners);
+  const lChain = [], lBody = [], lCap = [];
+  for (let r = 0; r < RH.length; r++) {
+    const h = RH[r], b = RB[r] - TH;
+    for (const sx of [-1, 1]) {
+      const dd = sx * (h - 0.2);
+      lChain.push([dd, b - 0.17, 0, new THREE.Quaternion(), 0.035, 0.34, 0.035]);
+      lBody.push([dd, b - 0.48, 0, new THREE.Quaternion(), 0.24, 0.28, 0.24]);
+      lCap.push([dd, b - 0.645, 0, new THREE.Quaternion(), 0.28, 0.05, 0.28]);
+      lChain.push([0, b - 0.17, dd, new THREE.Quaternion(), 0.035, 0.34, 0.035]);
+      lBody.push([0, b - 0.48, dd, new THREE.Quaternion(), 0.24, 0.28, 0.24]);
+      lCap.push([0, b - 0.645, dd, new THREE.Quaternion(), 0.28, 0.05, 0.28]);
+    }
+  }
+  addInst(new THREE.BoxGeometry(1, 1, 1), mRib, lChain);
+  addInst(new THREE.BoxGeometry(1, 1, 1), mLantern, lBody);
+  addInst(new THREE.BoxGeometry(1, 1, 1), mGold, lCap);
   const topY = RB[4] + 1.5;
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 0.7, 8), mGold); shaft.position.y = topY + 0.35; shaft.userData.collidable = true;
   const orb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), mGold); orb.position.y = topY + 0.85; orb.userData.collidable = true;
@@ -149,7 +166,7 @@ return createComponent(THREE);})());
 root.add((()=>{
 function createComponent(THREE) {
   const g = new THREE.Group(); g.name = 'facade';
-  const F = [2, 8, 14, 20, 26], HW = [7, 6.1, 5.2, 4.3, 3.4];
+  const F = [2, 9.5, 17, 24.5, 32], HW = [7, 6.1, 5.2, 4.3, 3.4], BH = 5.5;
   const mW = new THREE.MeshStandardMaterial({ color: 0x2d231a, roughness: 0.82, flatShading: true });
   const mP = new THREE.MeshStandardMaterial({ color: 0xf7e5c2, roughness: 0.5, emissive: 0xffb066, emissiveIntensity: 1.15, flatShading: true });
   const mL = new THREE.MeshStandardMaterial({ color: 0x150f0a, roughness: 0.8, flatShading: true });
@@ -160,68 +177,68 @@ function createComponent(THREE) {
   const sq = new THREE.BoxGeometry(1, 1, 1);
   const walls = [], panes = [], lat = [], trim = [], door = [];
   function paneX(i, sgn, cx, pw) {
-    const w = HW[i] - 0.18, y0 = F[i], py = y0 + 2.25, span = pw - 0.12;
-    panes.push([cx, py, sgn * (w + 0.16), pw, 3.1, 0.05, 0]);
+    const w = HW[i] - 0.18, y0 = F[i], py = y0 + BH / 2 + 0.25, span = pw - 0.12;
+    panes.push([cx, py, sgn * (w + 0.16), pw, BH - 0.9, 0.05, 0]);
     const nv = Math.max(3, Math.round(pw / 0.45));
-    for (let k = 0; k < nv; k++) { const x = cx - span / 2 + span * (k / (nv - 1)); lat.push([x, py, sgn * (w + 0.22), 0.04, 2.8, 0.03, 0]); }
-    const nh = Math.max(3, Math.round(2.8 / 0.45));
-    for (let k = 0; k < nh; k++) { const y = y0 + 0.85 + 2.8 * (k / (nh - 1)); lat.push([cx, y, sgn * (w + 0.22), span, 0.04, 0.03, 0]); }
-    trim.push([cx, y0 + 3.8, sgn * (w + 0.24), pw + 0.16, 0.14, 0.06, 0]);
+    for (let k = 0; k < nv; k++) { const x = cx - span / 2 + span * (k / (nv - 1)); lat.push([x, py, sgn * (w + 0.22), 0.04, BH - 1.2, 0.03, 0]); }
+    const nh = Math.max(3, Math.round((BH - 1.2) / 0.45));
+    for (let k = 0; k < nh; k++) { const y = y0 + 0.85 + (BH - 1.2) * (k / (nh - 1)); lat.push([cx, y, sgn * (w + 0.22), span, 0.04, 0.03, 0]); }
+    trim.push([cx, y0 + BH - 0.2, sgn * (w + 0.24), pw + 0.16, 0.14, 0.06, 0]);
     trim.push([cx, y0 + 0.7, sgn * (w + 0.24), pw + 0.16, 0.14, 0.06, 0]);
-    trim.push([cx - (pw / 2 + 0.07), py, sgn * (w + 0.24), 0.14, 3.34, 0.06, 0]);
-    trim.push([cx + (pw / 2 + 0.07), py, sgn * (w + 0.24), 0.14, 3.34, 0.06, 0]);
+    trim.push([cx - (pw / 2 + 0.07), py, sgn * (w + 0.24), 0.14, BH - 0.66, 0.06, 0]);
+    trim.push([cx + (pw / 2 + 0.07), py, sgn * (w + 0.24), 0.14, BH - 0.66, 0.06, 0]);
   }
   function paneZ(i, sgn, cz, pw) {
-    const w = HW[i] - 0.18, y0 = F[i], py = y0 + 2.25, span = pw - 0.12;
-    panes.push([sgn * (w + 0.16), py, cz, 0.05, 3.1, pw, 0]);
+    const w = HW[i] - 0.18, y0 = F[i], py = y0 + BH / 2 + 0.25, span = pw - 0.12;
+    panes.push([sgn * (w + 0.16), py, cz, 0.05, BH - 0.9, pw, 0]);
     const nv = Math.max(3, Math.round(pw / 0.45));
-    for (let k = 0; k < nv; k++) { const z = cz - span / 2 + span * (k / (nv - 1)); lat.push([sgn * (w + 0.22), py, z, 0.03, 2.8, 0.04, 0]); }
-    const nh = Math.max(3, Math.round(2.8 / 0.45));
-    for (let k = 0; k < nh; k++) { const y = y0 + 0.85 + 2.8 * (k / (nh - 1)); lat.push([sgn * (w + 0.22), y, cz, 0.03, 0.04, span, 0]); }
-    trim.push([sgn * (w + 0.24), y0 + 3.8, cz, 0.06, 0.14, pw + 0.16, 0]);
+    for (let k = 0; k < nv; k++) { const z = cz - span / 2 + span * (k / (nv - 1)); lat.push([sgn * (w + 0.22), py, z, 0.03, BH - 1.2, 0.04, 0]); }
+    const nh = Math.max(3, Math.round((BH - 1.2) / 0.45));
+    for (let k = 0; k < nh; k++) { const y = y0 + 0.85 + (BH - 1.2) * (k / (nh - 1)); lat.push([sgn * (w + 0.22), y, cz, 0.03, 0.04, span, 0]); }
+    trim.push([sgn * (w + 0.24), y0 + BH - 0.2, cz, 0.06, 0.14, pw + 0.16, 0]);
     trim.push([sgn * (w + 0.24), y0 + 0.7, cz, 0.06, 0.14, pw + 0.16, 0]);
-    trim.push([sgn * (w + 0.24), py, cz - (pw / 2 + 0.07), 0.06, 3.34, 0.14, 0]);
-    trim.push([sgn * (w + 0.24), py, cz + (pw / 2 + 0.07), 0.06, 3.34, 0.14, 0]);
+    trim.push([sgn * (w + 0.24), py, cz - (pw / 2 + 0.07), 0.06, BH - 0.66, 0.14, 0]);
+    trim.push([sgn * (w + 0.24), py, cz + (pw / 2 + 0.07), 0.06, BH - 0.66, 0.14, 0]);
   }
   for (let i = 1; i < 5; i++) {
     const w = HW[i] - 0.18;
-    walls.push([0, F[i] + 2, -w, 2 * w, 4.0, 0.22, 0]); walls.push([0, F[i] + 2, w, 2 * w, 4.0, 0.22, 0]);
-    walls.push([-w, F[i] + 2, 0, 0.22, 4.0, 2 * w, 0]); walls.push([w, F[i] + 2, 0, 0.22, 4.0, 2 * w, 0]);
+    walls.push([0, F[i] + BH / 2, -w, 2 * w, BH, 0.22, 0]); walls.push([0, F[i] + BH / 2, w, 2 * w, BH, 0.22, 0]);
+    walls.push([-w, F[i] + BH / 2, 0, 0.22, BH, 2 * w, 0]); walls.push([w, F[i] + BH / 2, 0, 0.22, BH, 2 * w, 0]);
     paneX(i, -1, 0, 2 * w - 0.6); paneX(i, 1, 0, 2 * w - 0.6); paneZ(i, -1, 0, 2 * w - 0.6); paneZ(i, 1, 0, 2 * w - 0.6);
   }
   {
     const i = 0, w = HW[i] - 0.18, y0 = F[i], sw = w - 1.3;
-    walls.push([-(1.3 + sw / 2), y0 + 2, -w, sw, 4.0, 0.22, 0]);
-    walls.push([1.3 + sw / 2, y0 + 2, -w, sw, 4.0, 0.22, 0]);
-    walls.push([0, 5.5, -w, 2.6, 1.0, 0.22, 0]);
-    walls.push([0, y0 + 2, w, 2 * w, 4.0, 0.22, 0]);
-    walls.push([-w, y0 + 2, 0, 0.22, 4.0, 2 * w, 0]);
-    walls.push([w, y0 + 2, 0, 0.22, 4.0, 2 * w, 0]);
+    walls.push([-(1.3 + sw / 2), y0 + BH / 2, -w, sw, BH, 0.22, 0]);
+    walls.push([1.3 + sw / 2, y0 + BH / 2, -w, sw, BH, 0.22, 0]);
+    walls.push([0, y0 + BH - 0.5, -w, 2.6, 1.0, 0.22, 0]);
+    walls.push([0, y0 + BH / 2, w, 2 * w, BH, 0.22, 0]);
+    walls.push([-w, y0 + BH / 2, 0, 0.22, BH, 2 * w, 0]);
+    walls.push([w, y0 + BH / 2, 0, 0.22, BH, 2 * w, 0]);
     paneX(i, -1, -(1.3 + sw / 2), sw - 0.6);
     paneX(i, -1, 1.3 + sw / 2, sw - 0.6);
     paneX(i, 1, 0, 2 * w - 0.6);
     paneZ(i, -1, 0, 2 * w - 0.6);
     paneZ(i, 1, 0, 2 * w - 0.6);
-    panes.push([0, 5.35, -(w + 0.16), 2.4, 0.7, 0.05, 0]);
-    lat.push([-0.6, 5.35, -(w + 0.22), 0.04, 0.5, 0.03, 0]);
-    lat.push([0, 5.35, -(w + 0.22), 0.04, 0.5, 0.03, 0]);
-    lat.push([0.6, 5.35, -(w + 0.22), 0.04, 0.5, 0.03, 0]);
-    trim.push([0, 5.0, -(w + 0.24), 2.72, 0.14, 0.06, 0]);
-    trim.push([0, 5.7, -(w + 0.24), 2.72, 0.14, 0.06, 0]);
-    trim.push([-1.37, 3.5, -w, 0.16, 3.1, 0.24, 0]);
-    trim.push([1.37, 3.5, -w, 0.16, 3.1, 0.24, 0]);
-    door.push([-0.645, 3.49, -(w + 0.13), 1.27, 2.94, 0.08, 0]);
-    door.push([0.645, 3.49, -(w + 0.13), 1.27, 2.94, 0.08, 0]);
-    trim.push([-0.18, 3.4, -(w + 0.215), 0.06, 0.55, 0.06, 0]);
-    trim.push([0.18, 3.4, -(w + 0.215), 0.06, 0.55, 0.06, 0]);
+    panes.push([0, y0 + BH - 0.65, -(w + 0.16), 2.4, 0.7, 0.05, 0]);
+    lat.push([-0.6, y0 + BH - 0.65, -(w + 0.22), 0.04, 0.5, 0.03, 0]);
+    lat.push([0, y0 + BH - 0.65, -(w + 0.22), 0.04, 0.5, 0.03, 0]);
+    lat.push([0.6, y0 + BH - 0.65, -(w + 0.22), 0.04, 0.5, 0.03, 0]);
+    trim.push([0, y0 + BH - 1.0, -(w + 0.24), 2.72, 0.14, 0.06, 0]);
+    trim.push([0, y0 + BH - 0.3, -(w + 0.24), 2.72, 0.14, 0.06, 0]);
+    trim.push([-1.37, y0 + (BH - 1.0) / 2, -w, 0.16, BH - 0.9, 0.24, 0]);
+    trim.push([1.37, y0 + (BH - 1.0) / 2, -w, 0.16, BH - 0.9, 0.24, 0]);
+    door.push([-0.645, y0 + (BH - 1.02) / 2, -(w + 0.13), 1.27, BH - 1.06, 0.08, 0]);
+    door.push([0.645, y0 + (BH - 1.02) / 2, -(w + 0.13), 1.27, BH - 1.06, 0.08, 0]);
+    trim.push([-0.18, y0 + (BH - 1.02) / 2, -(w + 0.215), 0.06, 0.55, 0.06, 0]);
+    trim.push([0.18, y0 + (BH - 1.02) / 2, -(w + 0.215), 0.06, 0.55, 0.06, 0]);
     trim.push([0, 2.05, -(w + 0.16), 2.7, 0.08, 0.24, 0]);
   }
   for (let i = 0; i < 5; i++) {
     const w = HW[i] - 0.18, y0 = F[i];
-    trim.push([-(w + 0.13), y0 + 2, -(w + 0.13), 0.18, 4.0, 0.18, 0]);
-    trim.push([w + 0.13, y0 + 2, -(w + 0.13), 0.18, 4.0, 0.18, 0]);
-    trim.push([-(w + 0.13), y0 + 2, w + 0.13, 0.18, 4.0, 0.18, 0]);
-    trim.push([w + 0.13, y0 + 2, w + 0.13, 0.18, 4.0, 0.18, 0]);
+    trim.push([-(w + 0.13), y0 + BH / 2, -(w + 0.13), 0.18, BH, 0.18, 0]);
+    trim.push([w + 0.13, y0 + BH / 2, -(w + 0.13), 0.18, BH, 0.18, 0]);
+    trim.push([-(w + 0.13), y0 + BH / 2, w + 0.13, 0.18, BH, 0.18, 0]);
+    trim.push([w + 0.13, y0 + BH / 2, w + 0.13, 0.18, BH, 0.18, 0]);
   }
   addInst(sq, mW, walls, true);
   addInst(sq, mP, panes, true);
@@ -312,7 +329,7 @@ return createComponent(THREE);})());
 root.add((()=>{
 function createComponent(THREE) {
   const g = new THREE.Group(); g.name = 'details';
-  const F = [2, 8, 14, 20, 26], HW = [7, 6.1, 5.2, 4.3, 3.4];
+  const F = [2, 9.5, 17, 24.5, 32], HW = [7, 6.1, 5.2, 4.3, 3.4], BH = 5.5;
   const mR = new THREE.MeshStandardMaterial({ color: 0x241c16, roughness: 0.8, flatShading: true });
   const mRD = new THREE.MeshStandardMaterial({ color: 0x171210, roughness: 0.85, flatShading: true });
   const mGold = new THREE.MeshStandardMaterial({ color: 0xd9a94e, roughness: 0.3, metalness: 0.7, flatShading: true });
@@ -331,9 +348,9 @@ function createComponent(THREE) {
   }
   addInst(sq, mR, bal, true); addInst(sq, mRD, rail, true); addInst(sq, mR, post, true);
   const hw = [];
-  hw.push([0.9, F[0] + 1.5, -6.92, 0.12, 0.4, 0.06, 0]);
-  hw.push([-0.9, F[0] + 1.5, -6.92, 0.12, 0.4, 0.06, 0]);
-  hw.push([0, F[0] + 3.02, -6.92, 2.7, 0.12, 0.06, 0]);
+  hw.push([0.9, F[0] + (BH - 1.02) / 2, -6.92, 0.12, 0.4, 0.06, 0]);
+  hw.push([-0.9, F[0] + (BH - 1.02) / 2, -6.92, 0.12, 0.4, 0.06, 0]);
+  hw.push([0, F[0] + BH - 0.98, -6.92, 2.7, 0.12, 0.06, 0]);
   hw.push([0, F[0] + 0.06, -6.92, 2.7, 0.1, 0.06, 0]);
   addInst(sq, mGold, hw, true);
   g.updateMatrixWorld(true); return g;

@@ -232,9 +232,9 @@ function createComponent(THREE) {
   group.name = 'structure';
   group.userData.collidable = true;
 
-  const FLOORS = [2, 8, 14, 20, 26];
+  const FLOORS = [2, 9.5, 17, 24.5, 32];
   const HALF = [7, 6.1, 5.2, 4.3, 3.4];
-  const BODY_H = 4.0;
+  const BODY_H = 5.5;
 
   const matCache = new Map();
   function std(color, o) {
@@ -325,7 +325,7 @@ function createComponent(THREE) {
       if (i === 0 && cx === 0 && cz === -h) continue;
       sb.cyl16(M.stoneL, cx, fy + 0.15, cz, 0.95, 0.3, 0.95);
       sb.cyl16(M.timber, cx, fy + 0.3 + BODY_H / 2 - 0.15, cz, 0.6, BODY_H - 0.3, 0.6);
-      sb.cyl16(M.tealL, cx, fy + 2.0, cz, 0.72, 0.14, 0.72);
+      sb.cyl16(M.tealL, cx, fy + BODY_H / 2, cz, 0.72, 0.14, 0.72);
       sb.cyl16(M.timberD, cx, fy + BODY_H - 0.1, cz, 0.85, 0.2, 0.85);
       // bracket assembly projecting outward under eave beam
       const len = Math.hypot(cx, cz);
@@ -342,12 +342,12 @@ function createComponent(THREE) {
         const sx = s === 0 ? -fx : fx;
         sb.cyl16(M.stoneL, sx, fy + 0.15, -h, 0.95, 0.3, 0.95);
         sb.cyl16(M.timber, sx, fy + 0.3 + BODY_H / 2 - 0.15, -h, 0.6, BODY_H - 0.3, 0.6);
-        sb.cyl16(M.tealL, sx, fy + 2.0, -h, 0.72, 0.14, 0.72);
+        sb.cyl16(M.tealL, sx, fy + BODY_H / 2, -h, 0.72, 0.14, 0.72);
         sb.cyl16(M.timberD, sx, fy + BODY_H - 0.1, -h, 0.85, 0.2, 0.85);
         bracketSmall.push(compose(sx, fy + BODY_H - 0.28, -h - 0.42, 0.55, 0.16, 0.55, Math.PI));
         bracketLarge.push(compose(sx, fy + BODY_H - 0.44, -h - 0.62, 0.8, 0.12, 0.8, Math.PI));
       }
-      sb.box(M.timberD, 0, fy + 3.5, -h, fx * 2, 0.35, 0.35);
+      sb.box(M.timberD, 0, fy + BODY_H - 0.5, -h, fx * 2, 0.35, 0.35);
     }
     // eave + sill beams
     sb.box(M.timber, 0, fy + BODY_H - 0.15, -(h + 0.1), h * 2 + 0.6, 0.3, 0.4);
@@ -396,7 +396,7 @@ function createComponent(THREE) {
   group.userData.collidable = true;
 
   const roofHalf = [10, 8.8, 7.6, 6.4, 5.2];
-  const roofBase = [6.2, 12.2, 18.2, 24.2, 30.2];
+  const roofBase = [7.7, 15.2, 22.7, 30.2, 37.7];
   const thickness = 0.12;
 
   const roofMat = new THREE.MeshStandardMaterial({ color: 0xf25a3e, roughness: 0.6, metalness: 0.08, side: THREE.DoubleSide, flatShading: true });
@@ -509,6 +509,21 @@ function createComponent(THREE) {
   addInstanced(new THREE.SphereGeometry(0.18, 10, 8), goldMat, cornerMatrices);
   addInstanced(new THREE.BoxGeometry(1, 1, 1), ribMat, ribMatrices);
 
+  // sparse hanging lanterns beneath the eave corners
+  const lanternGlow = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb347, emissiveIntensity: 0.9, roughness: 0.5 });
+  const lanternMats = [], cordMats = [];
+  for (let r = 0; r < roofHalf.length; r++) {
+    const h = roofHalf[r], base = roofBase[r];
+    const edgeY = roofHeight(0.96, 0.96, base);
+    for (const sx of [1, -1]) for (const sz of [1, -1]) {
+      const lx = sx * h * 0.96, lz = sz * h * 0.96;
+      cordMats.push(compose(lx, edgeY - 0.21, lz, 0.04, 0.3, 0.04));
+      lanternMats.push(compose(lx, edgeY - 0.55, lz, 0.3, 0.38, 0.3));
+    }
+  }
+  addInstanced(new THREE.BoxGeometry(1, 1, 1), ribMat, cordMats);
+  addInstanced(new THREE.BoxGeometry(1, 1, 1), lanternGlow, lanternMats);
+
   // small finial on top roof
   const topCenterY = roofBase[4] + 1.5;
   const plate = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.16, 1.4), goldMat);
@@ -531,9 +546,9 @@ function createComponent(THREE) {
   group.name = 'facade';
   group.userData.collidable = true;
 
-  const FLOORS = [2, 8, 14, 20, 26];
+  const FLOORS = [2, 9.5, 17, 24.5, 32];
   const HALF = [7, 6.1, 5.2, 4.3, 3.4];
-  const BODY_H = 4.0;
+  const BODY_H = 5.5;
 
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xf7f1e6, roughness: 0.8, flatShading: true });
   const paneMat = new THREE.MeshStandardMaterial({ color: 0xfff2d6, roughness: 0.4, emissive: 0xffc98a, emissiveIntensity: 0.5, flatShading: true });
@@ -590,13 +605,13 @@ function createComponent(THREE) {
   }
   // lattice over a pane region; axis 'z' = pane faces -Z/+Z, 'x' = faces -X/+X
   function addLattice(cx, cy, cz, w, hgt, axis, out) {
-    const nv = Math.max(2, Math.round(w / 0.8));
+    const nv = Math.max(2, Math.round(w / 0.7));
     for (let k = 0; k < nv; k++) {
       const off = -w / 2 + (k + 0.5) * (w / nv);
       if (axis === 'z') latticeMats.push(compose(cx + off, cy, cz + out * 0.02, 0.06, hgt, 0.05));
       else latticeMats.push(compose(cx + out * 0.02, cy, cz + off, 0.05, hgt, 0.06));
     }
-    const nh = Math.max(2, Math.round(hgt / 0.77));
+    const nh = Math.max(2, Math.round(hgt / 0.62));
     for (let k = 0; k < nh; k++) {
       const off = -hgt / 2 + (k + 0.5) * (hgt / nh);
       if (axis === 'z') latticeMats.push(compose(cx, cy + off, cz + out * 0.02, w, 0.06, 0.05));
@@ -618,16 +633,16 @@ function createComponent(THREE) {
       const sd = sides[s];
       if (sd.axis === 'z') {
         fb.box(wallMat, 0, fy + 0.35, sd.cz, w, 0.7, t);
-        fb.box(wallMat, 0, fy + 3.9, sd.cz, w, 0.2, t);
+        fb.box(wallMat, 0, fy + BODY_H - 0.1, sd.cz, w, 0.2, t);
       } else {
         fb.box(wallMat, sd.cx, fy + 0.35, 0, t, 0.7, w);
-        fb.box(wallMat, sd.cx, fy + 3.9, 0, t, 0.2, w);
+        fb.box(wallMat, sd.cx, fy + BODY_H - 0.1, 0, t, 0.2, w);
       }
       if (!(i === 0 && s === 0)) {
-        if (sd.axis === 'z') fb.box(paneMat, 0, fy + 2.25, sd.cz, w - 0.6, 3.1, 0.08);
-        else fb.box(paneMat, sd.cx, fy + 2.25, 0, 0.08, 3.1, w - 0.6);
-        addLattice(0, fy + 2.25, sd.cz, w - 0.6, 3.1, 'z', sd.out);
-        addLattice(sd.cx, fy + 2.25, 0, w - 0.6, 3.1, 'x', sd.out);
+        if (sd.axis === 'z') fb.box(paneMat, 0, fy + (BODY_H + 0.5) / 2, sd.cz, w - 0.6, BODY_H - 0.9, 0.08);
+        else fb.box(paneMat, sd.cx, fy + (BODY_H + 0.5) / 2, 0, 0.08, BODY_H - 0.9, w - 0.6);
+        addLattice(0, fy + (BODY_H + 0.5) / 2, sd.cz, w - 0.6, BODY_H - 0.9, 'z', sd.out);
+        addLattice(sd.cx, fy + (BODY_H + 0.5) / 2, 0, w - 0.6, BODY_H - 0.9, 'x', sd.out);
       }
     }
     // corner pilasters
@@ -637,20 +652,20 @@ function createComponent(THREE) {
     // front ground-floor door opening (side index 0, -Z)
     if (i === 0) {
       const doorHalf = 1.2, paneW = (h - inset) - doorHalf - 0.3;
-      fb.box(paneMat, -(doorHalf + 0.3 + paneW / 2), fy + 2.25, -pz, paneW, 3.1, 0.08);
-      fb.box(paneMat, doorHalf + 0.3 + paneW / 2, fy + 2.25, -pz, paneW, 3.1, 0.08);
-      fb.box(paneMat, 0, fy + 3.45, -pz, 2.4, 0.7, 0.08);
-      addLattice(-(doorHalf + 0.3 + paneW / 2), fy + 2.25, -pz, paneW, 3.1, 'z', -1);
-      addLattice(doorHalf + 0.3 + paneW / 2, fy + 2.25, -pz, paneW, 3.1, 'z', -1);
-      addLattice(0, fy + 3.45, -pz, 2.4, 0.7, 'z', -1);
+      fb.box(paneMat, -(doorHalf + 0.3 + paneW / 2), fy + (BODY_H + 0.5) / 2, -pz, paneW, BODY_H - 0.9, 0.08);
+      fb.box(paneMat, doorHalf + 0.3 + paneW / 2, fy + (BODY_H + 0.5) / 2, -pz, paneW, BODY_H - 0.9, 0.08);
+      fb.box(paneMat, 0, fy + BODY_H * 0.875 - 0.05, -pz, 2.4, BODY_H * 0.25 - 0.3, 0.08);
+      addLattice(-(doorHalf + 0.3 + paneW / 2), fy + (BODY_H + 0.5) / 2, -pz, paneW, BODY_H - 0.9, 'z', -1);
+      addLattice(doorHalf + 0.3 + paneW / 2, fy + (BODY_H + 0.5) / 2, -pz, paneW, BODY_H - 0.9, 'z', -1);
+      addLattice(0, fy + BODY_H * 0.875 - 0.05, -pz, 2.4, BODY_H * 0.25 - 0.3, 'z', -1);
       // door frame + teal leaves
-      fb.box(frameMat, -1.32, fy + 1.6, -(h - 0.1), 0.24, 3.2, 0.4);
-      fb.box(frameMat, 1.32, fy + 1.6, -(h - 0.1), 0.24, 3.2, 0.4);
-      fb.box(frameMat, 0, fy + 3.12, -(h - 0.1), 2.9, 0.24, 0.4);
-      fb.box(doorMat, -0.61, fy + 1.5, -(h - 0.22), 1.12, 3.0, 0.14);
-      fb.box(doorMat, 0.61, fy + 1.5, -(h - 0.22), 1.12, 3.0, 0.14);
-      fb.cyl(doorMat, -0.61, fy + 1.5, -(h - 0.32), 0.06, 3.0, 0.06);
-      fb.cyl(doorMat, 0.61, fy + 1.5, -(h - 0.32), 0.06, 3.0, 0.06);
+      fb.box(frameMat, -1.32, fy + BODY_H * 0.4, -(h - 0.1), 0.24, BODY_H * 0.8, 0.4);
+      fb.box(frameMat, 1.32, fy + BODY_H * 0.4, -(h - 0.1), 0.24, BODY_H * 0.8, 0.4);
+      fb.box(frameMat, 0, fy + BODY_H * 0.78, -(h - 0.1), 2.9, 0.24, 0.4);
+      fb.box(doorMat, -0.61, fy + BODY_H * 0.375, -(h - 0.22), 1.12, BODY_H * 0.75, 0.14);
+      fb.box(doorMat, 0.61, fy + BODY_H * 0.375, -(h - 0.22), 1.12, BODY_H * 0.75, 0.14);
+      fb.cyl(doorMat, -0.61, fy + BODY_H * 0.375, -(h - 0.32), 0.06, BODY_H * 0.75, 0.06);
+      fb.cyl(doorMat, 0.61, fy + BODY_H * 0.375, -(h - 0.32), 0.06, BODY_H * 0.75, 0.06);
     }
   }
 
@@ -1032,7 +1047,7 @@ function createComponent(THREE) {
   group.name = 'details';
   group.userData.collidable = true;
 
-  const FLOORS = [2, 8, 14, 20, 26];
+  const FLOORS = [2, 9.5, 17, 24.5, 32];
   const HALF = [7, 6.1, 5.2, 4.3, 3.4];
   const RAIL_H = 1.05;
 
@@ -1125,9 +1140,9 @@ function createComponent(THREE) {
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.1, 0.08), goldMat);
   lintel.position.set(0, fy0 + 3.22, dz); group.add(lintel);
   const hinge1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 0.06), goldMat);
-  hinge1.position.set(-1.05, fy0 + 0.95, dz); group.add(hinge1);
+  hinge1.position.set(-1.05, fy0 + 1.31, dz); group.add(hinge1);
   const hinge2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 0.06), goldMat);
-  hinge2.position.set(-1.05, fy0 + 2.55, dz); group.add(hinge2);
+  hinge2.position.set(-1.05, fy0 + 3.51, dz); group.add(hinge2);
   const threshold = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.05, 0.5), darkMat);
   threshold.position.set(0, fy0 + 0.02, -(h0 - 0.25)); group.add(threshold);
 

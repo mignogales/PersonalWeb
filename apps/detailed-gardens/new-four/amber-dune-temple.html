@@ -28,7 +28,7 @@ return createComponent(THREE);})());
 root.add((()=>{
 function createComponent(THREE){
 const g=new THREE.Group();g.name='structure';
-const F=[2,8,14,20,26],H=[7,6.1,5.2,4.3,3.4],BH=4.0,RH=[10,8.8,7.6,6.4,5.2];
+const F=[2,9.5,17,24.5,32],H=[7,6.1,5.2,4.3,3.4],BH=5.5,RH=[10,8.8,7.6,6.4,5.2];
 const C={paver:0xd9c29a,paverDark:0xbfa276,paverDeep:0xa5875c,wood:0x8a6a42,woodDark:0x6a4e2e,copper:0xb06a3a,copperDark:0x8a4f2a,gold:0xd8a848,ivory:0xe6d9bd};
 const mc=new Map();function M(c,o){o=o||{};const k=c+'|'+(o.r??0.85)+'|'+(o.m??0)+'|'+(o.e??0)+'|'+(o.t?1:0)+'|'+(o.o??1);if(mc.has(k))return mc.get(k);const m=new THREE.MeshStandardMaterial({color:c,roughness:o.r??0.85,metalness:o.m??0,emissive:o.e??0x0,emissiveIntensity:o.ei??1,flatShading:true,transparent:o.t??false,opacity:o.o??1});mc.set(k,m);return m;}
 const ub=new THREE.BoxGeometry(1,1,1);const W=[];
@@ -58,7 +58,7 @@ return createComponent(THREE);})());
 root.add((()=>{
 function createComponent(THREE){
 const g=new THREE.Group();g.name='roofs';
-const roofHalf=[10,8.8,7.6,6.4,5.2],roofBase=[6.2,12.2,18.2,24.2,30.2],th=0.12;
+const roofHalf=[10,8.8,7.6,6.4,5.2],roofBase=[7.7,15.2,22.7,30.2,37.7],th=0.12;
 const roofMat=new THREE.MeshStandardMaterial({color:0xb06a3a,roughness:0.55,metalness:0.25,side:THREE.DoubleSide,flatShading:true});
 const goldMat=new THREE.MeshStandardMaterial({color:0xd8a848,roughness:0.3,metalness:0.8,flatShading:true});
 const ribMat=new THREE.MeshStandardMaterial({color:0x8a4f2a,roughness:0.7,metalness:0.15,flatShading:true});
@@ -86,6 +86,15 @@ for(let r=0;r<roofHalf.length;r++){const h=roofHalf[r],b=roofBase[r];
 addI(new THREE.BoxGeometry(1,1,1),goldMat,EM);
 addI(new THREE.SphereGeometry(0.18,10,8),goldMat,CM);
 addI(new THREE.BoxGeometry(1,1,1),ribMat,RM);
+const lanternMat=new THREE.MeshStandardMaterial({color:0xffb44a,roughness:0.5,emissive:0xff8a2a,emissiveIntensity:0.6,flatShading:true});
+const CH=[],LB=[],CP=[];
+for(let r=0;r<roofHalf.length;r++){const h=roofHalf[r],b=roofBase[r]-th;
+ for(const sx of[-1,1]){const d=sx*(h-0.2);
+  CH.push(comp(d,b-0.17,0,0.035,0.34,0.035,0));LB.push(comp(d,b-0.48,0,0.24,0.28,0.24,0));CP.push(comp(d,b-0.645,0,0.28,0.05,0.28,0));
+  CH.push(comp(0,b-0.17,d,0.035,0.34,0.035,0));LB.push(comp(0,b-0.48,d,0.24,0.28,0.24,0));CP.push(comp(0,b-0.645,d,0.28,0.05,0.28,0));}}
+addI(new THREE.BoxGeometry(1,1,1),ribMat,CH);
+addI(new THREE.BoxGeometry(1,1,1),lanternMat,LB);
+addI(new THREE.BoxGeometry(1,1,1),goldMat,CP);
 const tc=roofBase[4]+1.5;
 const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.2,0.9,8),goldMat);sh.position.y=tc+0.45;sh.castShadow=true;g.add(sh);
 const ob=new THREE.Mesh(new THREE.SphereGeometry(0.24,12,10),goldMat);ob.position.y=tc+1.0;ob.castShadow=true;g.add(ob);
@@ -97,41 +106,41 @@ return createComponent(THREE);})());
 root.add((()=>{
 function createComponent(THREE){
 const g=new THREE.Group();g.name='facade';
-const F=[2,8,14,20,26],H=[7,6.1,5.2,4.3,3.4],BH=4.0;
+const F=[2,9.5,17,24.5,32],H=[7,6.1,5.2,4.3,3.4],BH=5.5;
 const C={sand:0xd9b98c,sandD:0xc0925c,cream:0xf3e2b8,wood:0x8a6a42,woodD:0x6a4e2e,copper:0x8a4f2a,lat:0x4a3520};
 const mc=new Map();
 function M(c,o){o=o||{};const k=c+'|'+(o.r??0.85)+'|'+(o.m??0)+'|'+(o.e??0)+'|'+(o.t?1:0)+'|'+(o.o??1);if(mc.has(k))return mc.get(k);const m=new THREE.MeshStandardMaterial({color:c,roughness:o.r??0.85,metalness:o.m??0,emissive:o.e??0x0,emissiveIntensity:o.ei??1,flatShading:true,transparent:o.t??false,opacity:o.o??1});mc.set(k,m);return m;}
 const ub=new THREE.BoxGeometry(1,1,1);const W=[];
 function A(x,y,z,sx,sy,sz,c,o,rx,ry,rz){const m=M(c,o||{});let f=null;for(let i=0;i<W.length;i++)if(W[i].m===m){f=W[i];break;}if(!f){f={m:m,a:[]};W.push(f);}f.a.push([x,y,z,sx,sy,sz,rx||0,ry||0,rz||0]);}
 const po={e:0xff8a2a,ei:0.6,r:0.5};
-function lat(cx,cy,cz,w,h,ax){const t=0.045;
- if(ax==='z'){for(let k=1;k<=4;k++)A(cx-w/2+w*k/5,cy,cz,t,h,t,C.lat);for(let k=1;k<=3;k++)A(cx,cy-h/2+h*k/4,cz,w,t,t,C.lat);A(cx-w/2+t/2,cy,cz,t,h,t,C.lat);A(cx+w/2-t/2,cy,cz,t,h,t,C.lat);A(cx,cy-h/2+t/2,cz,w,t,t,C.lat);A(cx,cy+h/2-t/2,cz,w,t,t,C.lat);}
- else{for(let k=1;k<=4;k++)A(cx,cy,cz-w/2+w*k/5,t,h,t,C.lat);for(let k=1;k<=3;k++)A(cx,cy-h/2+h*k/4,cz,t,t,w,C.lat);A(cx,cy,cz-w/2+t/2,t,h,t,C.lat);A(cx,cy,cz+w/2-t/2,t,h,t,C.lat);A(cx,cy-h/2+t/2,cz,t,t,w,C.lat);A(cx,cy+h/2-t/2,cz,t,t,w,C.lat);}}
+function lat(cx,cy,cz,w,h,ax){const t=0.045;const hn=h>1.5?5:3;
+ if(ax==='z'){for(let k=1;k<=4;k++)A(cx-w/2+w*k/5,cy,cz,t,h,t,C.lat);for(let k=1;k<=hn;k++)A(cx,cy-h/2+h*k/(hn+1),cz,w,t,t,C.lat);A(cx-w/2+t/2,cy,cz,t,h,t,C.lat);A(cx+w/2-t/2,cy,cz,t,h,t,C.lat);A(cx,cy-h/2+t/2,cz,w,t,t,C.lat);A(cx,cy+h/2-t/2,cz,w,t,t,C.lat);}
+ else{for(let k=1;k<=4;k++)A(cx,cy,cz-w/2+w*k/5,t,h,t,C.lat);for(let k=1;k<=hn;k++)A(cx,cy-h/2+h*k/(hn+1),cz,t,t,w,C.lat);A(cx,cy,cz-w/2+t/2,t,h,t,C.lat);A(cx,cy,cz+w/2-t/2,t,h,t,C.lat);A(cx,cy-h/2+t/2,cz,t,t,w,C.lat);A(cx,cy+h/2-t/2,cz,t,t,w,C.lat);}}
 function wallZ(nz,h,f,door){
- const s=h-0.18,e=h-0.30,t=0.14,w0=f+0.7,w1=f+3.8,wh=w1-w0,cy=(w0+w1)/2;
+ const s=h-0.18,e=h-0.30,t=0.14,w0=f+0.7,w1=f+BH-0.2,wh=w1-w0,cy=(w0+w1)/2;
  const bd=[-s,-s/3,s/3,s],pw=0.30;
  if(door){const dw=2.3,segW=s-dw/2-0.12;
   A(-(dw/2+0.12+segW/2),f+0.36,-e,segW,0.72,t,C.sand);
   A(dw/2+0.12+segW/2,f+0.36,-e,segW,0.72,t,C.sand);
  }else A(0,f+0.36,-e,2*s,0.72,t,C.sand);
- A(0,f+3.89,-e,2*s,0.22,t,C.sand);
- for(let p=0;p<4;p++)A(bd[p],cy,-e,pw,3.12,t,C.sandD);
+ A(0,f+BH-0.11,-e,2*s,0.22,t,C.sand);
+ for(let p=0;p<4;p++)A(bd[p],cy,-e,pw,wh+0.02,t,C.sandD);
  for(let b=0;b<3;b++){const a=bd[b]+pw/2,c=bd[b+1]-pw/2,mid=(a+c)/2,bw=c-a;
-  if(door&&b===1){const dw=2.3,dh=2.9,fl=s/3-pw/2-dw/2-0.12;
-   if(fl>0.05){A(-(dw/2+0.12+fl/2),cy,-e,fl,3.12,t,C.sand);A(dw/2+0.12+fl/2,cy,-e,fl,3.12,t,C.sand);}
+  if(door&&b===1){const dw=2.3,dh=BH-1.1,fl=s/3-pw/2-dw/2-0.12;
+   if(fl>0.05){A(-(dw/2+0.12+fl/2),cy,-e,fl,wh+0.02,t,C.sand);A(dw/2+0.12+fl/2,cy,-e,fl,wh+0.02,t,C.sand);}
    A(-dw/2-0.12,f+dh/2,-e,0.24,dh,0.22,C.copper);A(dw/2+0.12,f+dh/2,-e,0.24,dh,0.22,C.copper);A(0,f+dh+0.12,-e,dw+0.48,0.24,0.22,C.copper);
    A(-dw/4,f+dh/2,-e+0.16,dw/2-0.07,dh-0.14,0.08,C.wood);A(dw/4,f+dh/2,-e+0.16,dw/2-0.07,dh-0.14,0.08,C.wood);
-   const ty0=f+dh+0.24,ty1=f+3.8,thy=ty1-ty0,tcy=(ty0+ty1)/2;
+   const ty0=f+dh+0.24,ty1=f+BH-0.2,thy=ty1-ty0,tcy=(ty0+ty1)/2;
    A(0,tcy,-e+0.20,dw,thy,0.06,C.cream,po);lat(0,tcy,-e+0.10,dw,thy,'z');
    continue;}
   A(mid,cy,-e+0.20,bw,wh,0.06,C.cream,po);lat(mid,cy,-e+0.10,bw,wh,'z');}
 }
 function wallX(nx,h,f){
- const s=h-0.18,e=h-0.30,t=0.14,w0=f+0.7,w1=f+3.8,wh=w1-w0,cy=(w0+w1)/2;
+ const s=h-0.18,e=h-0.30,t=0.14,w0=f+0.7,w1=f+BH-0.2,wh=w1-w0,cy=(w0+w1)/2;
  const bd=[-s,-s/3,s/3,s],pw=0.30;
  A(nx*e,f+0.36,0,t,0.72,2*s,C.sand);
- A(nx*e,f+3.89,0,t,0.22,2*s,C.sand);
- for(let p=0;p<4;p++)A(nx*e,cy,bd[p],t,3.12,pw,C.sandD);
+ A(nx*e,f+BH-0.11,0,t,0.22,2*s,C.sand);
+ for(let p=0;p<4;p++)A(nx*e,cy,bd[p],t,wh+0.02,pw,C.sandD);
  for(let b=0;b<3;b++){const a=bd[b]+pw/2,c=bd[b+1]-pw/2,mid=(a+c)/2,bw=c-a;
   A(nx*(e-0.20),cy,mid,0.06,wh,bw,C.cream,po);lat(nx*(e-0.10),cy,mid,bw,wh,'x');}
 }
@@ -181,7 +190,7 @@ return createComponent(THREE);})());
 root.add((()=>{
 function createComponent(THREE){
 const g=new THREE.Group();g.name='details';
-const F=[2,8,14,20,26],H=[7,6.1,5.2,4.3,3.4];
+const F=[2,9.5,17,24.5,32],H=[7,6.1,5.2,4.3,3.4],BH=5.5;
 const C={copper:0xb06a3a,copperDark:0x8a4f2a,woodDark:0x6a4e2e,gold:0xd8a848};
 const mc=new Map();function M(c,o){o=o||{};const k=c+'|'+(o.r??0.85)+'|'+(o.m??0)+'|'+(o.e??0)+'|'+(o.t?1:0)+'|'+(o.o??1);if(mc.has(k))return mc.get(k);const m=new THREE.MeshStandardMaterial({color:c,roughness:o.r??0.85,metalness:o.m??0,emissive:o.e??0x0,emissiveIntensity:o.ei??1,flatShading:true,transparent:o.t??false,opacity:o.o??1});mc.set(k,m);return m;}
 const ub=new THREE.BoxGeometry(1,1,1);const W=[];
@@ -196,7 +205,7 @@ for(let i=0;i<5;i++){const f=F[i],h=H[i],rh=h+1,rl=1.05;
  for(const sx of[-1,1])for(const sz of[-1,1])A(sx*rh,f+rl/2,sz*rh,0.16,rl,0.16,C.copperDark);
 }
 const f0=F[0],h0=H[0],dz=-h0-0.16;
-A(0,f0+2.9,dz,2.6,0.12,0.08,C.gold);A(-0.7,f0+1.4,dz,0.08,0.5,0.08,C.gold);A(0.7,f0+1.4,dz,0.08,0.5,0.08,C.gold);
+A(0,f0+BH-1.1,dz,2.6,0.12,0.08,C.gold);A(-0.7,f0+(BH-1.1)/2,dz,0.08,0.5,0.08,C.gold);A(0.7,f0+(BH-1.1)/2,dz,0.08,0.5,0.08,C.gold);
 const dm=new THREE.Object3D();
 for(let gi=0;gi<W.length;gi++){const f=W[gi];if(!f.a.length)continue;const im=new THREE.InstancedMesh(ub,f.m,f.a.length);for(let i=0;i<f.a.length;i++){const it=f.a[i];dm.position.set(it[0],it[1],it[2]);dm.scale.set(it[3],it[4],it[5]);dm.rotation.set(it[6],it[7],it[8]);dm.updateMatrix();im.setMatrixAt(i,dm.matrix);}im.instanceMatrix.needsUpdate=true;im.castShadow=true;im.receiveShadow=true;im.computeBoundingSphere();im.userData.collidable=true;g.add(im);}
 g.updateMatrixWorld(true);return g;
