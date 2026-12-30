@@ -160,6 +160,9 @@ with tempfile.TemporaryDirectory(prefix="sso-test-") as root:
         assert request("GET", "//evil.example/scale/", bob)[0] == 404
         # Public enrollment gets a separate namespace and exactly one app.
         import sprint_signup as sprint
+        for url in (sprint.SIGNUP, sprint.LOGIN):
+            assert f"form-action 'self' {sprint.HOME};" in request("GET", url)[1]["Content-Security-Policy"]
+        assert "form-action 'self';" in request("GET", "/auth/login")[1]["Content-Security-Policy"]
         assert request("GET", sprint.LOGIN)[2].count(sprint.SIGNUP.encode()) == 1
         assert sprint.SIGNUP.encode() not in request("GET", "/auth/login")[2]
         status, headers, page = request("GET", sprint.SIGNUP)

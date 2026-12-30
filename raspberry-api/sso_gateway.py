@@ -147,7 +147,7 @@ class Gateway(BaseGateway):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    def html(self, markup, status=200, cookie=None, referrer_policy="no-referrer"):
+    def html(self, markup, status=200, cookie=None, referrer_policy="no-referrer", sprint_form=False):
         data = markup.encode()
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -155,7 +155,9 @@ class Gateway(BaseGateway):
         if cookie:
             self.send_header("Set-Cookie", cookie)
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+        # Chromium checks the final 303 destination against form-action as well.
+        target = " " + sprint.HOME if sprint_form else ""
+        self.send_header("Content-Security-Policy", f"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'{target}; base-uri 'none'; frame-ancestors 'none'")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", referrer_policy)
         self.end_headers()

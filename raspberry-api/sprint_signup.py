@@ -51,6 +51,8 @@ def page(gateway, *, signup=True, message="", status=200, next_url=HOME):
     button = "Create account" if signup else "Sign in"
     intro = ("Save your practice across devices. This account only works in Italian Verb Sprint."
              if signup else "Pick up where you left off.")
+    if destination(next_url):
+        next_url = HOME + ("?" + urlsplit(next_url).query if urlsplit(next_url).query else "")
     next_input = "" if signup else f'<input type="hidden" name="next" value="{html.escape(next_url, quote=True)}">'
     alert = f'<p role="alert">{html.escape(message)}</p>' if message else ""
     username = 'maxlength="32" minlength="3" pattern="[a-zA-Z0-9_]{3,32}" aria-describedby="name-hint"' if signup else 'maxlength="60"'
@@ -70,7 +72,7 @@ def page(gateway, *, signup=True, message="", status=200, next_url=HOME):
 <label for="password">Password</label>
 <input id="password" name="password" type="password" maxlength="256" {password} required>{pass_hint}
 <button type="submit">{button} →</button></form>{link}</main></html>"""
-    return gateway.html(markup, status, cookie, referrer_policy="same-origin")
+    return gateway.html(markup, status, cookie, referrer_policy="same-origin", sprint_form=True)
 
 
 def allowed(source):
