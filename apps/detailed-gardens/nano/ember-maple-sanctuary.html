@@ -129,13 +129,13 @@ export function createGarden(THREE) {
 
   // Create a stepped pagoda roof with upturned eaves
   function createRoof(cx, cz, baseY, halfW, height, isTopTier) {
-    // Main roof body - stepped layers
+    // Main roof body - stepped layers (each sits on top of the previous, no overlap)
     const layers = 3;
+    const layerH = height / layers;
     for (let i = 0; i < layers; i++) {
       const t = i / layers;
       const layerHalfW = halfW * (1 - t * 0.3);
-      const layerY = baseY + height * t * 0.7;
-      const layerH = height * 0.35;
+      const layerY = baseY + i * layerH;
       
       S('roof', cx, layerY + layerH / 2, cz, layerHalfW * 2, layerH, layerHalfW * 2);
     }
@@ -151,17 +151,21 @@ export function createGarden(THREE) {
       }
     }
 
-    // Roof edge trim (gold)
+    // Roof edge trim (gold) - positioned just outside the roof layer edge
     const trimY = baseY + 0.05;
-    S('gold', cx, trimY, cz - halfW, halfW * 2 + 0.2, 0.1, 0.15);
-    S('gold', cx, trimY, cz + halfW, halfW * 2 + 0.2, 0.1, 0.15);
-    S('gold', cx - halfW, trimY, cz, 0.15, 0.1, halfW * 2 + 0.2);
-    S('gold', cx + halfW, trimY, cz, 0.15, 0.1, halfW * 2 + 0.2);
+    const trimOffset = 0.075; // half of trim depth/width (0.15)
+    S('gold', cx, trimY, cz - halfW - trimOffset, halfW * 2 + 0.2, 0.1, 0.15);
+    S('gold', cx, trimY, cz + halfW + trimOffset, halfW * 2 + 0.2, 0.1, 0.15);
+    S('gold', cx - halfW - trimOffset, trimY, cz, 0.15, 0.1, halfW * 2 + 0.2);
+    S('gold', cx + halfW + trimOffset, trimY, cz, 0.15, 0.1, halfW * 2 + 0.2);
 
-    // Concentric tile rings
+    // Concentric tile rings - distributed within each roof layer to avoid boundary crossing
     const ringFractions = [0.85, 0.70, 0.55, 0.40, 0.25, 0.10];
-    for (const f of ringFractions) {
-      const ringY = baseY + height * (1 - f) * 0.7;
+    for (let i = 0; i < ringFractions.length; i++) {
+      const f = ringFractions[i];
+      const layerIndex = Math.min(Math.floor(i * layers / ringFractions.length), layers - 1);
+      const layerBaseY = baseY + layerIndex * layerH;
+      const ringY = layerBaseY + layerH * (0.3 + 0.4 * (i % 2));
       const ringHalfW = halfW * f;
       S('roofLt', cx, ringY, cz - ringHalfW, ringHalfW * 2, 0.06, 0.08);
       S('roofLt', cx, ringY, cz + ringHalfW, ringHalfW * 2, 0.06, 0.08);
@@ -290,9 +294,9 @@ export function createGarden(THREE) {
   const pondX = 12, pondZ = 10;
   // Sunken basin
   S('stoneDk', pondX, 0.25, pondZ, 10, 0.1, 8);
-  // Glowing ember pool
-  W('ember', pondX, 0.32, pondZ, 9, 0.06, 7);
-  W('emberHot', pondX, 0.3, pondZ, 8.5, 0.04, 6.5);
+  // Glowing ember pool - layered to avoid z-fighting
+  W('ember', pondX, 0.33, pondZ, 9, 0.06, 7);
+  W('emberHot', pondX, 0.38, pondZ, 8.5, 0.04, 6.5);
   // Smooth stones bordering basin
   for (const side of [-1, 1]) {
     S('stone', pondX, 0.35, pondZ + side * 4.2, 10, 0.3, 0.8);
