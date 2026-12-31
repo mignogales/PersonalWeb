@@ -61,6 +61,70 @@ export function createGarden(THREE) {
   function D(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('decor', m, x, y, z, sx, sy, sz, rx, ry, rz); }
   function W(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('water', m, x, y, z, sx, sy, sz, rx, ry, rz); }
 
+  function beam(m, x1, y1, z1, x2, y2, z2, t) {
+    const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
+    const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (len < 0.001) return;
+    const q = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      new THREE.Vector3(dx / len, dy / len, dz / len)
+    );
+    const e = new THREE.Euler().setFromQuaternion(q);
+    add('decor', m, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, t, len, t, e.x, e.y, e.z);
+  }
+  function ball(x, y, z, r, mat) {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), M[mat]);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.collidable = false;
+    root.add(mesh);
+  }
+  function ring(x, y, z, radius, tube, mat) {
+    const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 8, 24), M[mat]);
+    mesh.position.set(x, y, z);
+    mesh.rotation.x = Math.PI / 2;
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.collidable = false;
+    root.add(mesh);
+  }
+  function bell(x, y, z) {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.32, 8), M['gold']);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.collidable = false;
+    root.add(mesh);
+    ball(x, y - 0.2, z, 0.055, 'gold');
+  }
+  function bracketSet(x, y, z, ry) {
+    D('dark', x, y + 0.18, z, 0.28, 0.36, 0.28, 0, ry, 0);
+    D('dark', x, y + 0.42, z, 0.9, 0.16, 0.24, 0, ry, 0);
+    D('dark', x, y + 0.58, z, 1.15, 0.14, 0.28, 0, ry, 0);
+    D('gold', x, y + 0.68, z, 1.2, 0.06, 0.3, 0, ry, 0);
+  }
+  function railing(cx, cz, y, half) {
+    for (const side of [-1, 1]) {
+      for (let i = -2; i <= 2; i++) {
+        const p = i * half / 2;
+        D('dark', cx + p, y + 0.35, cz + side * half, 0.12, 0.7, 0.12);
+        D('dark', cx + side * half, y + 0.35, cz + p, 0.12, 0.7, 0.12);
+      }
+      D('dark', cx, y + 0.55, cz + side * half, 2 * half, 0.08, 0.08);
+      D('dark', cx, y + 0.25, cz + side * half, 2 * half, 0.06, 0.06);
+      D('dark', cx + side * half, y + 0.55, cz, 0.08, 0.08, 2 * half);
+      D('dark', cx + side * half, y + 0.25, cz, 0.08, 0.06, 2 * half);
+    }
+  }
+  function lattice(x, y, z, w, h, axis) {
+    const len = Math.sqrt(w * w + h * h) * 0.42;
+    if (axis === 'z') {
+      D('gold', x, y, z, len, 0.05, 0.05, 0, 0, 0.65);
+      D('gold', x, y, z, len, 0.05, 0.05, 0, 0, -0.65);
+    } else {
+      D('gold', x, y, z, 0.05, 0.05, len, 0.65, 0, 0);
+      D('gold', x, y, z, 0.05, 0.05, len, -0.65, 0, 0);
+    }
+  }
+
   function buildSetInto(parent, items, collidable, castShadow) {
     const groups = new Map();
     for (let i = 0; i < items.length; i++) {
@@ -98,10 +162,20 @@ export function createGarden(THREE) {
     mesh.castShadow = true; mesh.receiveShadow = true;
     mesh.userData.collidable = false;
     root.add(mesh);
-    D(trimMat, cx, yBase + 0.05, cz - half, 2 * half + 0.4, 0.12, 0.18);
-    D(trimMat, cx, yBase + 0.05, cz + half, 2 * half + 0.4, 0.12, 0.18);
-    D(trimMat, cx - half, yBase + 0.05, cz, 0.18, 0.12, 2 * half + 0.4);
-    D(trimMat, cx + half, yBase + 0.05, cz, 0.18, 0.12, 2 * half + 0.4);
+    for (const f of [0.85, 0.70, 0.55, 0.40, 0.25, 0.10]) {
+      const yy = yBase + h * (1 - f);
+      const hh = half * f;
+      D(trimMat, cx, yy, cz + hh, 2 * hh + 0.12, 0.07, 0.10);
+      D(trimMat, cx, yy, cz - hh, 2 * hh + 0.12, 0.07, 0.10);
+      D(trimMat, cx + hh, yy, cz, 0.10, 0.07, 2 * hh + 0.12);
+      D(trimMat, cx - hh, yy, cz, 0.10, 0.07, 2 * hh + 0.12);
+    }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const x = cx + sx * half, z = cz + sz * half;
+      beam(trimMat, cx, yBase + h, cz, x, yBase, z, 0.07);
+      ball(x, yBase + 0.08, z, 0.10, 'gold');
+      bell(x, yBase - 0.28, z);
+    }
   }
 
   // ---- ground ----
@@ -153,16 +227,39 @@ export function createGarden(THREE) {
   // ---- small two-tier shrine on the top terrace ----
   const sy = 3.75;
   S('stone', 0, sy + 0.2, -10, 8, 0.4, 8);
+  railing(0, -10, sy + 0.4, 3.6);
   S('wall', 0, sy + 1.9, -10, 5.4, 3.0, 5.4);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     S('bark', sx * 2.5, sy + 1.9, -10 + sz * 2.5, 0.4, 3.1, 0.4);
+    bracketSet(sx * 2.5, sy + 3.05, -10 + sz * 2.5, 0);
   }
   S('dark', 0, sy + 1.3, -12.75, 1.3, 1.9, 0.12);
+  lattice(0, sy + 1.3, -12.83, 1.1, 1.7, 'z');
+  for (const sx of [-1, 1]) {
+    S('dark', sx * 2.76, sy + 1.9, -10, 0.12, 1.3, 1.1);
+    lattice(sx * 2.84, sy + 1.9, -10, 1.0, 1.2, 'x');
+  }
+  S('dark', 0, sy + 1.9, -7.24, 1.1, 1.3, 0.12);
+  lattice(0, sy + 1.9, -7.16, 1.0, 1.2, 'z');
   roof(0, -10, sy + 3.4, 4.2, 2.2, 'roof', 'gold');
+  railing(0, -10, sy + 3.75, 2.6);
   S('wall', 0, sy + 4.9, -10, 3.4, 2.2, 3.4);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    bracketSet(sx * 1.7, sy + 5.55, -10 + sz * 1.7, 0);
+  }
+  for (const sx of [-1, 1]) {
+    S('dark', sx * 1.76, sy + 4.9, -10, 0.12, 1.1, 0.9);
+    lattice(sx * 1.84, sy + 4.9, -10, 0.85, 1.0, 'x');
+  }
+  S('dark', 0, sy + 4.9, -8.24, 0.9, 1.1, 0.12);
+  lattice(0, sy + 4.9, -8.16, 0.85, 1.0, 'z');
   roof(0, -10, sy + 6.0, 2.9, 1.8, 'roof', 'gold');
-  S('gold', 0, sy + 7.2, -10, 0.8, 0.4, 0.8);
-  S('gold', 0, sy + 7.8, -10, 0.18, 0.8, 0.18);
+  const fy = sy + 7.8;
+  S('gold', 0, fy + 0.25, -10, 0.8, 0.5, 0.8);
+  ring(0, fy + 0.55, -10, 0.32, 0.06, 'gold');
+  ball(0, fy + 0.85, -10, 0.22, 'gold');
+  S('gold', 0, fy + 1.15, -10, 0.12, 0.6, 0.12);
+  ball(0, fy + 1.5, -10, 0.12, 'gold');
 
   // ---- wisteria arbor tunnel along the middle terrace ----
   // posts and overhead beams

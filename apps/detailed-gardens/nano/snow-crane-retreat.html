@@ -58,6 +58,70 @@ export function createGarden(THREE) {
   function D(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('decor', m, x, y, z, sx, sy, sz, rx, ry, rz); }
   function W(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('water', m, x, y, z, sx, sy, sz, rx, ry, rz); }
 
+  function beam(set, m, x1, y1, z1, x2, y2, z2, t) {
+    const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
+    const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (len < 0.001) return;
+    const q = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      new THREE.Vector3(dx / len, dy / len, dz / len)
+    );
+    const e = new THREE.Euler().setFromQuaternion(q);
+    add(set, m, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, t, len, t, e.x, e.y, e.z);
+  }
+  function ball(x, y, z, r, mat) {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), M[mat]);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.collidable = false;
+    root.add(mesh);
+  }
+  function ring(x, y, z, radius, tube, mat) {
+    const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 8, 24), M[mat]);
+    mesh.position.set(x, y, z);
+    mesh.rotation.x = Math.PI / 2;
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.collidable = false;
+    root.add(mesh);
+  }
+  function bell(x, y, z) {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.32, 8), M['gold']);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.collidable = false;
+    root.add(mesh);
+    ball(x, y - 0.2, z, 0.055, 'gold');
+  }
+  function bracketSet(x, y, z, ry) {
+    D('dark', x, y + 0.18, z, 0.28, 0.36, 0.28, 0, ry, 0);
+    D('dark', x, y + 0.42, z, 0.9, 0.16, 0.24, 0, ry, 0);
+    D('dark', x, y + 0.58, z, 1.15, 0.14, 0.28, 0, ry, 0);
+    D('gold', x, y + 0.68, z, 1.2, 0.06, 0.3, 0, ry, 0);
+  }
+  function railing(cx, cz, y, half) {
+    for (const side of [-1, 1]) {
+      for (let i = -2; i <= 2; i++) {
+        const p = i * half / 2;
+        D('dark', cx + p, y + 0.35, cz + side * half, 0.12, 0.7, 0.12);
+        D('dark', cx + side * half, y + 0.35, cz + p, 0.12, 0.7, 0.12);
+      }
+      D('dark', cx, y + 0.55, cz + side * half, 2 * half, 0.08, 0.08);
+      D('dark', cx, y + 0.25, cz + side * half, 2 * half, 0.06, 0.06);
+      D('dark', cx + side * half, y + 0.55, cz, 0.08, 0.08, 2 * half);
+      D('dark', cx + side * half, y + 0.25, cz, 0.08, 0.06, 2 * half);
+    }
+  }
+  function lattice(x, y, z, w, h, axis) {
+    const len = Math.sqrt(w * w + h * h) * 0.42;
+    if (axis === 'z') {
+      D('gold', x, y, z, len, 0.05, 0.05, 0, 0, 0.65);
+      D('gold', x, y, z, len, 0.05, 0.05, 0, 0, -0.65);
+    } else {
+      D('gold', x, y, z, 0.05, 0.05, len, 0.65, 0, 0);
+      D('gold', x, y, z, 0.05, 0.05, len, -0.65, 0, 0);
+    }
+  }
+
   function buildSetInto(parent, items, collidable, castShadow) {
     const groups = new Map();
     for (let i = 0; i < items.length; i++) {
@@ -96,10 +160,10 @@ export function createGarden(THREE) {
     mesh.userData.collidable = false;
     root.add(mesh);
     if (snowy) {
-      // snow cap: slightly larger flat cone just above the roof surface base
-      const capGeo = new THREE.ConeGeometry(half * Math.SQRT2 * 0.98, h * 0.55, 4, 1);
+      // snow cap follows the upper roof slope without covering the tile rings
+      const capGeo = new THREE.ConeGeometry(half * Math.SQRT2 * 0.28, h * 0.28, 4, 1);
       const cap = new THREE.Mesh(capGeo, M['snow']);
-      cap.position.set(cx, yBase + h * 0.74, cz);
+      cap.position.set(cx, yBase + h * 0.86, cz);
       cap.rotation.y = Math.PI / 4;
       cap.userData.collidable = false;
       root.add(cap);
@@ -114,6 +178,22 @@ export function createGarden(THREE) {
       D('snow', cx, yBase + 0.16, cz + half, 2 * half + 0.5, 0.1, 0.3);
       D('snow', cx - half, yBase + 0.16, cz, 0.3, 0.1, 2 * half + 0.5);
       D('snow', cx + half, yBase + 0.16, cz, 0.3, 0.1, 2 * half + 0.5);
+    }
+    // radial ribs from apex to each corner
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      beam('decor', trimMat, cx + sx * half, yBase + 0.08, cz + sz * half, cx, yBase + h * 0.98, cz, 0.075);
+      ball(cx + sx * half, yBase + 0.22, cz + sz * half, 0.16, 'gold');
+      bell(cx + sx * half, yBase - 0.28, cz + sz * half);
+    }
+    // six concentric tile rings following the roof contour
+    const fractions = [0.85, 0.70, 0.55, 0.40, 0.25, 0.10];
+    for (const f of fractions) {
+      const yy = yBase + h * (1 - f) + 0.035;
+      const hh = half * f + 0.025;
+      beam('decor', trimMat, cx - hh, yy, cz - hh, cx + hh, yy, cz - hh, 0.055);
+      beam('decor', trimMat, cx - hh, yy, cz + hh, cx + hh, yy, cz + hh, 0.055);
+      beam('decor', trimMat, cx - hh, yy, cz - hh, cx - hh, yy, cz + hh, 0.055);
+      beam('decor', trimMat, cx + hh, yy, cz - hh, cx + hh, yy, cz + hh, 0.055);
     }
   }
 
@@ -155,18 +235,42 @@ export function createGarden(THREE) {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       S('wallDk', sx * (hw - 0.12), y + t.h / 2 + 0.35, sz * (hw - 0.12), 0.42, t.h + 0.1, 0.42);
     }
+    railing(0, 0, y + 0.34, hw + 0.55);
+    for (const side of [-1, 1]) {
+      D('wallDk', 0, y + 0.42, side * (hw + 0.55), 2 * (hw + 0.55), 0.06, 0.18);
+      D('wallDk', side * (hw + 0.55), y + 0.42, 0, 0.18, 0.06, 2 * (hw + 0.55));
+    }
     if (i === 0) {
       S('dark', 0, y + 1.35, -hw - 0.06, 1.5, 2.1, 0.14);
     } else {
-      for (const sz of [-1, 1]) S('dark', 0, y + t.h * 0.55 + 0.35, sz * (hw + 0.06), 1.1, 1.3, 0.12);
-      for (const sx of [-1, 1]) S('dark', sx * (hw + 0.06), y + t.h * 0.55 + 0.35, 0, 0.12, 1.3, 1.1);
+      for (const sz of [-1, 1]) {
+        S('dark', 0, y + t.h * 0.55 + 0.35, sz * (hw + 0.06), 1.1, 1.3, 0.12);
+        lattice(0, y + t.h * 0.55 + 0.35, sz * (hw + 0.14), 1.1, 1.3, 'z');
+      }
+      for (const sx of [-1, 1]) {
+        S('dark', sx * (hw + 0.06), y + t.h * 0.55 + 0.35, 0, 0.12, 1.3, 1.1);
+        lattice(sx * (hw + 0.14), y + t.h * 0.55 + 0.35, 0, 1.1, 1.3, 'x');
+      }
     }
-    roof(0, 0, y + t.h + 0.35, hw * 1.35, t.roofH, i % 2 === 0 ? 'roof' : 'roofDk', 'roofDk', true);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      bracketSet(sx * (hw - 0.12), y + t.h - 0.33, sz * (hw - 0.12), 0);
+    }
+    for (const side of [-1, 1]) {
+      bracketSet(0, y + t.h - 0.33, side * (hw + 0.02), Math.PI / 2);
+      bracketSet(side * (hw + 0.02), y + t.h - 0.33, 0, 0);
+    }
+    roof(0, 0, y + t.h + 0.35, hw * 1.35, t.roofH, i % 2 === 0 ? 'roof' : 'roofDk', 'gold', true);
     y += t.h + t.roofH * 0.55;
   }
-  S('gold', 0, y + 0.35, 0, 1.1, 0.5, 1.1);
-  S('gold', 0, y + 0.95, 0, 0.65, 0.65, 0.65);
-  S('gold', 0, y + 1.6, 0, 0.18, 1.0, 0.18);
+  // multi-tiered finial with rings and a jewel sphere
+  S('gold', 0, y + 0.25, 0, 1.1, 0.5, 1.1);
+  S('gold', 0, y + 0.58, 0, 0.72, 0.16, 0.72);
+  ring(0, y + 0.72, 0, 0.34, 0.055, 'gold');
+  S('gold', 0, y + 0.9, 0, 0.5, 0.28, 0.5);
+  ring(0, y + 1.08, 0, 0.25, 0.045, 'gold');
+  ball(0, y + 1.32, 0, 0.22, 'gold');
+  S('gold', 0, y + 1.62, 0, 0.12, 0.55, 0.12);
+  ball(0, y + 1.94, 0, 0.1, 'gold');
 
   // ---- red-crowned cranes ----
   function crane(x, z, ry, flying) {

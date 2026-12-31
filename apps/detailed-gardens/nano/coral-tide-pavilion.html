@@ -59,6 +59,60 @@ export function createGarden(THREE) {
   function D(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('decor', m, x, y, z, sx, sy, sz, rx, ry, rz); }
   function W(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('water', m, x, y, z, sx, sy, sz, rx, ry, rz); }
 
+  function beam(set, m, x1, y1, z1, x2, y2, z2, t) {
+    const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
+    const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (len < 0.001) return;
+    const q = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      new THREE.Vector3(dx / len, dy / len, dz / len)
+    );
+    const e = new THREE.Euler().setFromQuaternion(q);
+    add(set, m, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, t, len, t, e.x, e.y, e.z);
+  }
+  function ball(x, y, z, r, mat) {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), M[mat]);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.collidable = false;
+    root.add(mesh);
+  }
+  function ring(x, y, z, radius, tube, mat) {
+    const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 8, 24), M[mat]);
+    mesh.position.set(x, y, z);
+    mesh.rotation.x = Math.PI / 2;
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.collidable = false;
+    root.add(mesh);
+  }
+  function bell(x, y, z) {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.32, 8), M['gold']);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.collidable = false;
+    root.add(mesh);
+    ball(x, y - 0.2, z, 0.055, 'gold');
+  }
+  function bracketSet(x, y, z, ry) {
+    D('dark', x, y + 0.18, z, 0.28, 0.36, 0.28, 0, ry, 0);
+    D('dark', x, y + 0.42, z, 0.9, 0.16, 0.24, 0, ry, 0);
+    D('dark', x, y + 0.58, z, 1.15, 0.14, 0.28, 0, ry, 0);
+    D('gold', x, y + 0.68, z, 1.2, 0.06, 0.3, 0, ry, 0);
+  }
+  function railing(cx, cz, y, half) {
+    for (const side of [-1, 1]) {
+      for (let i = -2; i <= 2; i++) {
+        const p = i * half / 2;
+        D('dark', cx + p, y + 0.35, cz + side * half, 0.12, 0.7, 0.12);
+        D('dark', cx + side * half, y + 0.35, cz + p, 0.12, 0.7, 0.12);
+      }
+      D('dark', cx, y + 0.55, cz + side * half, 2 * half, 0.08, 0.08);
+      D('dark', cx, y + 0.25, cz + side * half, 2 * half, 0.06, 0.06);
+      D('dark', cx + side * half, y + 0.55, cz, 0.08, 0.08, 2 * half);
+      D('dark', cx + side * half, y + 0.25, cz, 0.08, 0.06, 2 * half);
+    }
+  }
+
   function buildSetInto(parent, items, collidable, castShadow) {
     const groups = new Map();
     for (let i = 0; i < items.length; i++) {
@@ -100,6 +154,22 @@ export function createGarden(THREE) {
     D(trimMat, cx, yBase + 0.05, cz + half, 2 * half + 0.4, 0.14, 0.22);
     D(trimMat, cx - half, yBase + 0.05, cz, 0.22, 0.14, 2 * half + 0.4);
     D(trimMat, cx + half, yBase + 0.05, cz, 0.22, 0.14, 2 * half + 0.4);
+    // radial ribs from apex to each corner
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      beam('decor', trimMat, cx + sx * half, yBase + 0.08, cz + sz * half, cx, yBase + h * 0.98, cz, 0.075);
+      ball(cx + sx * half, yBase + 0.22, cz + sz * half, 0.16, 'gold');
+      bell(cx + sx * half, yBase - 0.28, cz + sz * half);
+    }
+    // six concentric tile rings following the roof contour
+    const fractions = [0.85, 0.70, 0.55, 0.40, 0.25, 0.10];
+    for (const f of fractions) {
+      const yy = yBase + h * (1 - f) + 0.035;
+      const hh = half * f + 0.025;
+      beam('decor', trimMat, cx - hh, yy, cz - hh, cx + hh, yy, cz - hh, 0.055);
+      beam('decor', trimMat, cx - hh, yy, cz + hh, cx + hh, yy, cz + hh, 0.055);
+      beam('decor', trimMat, cx - hh, yy, cz - hh, cx - hh, yy, cz + hh, 0.055);
+      beam('decor', trimMat, cx + hh, yy, cz - hh, cx + hh, yy, cz + hh, 0.055);
+    }
   }
 
   // ---- sandy shore ground ----
@@ -158,6 +228,8 @@ export function createGarden(THREE) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     S('stone', sx * 3.2, 1.6 + columnH / 2, sz * 3.2, 0.7, columnH, 0.7);
     S('coral', sx * 3.2, 1.6 + 0.4, sz * 3.2, 0.9, 0.8, 0.9);
+    S('gold', sx * 3.2, 1.6 + columnH - 0.06, sz * 3.2, 0.82, 0.12, 0.82);
+    S('gold', sx * 3.2, 1.68, sz * 3.2, 0.82, 0.12, 0.82);
   }
   // railings
   for (const sz of [-1, 1]) {
@@ -170,14 +242,35 @@ export function createGarden(THREE) {
   }
   // upper deck + second story columns
   S('stone', 0, 1.6 + columnH + 0.15, 0, 8.4, 0.3, 8.4);
+  railing(0, 0, 1.6 + columnH + 0.3, 4.2);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     S('stone', sx * 2.4, 1.6 + columnH + 1.9, sz * 2.4, 0.55, 3.8, 0.55);
+    S('gold', sx * 2.4, 1.6 + columnH + 3.74, sz * 2.4, 0.68, 0.12, 0.68);
+    S('gold', sx * 2.4, 1.6 + columnH + 0.36, sz * 2.4, 0.68, 0.12, 0.68);
   }
-  roof(0, 0, 1.6 + columnH + 0.3, 5.6, 2.4, 'roof', 'stoneDk');
-  roof(0, 0, 1.6 + columnH + 4.1, 3.9, 2.0, 'roofDk', 'stoneDk');
-  S('gold', 0, 1.6 + columnH + 6.4, 0, 0.9, 0.45, 0.9);
-  S('gold', 0, 1.6 + columnH + 6.95, 0, 0.55, 0.55, 0.55);
-  S('gold', 0, 1.6 + columnH + 7.5, 0, 0.16, 0.9, 0.16);
+  // 3-tier bracket assemblies at both column tops
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    bracketSet(sx * 3.2, 1.6 + columnH - 0.33, sz * 3.2, 0);
+    bracketSet(sx * 2.4, 1.6 + columnH + 3.47, sz * 2.4, 0);
+  }
+  for (const side of [-1, 1]) {
+    bracketSet(0, 1.6 + columnH - 0.33, side * 3.2, Math.PI / 2);
+    bracketSet(side * 3.2, 1.6 + columnH - 0.33, 0, 0);
+    bracketSet(0, 1.6 + columnH + 3.47, side * 2.4, Math.PI / 2);
+    bracketSet(side * 2.4, 1.6 + columnH + 3.47, 0, 0);
+  }
+  roof(0, 0, 1.6 + columnH + 0.3, 5.6, 2.4, 'roof', 'gold');
+  roof(0, 0, 1.6 + columnH + 4.1, 3.9, 2.0, 'roofDk', 'gold');
+  // multi-tiered finial with rings and a jewel sphere
+  const finialY = 1.6 + columnH + 6.4;
+  S('gold', 0, finialY, 0, 1.2, 0.5, 1.2);
+  S('gold', 0, finialY + 0.33, 0, 0.72, 0.16, 0.72);
+  ring(0, finialY + 0.47, 0, 0.34, 0.055, 'gold');
+  S('gold', 0, finialY + 0.65, 0, 0.5, 0.28, 0.5);
+  ring(0, finialY + 0.83, 0, 0.25, 0.045, 'gold');
+  ball(0, finialY + 1.07, 0, 0.22, 'gold');
+  S('gold', 0, finialY + 1.37, 0, 0.12, 0.55, 0.12);
+  ball(0, finialY + 1.69, 0, 0.1, 'gold');
   // coral decorations on the pavilion
   D('coral', -3.2, 1.6 + columnH + 0.6, -3.2, 0.5, 1.0, 0.5);
   D('coralLt', 3.2, 1.6 + columnH + 0.6, 3.2, 0.5, 1.0, 0.5);

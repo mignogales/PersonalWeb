@@ -119,49 +119,225 @@ export function createGarden(THREE) {
 
   // ---- open stilt pavilion over the water ----
   const PX = 15, PZ = 12;
-  // stilts down into the lake
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    S('bark', PX + sx * 3.2, 1.1, PZ + sz * 3.2, 0.5, 2.2, 0.5);
+  // Local beam instancing lets the curved roof details follow arbitrary 3D paths.
+  const beamItems = { silver: [], redDk: [], red: [] };
+  const upAxis = new THREE.Vector3(0, 1, 0);
+  function beam(mat, ax, ay, az, bx, by, bz, width, depth) {
+    beamItems[mat].push({
+      a: new THREE.Vector3(ax, ay, az),
+      b: new THREE.Vector3(bx, by, bz),
+      width: width,
+      depth: depth || width
+    });
   }
-  S('bark', PX, 1.1, PZ, 0.5, 2.2, 0.5);
-  // platform and floor
+  function buildBeams() {
+    for (const matName of Object.keys(beamItems)) {
+      const list = beamItems[matName];
+      if (!list.length) continue;
+      const im = new THREE.InstancedMesh(unitBox, M[matName], list.length);
+      im.name = 'pavilion-' + matName + '-beams';
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        const direction = new THREE.Vector3().subVectors(item.b, item.a);
+        const length = direction.length();
+        dummy.position.copy(item.a).add(item.b).multiplyScalar(0.5);
+        dummy.quaternion.setFromUnitVectors(upAxis, direction.normalize());
+        dummy.scale.set(item.width, length, item.depth);
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+      }
+      im.instanceMatrix.needsUpdate = true;
+      im.castShadow = true;
+      im.receiveShadow = true;
+      im.userData.collidable = false;
+      im.computeBoundingSphere();
+      root.add(im);
+    }
+  }
+
+  // Stilts, cross-bracing, and the original platform footprint.
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    S('bark', PX + sx * 3.2, 1.1, PZ + sz * 3.2, 0.62, 2.2, 0.62);
+  }
+  S('bark', PX, 1.1, PZ, 0.62, 2.2, 0.62);
+  S('redDk', PX, 1.72, PZ, 7.4, 0.22, 0.22);
+  S('redDk', PX, 1.72, PZ, 0.22, 0.22, 7.4);
   S('redDk', PX, 2.35, PZ, 9, 0.4, 9);
   S('path', PX, 2.62, PZ, 8.4, 0.14, 8.4);
-  // columns
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    S('red', PX + sx * 3.6, 4.3, PZ + sz * 3.6, 0.5, 3.4, 0.5);
+  for (const sz of [-1, 1]) S('redDk', PX, 2.55, PZ + sz * 4.35, 8.8, 0.16, 0.22);
+  for (const sx of [-1, 1]) S('redDk', PX + sx * 4.35, 2.55, PZ, 0.22, 0.16, 8.8);
+
+  // Substantial columns with stone feet, carved capitals, and bracket sets.
+  const columns = [
+    [-3.6, -3.6], [3.6, -3.6], [-3.6, 3.6], [3.6, 3.6],
+    [0, -3.6], [0, 3.6]
+  ];
+  for (const column of columns) {
+    const x = PX + column[0], z = PZ + column[1];
+    S('stoneDk', x, 2.77, z, 0.84, 0.18, 0.84);
+    S('redDk', x, 2.93, z, 0.68, 0.12, 0.68);
+    S('red', x, 4.28, z, 0.56, 3.38, 0.56);
+    S('redDk', x, 5.86, z, 0.82, 0.18, 0.82);
+    S('silver', x, 5.98, z, 0.9, 0.08, 0.9);
+    S('redDk', x, 5.96, z, 1.02, 0.18, 1.02);
+    S('redDk', x, 6.08, z, 1.42, 0.16, 0.34);
+    S('redDk', x, 6.08, z, 0.34, 0.16, 1.42);
+    beam('redDk', x - 0.48, 5.42, z, x, 5.88, z, 0.14, 0.18);
+    beam('redDk', x + 0.48, 5.42, z, x, 5.88, z, 0.14, 0.18);
+    beam('redDk', x, 5.42, z - 0.48, x, 5.88, z, 0.14, 0.18);
+    beam('redDk', x, 5.42, z + 0.48, x, 5.88, z, 0.14, 0.18);
   }
-  S('red', PX, 4.3, PZ - 3.6, 0.5, 3.4, 0.5);
-  S('red', PX, 4.3, PZ + 3.6, 0.5, 3.4, 0.5);
-  // railings between columns (open sides with a gap at the front)
-  for (const sz of [-1, 1]) {
-    S('redDk', PX - 1.9, 3.35, PZ + sz * 3.6, 3.0, 0.16, 0.16);
-    S('redDk', PX + 1.9, 3.35, PZ + sz * 3.6, 3.0, 0.16, 0.16);
-    S('redDk', PX - 3.6, 3.35, PZ + sz * 1.9, 0.16, 0.16, 3.0);
-    S('redDk', PX + 3.6, 3.35, PZ + sz * 1.9, 0.16, 0.16, 3.0);
+
+  // Balustrades with repeated turned-looking balusters and a front opening.
+  function railSegment(x1, z1, x2, z2) {
+    const dx = x2 - x1, dz = z2 - z1;
+    const length = Math.hypot(dx, dz);
+    const cx = PX + (x1 + x2) * 0.5, cz = PZ + (z1 + z2) * 0.5;
+    if (Math.abs(dx) > Math.abs(dz)) {
+      S('redDk', cx, 3.82, cz, length, 0.14, 0.16);
+      S('redDk', cx, 3.08, cz, length, 0.12, 0.14);
+    } else {
+      S('redDk', cx, 3.82, cz, 0.16, 0.14, length);
+      S('redDk', cx, 3.08, cz, 0.14, 0.12, length);
+    }
+    const count = Math.max(1, Math.round(length / 0.42));
+    for (let i = 1; i < count; i++) {
+      const t = i / count;
+      S('red', PX + x1 + dx * t, 3.45, PZ + z1 + dz * t, 0.12, 0.68, 0.12);
+    }
   }
-  // wide open roof
-  const pRoofGeo = new THREE.ConeGeometry(6.4 * Math.SQRT2, 2.9, 4, 1);
-  const pRoof = new THREE.Mesh(pRoofGeo, M['roof']);
-  pRoof.position.set(PX, 7.4, PZ);
-  pRoof.rotation.y = Math.PI / 4;
-  pRoof.castShadow = true; pRoof.receiveShadow = true;
-  pRoof.userData.collidable = false;
-  root.add(pRoof);
-  // silver eave trim and upturned tips
-  for (const sz of [-1, 1]) D('silver', PX, 6.02, PZ + sz * 6.4, 13.2, 0.16, 0.24);
-  for (const sx of [-1, 1]) D('silver', PX + sx * 6.4, 6.02, PZ, 0.24, 0.16, 13.2);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    D('silver', PX + sx * 6.55, 6.3, PZ + sz * 6.55, 0.7, 0.18, 0.18, 0, Math.PI / 4, sx * sz * 0.5);
-  }
-  // finial
-  S('silver', PX, 9.1, PZ, 0.9, 0.4, 0.9);
-  S('silver', PX, 9.6, PZ, 0.5, 0.5, 0.5);
-  // hanging lanterns under the eaves
+  railSegment(-3.6, -3.6, 3.6, -3.6);
+  railSegment(-3.6, 3.6, -0.55, 3.6);
+  railSegment(0.55, 3.6, 3.6, 3.6);
+  railSegment(-3.6, -3.6, -3.6, 3.6);
+  railSegment(3.6, -3.6, 3.6, 3.6);
   for (const sx of [-1, 1]) {
-    D('firefly', PX + sx * 4.6, 5.2, PZ - 4.6, 0.4, 0.55, 0.4);
-    D('redDk', PX + sx * 4.6, 5.65, PZ - 4.6, 0.1, 0.4, 0.1);
+    S('red', PX + sx * 0.55, 3.43, PZ + 3.6, 0.16, 0.82, 0.16);
+    S('silver', PX + sx * 0.55, 3.88, PZ + 3.6, 0.22, 0.08, 0.22);
   }
+
+  // A original four-face hip roof: each face sweeps from a lifted eave to the apex.
+  const eaveHalf = 6.15, eaveY = 6.18, apexY = 9.0, cornerLift = 0.72;
+  const faceDefs = [
+    { n: [0, 0, 1], t: [1, 0, 0] },
+    { n: [1, 0, 0], t: [0, 0, -1] },
+    { n: [0, 0, -1], t: [-1, 0, 0] },
+    { n: [-1, 0, 0], t: [0, 0, 1] }
+  ];
+  function roofPoint(face, u, v, lift) {
+    const corner = Math.pow(Math.abs(u), 8);
+    const half = eaveHalf + 0.38 * corner;
+    const spread = 1 - v;
+    return new THREE.Vector3(
+      PX + (face.t[0] * u * half + face.n[0] * half) * spread,
+      eaveY + (apexY - eaveY) * Math.pow(v, 1.55) + cornerLift * corner * Math.pow(1 - v, 3) + (lift || 0),
+      PZ + (face.t[2] * u * half + face.n[2] * half) * spread
+    );
+  }
+  const roofPositions = [], roofIndices = [];
+  const roofUSegments = 24, roofVSegments = 12;
+  for (const face of faceDefs) {
+    const base = roofPositions.length / 3;
+    for (let j = 0; j <= roofVSegments; j++) {
+      const v = j / roofVSegments;
+      for (let i = 0; i <= roofUSegments; i++) {
+        const u = -1 + 2 * i / roofUSegments;
+        const p = roofPoint(face, u, v, 0);
+        roofPositions.push(p.x, p.y, p.z);
+      }
+    }
+    for (let j = 0; j < roofVSegments; j++) {
+      for (let i = 0; i < roofUSegments; i++) {
+        const a = base + j * (roofUSegments + 1) + i;
+        const b = a + 1;
+        const c = a + roofUSegments + 1;
+        const d = c + 1;
+        roofIndices.push(a, b, c, b, d, c);
+      }
+    }
+  }
+  const roofGeo = new THREE.BufferGeometry();
+  roofGeo.setAttribute('position', new THREE.Float32BufferAttribute(roofPositions, 3));
+  roofGeo.setIndex(roofIndices);
+  roofGeo.computeVertexNormals();
+  const roofMesh = new THREE.Mesh(roofGeo, M['roof']);
+  roofMesh.name = 'curved-segmented-hip-roof';
+  roofMesh.castShadow = true;
+  roofMesh.receiveShadow = true;
+  roofMesh.userData.collidable = false;
+  root.add(roofMesh);
+
+  // Raised tile ribs run down the slope; fine courses cross them in segments.
+  for (const face of faceDefs) {
+    for (let r = 1; r <= 8; r++) {
+      const u = -1 + 2 * r / 9;
+      let previous = roofPoint(face, u, 0, 0.075);
+      for (let j = 1; j <= 12; j++) {
+        const next = roofPoint(face, u, j / 12, 0.075);
+        beam('silver', previous.x, previous.y, previous.z, next.x, next.y, next.z, 0.065, 0.065);
+        previous = next;
+      }
+    }
+    for (let c = 1; c <= 5; c++) {
+      const v = c / 6;
+      let previous = roofPoint(face, -1, v, 0.055);
+      for (let i = 1; i <= 16; i++) {
+        const u = -1 + 2 * i / 16;
+        const next = roofPoint(face, u, v, 0.055);
+        beam('silver', previous.x, previous.y, previous.z, next.x, next.y, next.z, 0.045, 0.045);
+        previous = next;
+      }
+    }
+    let eavePrevious = roofPoint(face, -1, 0, 0.11);
+    for (let i = 1; i <= 24; i++) {
+      const u = -1 + 2 * i / 24;
+      const next = roofPoint(face, u, 0, 0.11);
+      beam('silver', eavePrevious.x, eavePrevious.y, eavePrevious.z, next.x, next.y, next.z, 0.16, 0.18);
+      eavePrevious = next;
+    }
+  }
+  // Swept corner tips make the upturned silhouette explicit at all four corners.
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const corner = new THREE.Vector3(PX + sx * (eaveHalf + 0.38), eaveY + cornerLift, PZ + sz * (eaveHalf + 0.38));
+    const middle = corner.clone().add(new THREE.Vector3(sx * 0.32, 0.22, sz * 0.32));
+    const tip = corner.clone().add(new THREE.Vector3(sx * 0.58, 0.55, sz * 0.58));
+    beam('silver', corner.x, corner.y, corner.z, middle.x, middle.y, middle.z, 0.18, 0.18);
+    beam('silver', middle.x, middle.y, middle.z, tip.x, tip.y, tip.z, 0.11, 0.11);
+  }
+
+  // Turned finial with a lathed silhouette, separate rings, and a pointed tip.
+  const finialProfile = [
+    [0, 0], [0.52, 0], [0.52, 0.1], [0.32, 0.18], [0.26, 0.32],
+    [0.42, 0.43], [0.42, 0.53], [0.22, 0.66], [0.16, 0.85],
+    [0.28, 0.96], [0.28, 1.05], [0.1, 1.18], [0.07, 1.48], [0, 1.62]
+  ].map(function (p) { return new THREE.Vector2(p[0], p[1]); });
+  const finial = new THREE.Mesh(new THREE.LatheGeometry(finialProfile, 20), M['silver']);
+  finial.name = 'turned-finial';
+  finial.position.set(PX, apexY, PZ);
+  finial.castShadow = true;
+  finial.receiveShadow = true;
+  finial.userData.collidable = false;
+  root.add(finial);
+  for (const ring of [[0.18, 0.38], [0.53, 0.43], [1.05, 0.2]]) {
+    const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(ring[1], 0.045, 6, 20), M['silver']);
+    ringMesh.position.set(PX, apexY + ring[0], PZ);
+    ringMesh.rotation.x = Math.PI / 2;
+    ringMesh.castShadow = true;
+    ringMesh.userData.collidable = false;
+    root.add(ringMesh);
+  }
+  S('redDk', PX, apexY - 0.04, PZ, 1.08, 0.16, 1.08);
+
+  // Hanging lanterns retain the original positions beneath the rear eaves.
+  for (const sx of [-1, 1]) {
+    const lx = PX + sx * 4.6, lz = PZ - 4.6;
+    beam('redDk', lx, 5.95, lz, lx, 5.48, lz, 0.06, 0.06);
+    D('redDk', lx, 5.48, lz, 0.5, 0.08, 0.5);
+    D('firefly', lx, 5.18, lz, 0.4, 0.55, 0.4);
+    D('redDk', lx, 4.87, lz, 0.48, 0.08, 0.48);
+  }
+  buildBeams();
 
   // ---- arched red bridge crossing the lake ----
   const steps = 12;

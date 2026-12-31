@@ -61,6 +61,9 @@ export function createGarden(THREE) {
   function S(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('solid', m, x, y, z, sx, sy, sz, rx, ry, rz); }
   function D(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('decor', m, x, y, z, sx, sy, sz, rx, ry, rz); }
   function W(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('water', m, x, y, z, sx, sy, sz, rx, ry, rz); }
+  function DQ(m, x, y, z, sx, sy, sz, q) {
+    sets.decor.push({ m: m, x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, q: q });
+  }
 
   function buildSetInto(parent, items, collidable, castShadow) {
     const groups = new Map();
@@ -78,7 +81,8 @@ export function createGarden(THREE) {
         const b = list[i];
         dummy.position.set(b.x, b.y, b.z);
         dummy.scale.set(b.sx, b.sy, b.sz);
-        dummy.rotation.set(b.rx, b.ry, b.rz);
+        if (b.q) dummy.quaternion.copy(b.q);
+        else dummy.rotation.set(b.rx, b.ry, b.rz);
         dummy.updateMatrix();
         im.setMatrixAt(i, dummy.matrix);
       }
@@ -91,55 +95,243 @@ export function createGarden(THREE) {
     });
   }
 
-  // ---- pyramidal pagoda roof with upturned eaves ----
+  // ---- segmented hip roofs with lifted eaves ----
   function roof(cx, cz, yBase, half, h, roofMat, trimMat) {
-    const geo = new THREE.ConeGeometry(half * Math.SQRT2, h, 4, 1);
-    const mesh = new THREE.Mesh(geo, M[roofMat]);
-    mesh.position.set(cx, yBase + h / 2, cz);
-    mesh.rotation.y = Math.PI / 4;
-    mesh.castShadow = true; mesh.receiveShadow = true;
+    const corners = [
+      [-half, half], [half, half], [half, -half], [-half, -half]
+    ];
+    const segU = 16;
+    const segV = 8;
+    const positions = [];
+    const indices = [];
+    const edgeLift = half * 0.18;
+    function point(side, u, v) {
+      const a = corners[side];
+      const b = corners[(side + 1) % 4];
+      const t = (u + 1) * 0.5;
+      const bx = a[0] + (b[0] - a[0]) * t;
+      const bz = a[1] + (b[1] - a[1]) * t;
+      const shrink = 1 - v;
+      const lift = edgeLift * Math.pow(Math.abs(u), 3) * shrink * shrink;
+      return [bx * shrink, yBase + h * v + lift, bz * shrink];
+    }
+    for (let side = 0; side < 4; side++) {
+      const base = positions.length / 3;
+      for (let j = 0; j <= segV; j++) {
+        const v = (j / segV) * 0.985;
+        for (let i = 0; i <= segU; i++) {
+          const u = -1 + (2 * i) / segU;
+          const p = point(side, u, v);
+          positions.push(p[0], p[1], p[2]);
+        }
+      }
+      for (let j = 0; j < segV; j++) {
+        for (let i = 0; i < segU; i++) {
+          const a = base + j * (segU + 1) + i;
+          const b = a + 1;
+          const c = a + (segU + 1);
+          const d = c + 1;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const material = M[roofMat].clone();
+    material.side = THREE.DoubleSide;
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.position.set(cx, 0, cz);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     mesh.userData.collidable = false;
     root.add(mesh);
-    D(trimMat, cx, yBase + 0.05, cz - half, 2 * half + 0.5, 0.14, 0.2);
-    D(trimMat, cx, yBase + 0.05, cz + half, 2 * half + 0.5, 0.14, 0.2);
-    D(trimMat, cx - half, yBase + 0.05, cz, 0.2, 0.14, 2 * half + 0.5);
-    D(trimMat, cx + half, yBase + 0.05, cz, 0.2, 0.14, 2 * half + 0.5);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      D(trimMat, cx + sx * (half + 0.16), yBase + 0.26, cz + sz * (half + 0.16), 0.55, 0.16, 0.16, 0, Math.PI / 4, sx * sz * 0.5);
+
+    const ribMat = M.roofDk ? 'roofDk' : (M.jadeDk ? 'jadeDk' : 'dark');
+    function beam(p0, p1, mat, width, depth, lift) {
+      const x0 = cx + p0[0], y0 = p0[1] + lift, z0 = cz + p0[2];
+      const x1 = cx + p1[0], y1 = p1[1] + lift, z1 = cz + p1[2];
+      const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+      const len = Math.hypot(dx, dy, dz);
+      if (len < 0.001) return;
+      const q = new THREE.Quaternion().setFromUnitVectors(
+        new THREE.Vector3(1, 0, 0),
+        new THREE.Vector3(dx / len, dy / len, dz / len)
+      );
+      DQ(mat, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, len, width, depth, q);
+    }
+    const trim = Math.max(0.07, half * 0.025);
+    for (let side = 0; side < 4; side++) {
+      for (let i = 0; i < segU; i++) {
+        const u0 = -1 + (2 * i) / segU;
+        const u1 = -1 + (2 * (i + 1)) / segU;
+        beam(point(side, u0, 0), point(side, u1, 0), trimMat, trim * 0.72, trim * 1.15, 0.035);
+      }
+    }
+    const courses = [0.14, 0.28, 0.42, 0.56, 0.70, 0.84];
+    for (let side = 0; side < 4; side++) {
+      for (const v of courses) {
+        for (let i = 0; i < segU; i++) {
+          const u0 = -1 + (2 * i) / segU;
+          const u1 = -1 + (2 * (i + 1)) / segU;
+          beam(point(side, u0, v), point(side, u1, v), ribMat, trim * 0.34, trim * 0.46, 0.055);
+        }
+      }
+      const ribs = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1];
+      for (const u of ribs) {
+        for (let j = 0; j < 8; j++) {
+          const v0 = 0.04 + (0.90 * j) / 8;
+          const v1 = 0.04 + (0.90 * (j + 1)) / 8;
+          beam(point(side, u, v0), point(side, u, v1), ribMat, trim * 0.32, trim * 0.42, 0.065);
+        }
+      }
+    }
+    const cornerGeo = new THREE.SphereGeometry(Math.max(0.12, half * 0.035), 10, 8);
+    for (let side = 0; side < 4; side++) {
+      const p = point(side, -1, 0);
+      const orb = new THREE.Mesh(cornerGeo, M[trimMat]);
+      orb.position.set(cx + p[0], p[1] + 0.08, cz + p[2]);
+      orb.castShadow = true;
+      orb.userData.collidable = false;
+      root.add(orb);
     }
   }
 
-  // ---- multi-tier pagoda ----
+  // ---- detailed multi-tier pagoda ----
   function pagoda(cx, cz, baseY, tiers, wallMat, columnMat) {
+    const accent = M.gold ? 'gold' : (M.goldLt ? 'goldLt' : columnMat);
+    const panel = M.jadeDk ? 'jadeDk' : (M.wallDk ? 'wallDk' : 'dark');
     let y = baseY;
+    function windowZ(x, y, z, w, h, out) {
+      D('dark', x, y, z, w, h, 0.12);
+      D(accent, x, y + h / 2 + 0.06, z, w + 0.20, 0.09, 0.15);
+      D(accent, x, y - h / 2 - 0.06, z, w + 0.20, 0.09, 0.15);
+      D(accent, x - w / 2 - 0.06, y, z, 0.09, h + 0.20, 0.15);
+      D(accent, x + w / 2 + 0.06, y, z, 0.09, h + 0.20, 0.15);
+      D(accent, x, y, z + out, 0.055, h, 0.045);
+      D(accent, x, y, z + out, w, 0.055, 0.045);
+      D(accent, x - w * 0.25, y, z + out, 0.04, h, 0.04);
+      D(accent, x + w * 0.25, y, z + out, 0.04, h, 0.04);
+    }
+    function windowX(x, y, z, w, h, out) {
+      D('dark', x, y, z, 0.12, h, w);
+      D(accent, x, y + h / 2 + 0.06, z, 0.15, 0.09, w + 0.20);
+      D(accent, x, y - h / 2 - 0.06, z, 0.15, 0.09, w + 0.20);
+      D(accent, x, y, z - w / 2 - 0.06, 0.15, h + 0.20, 0.09);
+      D(accent, x, y, z + w / 2 + 0.06, 0.15, h + 0.20, 0.09);
+      D(accent, x + out, y, z, 0.045, h, 0.055);
+      D(accent, x + out, y, z, 0.045, 0.055, w);
+      D(accent, x + out, y, z - w * 0.25, 0.04, h, 0.04);
+      D(accent, x + out, y, z + w * 0.25, 0.04, h, 0.04);
+    }
     for (let i = 0; i < tiers.length; i++) {
       const t = tiers[i];
       const w = t.w, hw = w / 2;
+      const base = y + 0.3;
       S('stone', cx, y + 0.15, cz, w + 1.2, 0.3, w + 1.2);
-      S(wallMat, cx, y + t.h / 2 + 0.3, cz, w, t.h, w);
+      S(wallMat, cx, base + t.h / 2, cz, w, t.h, w);
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-        S(columnMat, cx + sx * (hw - 0.12), y + t.h / 2 + 0.3, cz + sz * (hw - 0.12), 0.42, t.h + 0.12, 0.42);
+        S(columnMat, cx + sx * (hw - 0.12), base + t.h / 2, cz + sz * (hw - 0.12), 0.42, t.h + 0.12, 0.42);
       }
-      // door on the front face of the lowest tier, windows above
+      for (const v of [-0.5, 0.5]) {
+        S(columnMat, cx + v * w, base + t.h / 2, cz - hw, 0.24, t.h, 0.24);
+        S(columnMat, cx + v * w, base + t.h / 2, cz + hw, 0.24, t.h, 0.24);
+        S(columnMat, cx - hw, base + t.h / 2, cz + v * w, 0.24, t.h, 0.24);
+        S(columnMat, cx + hw, base + t.h / 2, cz + v * w, 0.24, t.h, 0.24);
+      }
+      for (const side of [-1, 1]) {
+        D(columnMat, cx, base + 0.12, cz + side * hw, w + 0.24, 0.16, 0.18);
+        D(columnMat, cx, base + t.h - 0.12, cz + side * hw, w + 0.24, 0.16, 0.18);
+        D(columnMat, cx + side * hw, base + 0.12, cz, 0.18, 0.16, w + 0.24);
+        D(columnMat, cx + side * hw, base + t.h - 0.12, cz, 0.18, 0.16, w + 0.24);
+      }
       if (i === 0) {
-        S('dark', cx, y + 1.35, cz - hw - 0.06, 1.5, 2.1, 0.14);
-        S('gold', cx, y + 2.5, cz - hw - 0.1, 1.9, 0.22, 0.16);
-      } else {
-        S('dark', cx, y + t.h * 0.55 + 0.3, cz - hw - 0.06, 1.1, 1.3, 0.12);
-        S('dark', cx, y + t.h * 0.55 + 0.3, cz + hw + 0.06, 1.1, 1.3, 0.12);
+        const doorZ = cz - hw - 0.18;
+        D('dark', cx, base + 1.25, doorZ, 1.35, 2.15, 0.12);
+        D(panel, cx - 0.34, base + 1.22, doorZ - 0.08, 0.58, 1.85, 0.06);
+        D(panel, cx + 0.34, base + 1.22, doorZ - 0.08, 0.58, 1.85, 0.06);
+        D(accent, cx - 0.78, base + 1.3, doorZ - 0.12, 0.13, 2.5, 0.16);
+        D(accent, cx + 0.78, base + 1.3, doorZ - 0.12, 0.13, 2.5, 0.16);
+        D(accent, cx, base + 2.58, doorZ - 0.12, 1.7, 0.13, 0.16);
+        D(accent, cx, base + 0.18, doorZ - 0.1, 1.5, 0.12, 0.28);
+        D(accent, cx - 0.18, base + 1.2, doorZ - 0.16, 0.07, 0.07, 0.07);
+        D(accent, cx + 0.18, base + 1.2, doorZ - 0.16, 0.07, 0.07, 0.07);
+        for (let step = 0; step < 3; step++) {
+          S('stone', cx, base - 0.08 - step * 0.12, cz - hw - 0.55 - step * 0.22, 2.4 - step * 0.18, 0.16, 0.48);
+        }
       }
-      // jade wall panels
-      for (const v of [-0.55, 0.55]) {
-        D('jadeDk', cx + v * w, y + t.h * 0.5 + 0.3, cz - hw - 0.08, 0.3, t.h * 0.6, 0.1);
-        D('jadeDk', cx + v * w, y + t.h * 0.5 + 0.3, cz + hw + 0.08, 0.3, t.h * 0.6, 0.1);
+      for (const side of [-1, 1]) {
+        if (i === 0 && side === -1) continue;
+        const z = cz + side * (hw + 0.10);
+        const x = cx + side * (hw + 0.10);
+        windowZ(cx, base + t.h * 0.58, z, 0.95, 1.1, side * 0.075);
+        windowX(x, base + t.h * 0.58, cz, 0.95, 1.1, side * 0.075);
       }
-      roof(cx, cz, y + t.h + 0.3, hw * 1.3, t.roofH, 'roof', 'gold');
-      y += t.h + t.roofH * 0.55;
+      const railHalf = hw + 0.42;
+      const railY = base + 0.18;
+      function railPost(x, z) {
+        D(columnMat, x, railY + 0.34, z, 0.10, 0.68, 0.10);
+        D(accent, x, railY + 0.70, z, 0.16, 0.07, 0.16);
+      }
+      function railX(x0, x1, z, yy) {
+        D(columnMat, (x0 + x1) / 2, yy, z, Math.abs(x1 - x0), 0.08, 0.08);
+      }
+      function railZ(x, z0, z1, yy) {
+        D(columnMat, x, yy, (z0 + z1) / 2, 0.08, 0.08, Math.abs(z1 - z0));
+      }
+      for (const side of [-1, 1]) {
+        const z = cz + side * railHalf;
+        const count = Math.max(2, Math.round((2 * railHalf) / 0.7));
+        for (let k = 0; k <= count; k++) {
+          const a = -railHalf + (2 * railHalf * k) / count;
+          if (i === 0 && side === -1 && Math.abs(a) < 1.0) continue;
+          railPost(cx + a, z);
+        }
+        if (i === 0 && side === -1) {
+          railX(cx - railHalf, cx - 1.0, z, railY + 0.56);
+          railX(cx + 1.0, cx + railHalf, z, railY + 0.56);
+          railX(cx - railHalf, cx - 1.0, z, railY + 0.28);
+          railX(cx + 1.0, cx + railHalf, z, railY + 0.28);
+        } else {
+          railX(cx - railHalf, cx + railHalf, z, railY + 0.56);
+          railX(cx - railHalf, cx + railHalf, z, railY + 0.28);
+        }
+        const x = cx + side * railHalf;
+        for (let k = 0; k <= count; k++) {
+          const a = -railHalf + (2 * railHalf * k) / count;
+          railPost(x, cz + a);
+        }
+        railZ(x, cz - railHalf, cz + railHalf, railY + 0.56);
+        railZ(x, cz - railHalf, cz + railHalf, railY + 0.28);
+      }
+      const bracketY = y + t.h + 0.3;
+      const bracketPoints = [
+        [cx - hw * 0.72, cz - hw * 0.72], [cx + hw * 0.72, cz - hw * 0.72],
+        [cx - hw * 0.72, cz + hw * 0.72], [cx + hw * 0.72, cz + hw * 0.72],
+        [cx, cz - hw * 0.72], [cx, cz + hw * 0.72],
+        [cx - hw * 0.72, cz], [cx + hw * 0.72, cz]
+      ];
+      for (const p of bracketPoints) {
+        D(columnMat, p[0], bracketY - 0.22, p[1], 0.62, 0.14, 0.62);
+        D(accent, p[0], bracketY - 0.08, p[1], 0.82, 0.10, 0.82);
+        D(columnMat, p[0], bracketY + 0.05, p[1], 1.02, 0.10, 1.02);
+      }
+      roof(cx, cz, bracketY + 0.12, hw * 1.35, t.roofH, 'roof', accent);
+      y += t.h + t.roofH * 1.05;
     }
-    // golden finial
-    S('gold', cx, y + 0.35, cz, 1.1, 0.5, 1.1);
-    S('goldLt', cx, y + 0.95, cz, 0.7, 0.7, 0.7);
-    S('gold', cx, y + 1.6, cz, 0.2, 1.0, 0.2);
+    const finialY = y + 0.15;
+    function finialMesh(geo, mat, x, yy, z) {
+      const mesh = new THREE.Mesh(geo, M[mat]);
+      mesh.position.set(x, yy, z);
+      mesh.castShadow = true;
+      mesh.userData.collidable = false;
+      root.add(mesh);
+    }
+    finialMesh(new THREE.CylinderGeometry(0.72, 0.88, 0.32, 12), 'gold', cx, finialY + 0.16, cz);
+    finialMesh(new THREE.SphereGeometry(0.46, 16, 12), 'goldLt', cx, finialY + 0.72, cz);
+    finialMesh(new THREE.CylinderGeometry(0.12, 0.16, 1.15, 10), 'gold', cx, finialY + 1.45, cz);
+    finialMesh(new THREE.SphereGeometry(0.17, 12, 8), 'goldLt', cx, finialY + 2.08, cz);
     return y;
   }
 

@@ -89,24 +89,6 @@ export function createGarden(THREE) {
     });
   }
 
-  // ---- pyramidal roof with upturned eaves ----
-  function roof(cx, cz, yBase, half, h, roofMat, trimMat) {
-    const geo = new THREE.ConeGeometry(half * Math.SQRT2, h, 4, 1);
-    const mesh = new THREE.Mesh(geo, M[roofMat]);
-    mesh.position.set(cx, yBase + h / 2, cz);
-    mesh.rotation.y = Math.PI / 4;
-    mesh.castShadow = true; mesh.receiveShadow = true;
-    mesh.userData.collidable = false;
-    root.add(mesh);
-    D(trimMat, cx, yBase + 0.05, cz - half, 2 * half + 0.5, 0.14, 0.2);
-    D(trimMat, cx, yBase + 0.05, cz + half, 2 * half + 0.5, 0.14, 0.2);
-    D(trimMat, cx - half, yBase + 0.05, cz, 0.2, 0.14, 2 * half + 0.5);
-    D(trimMat, cx + half, yBase + 0.05, cz, 0.2, 0.14, 2 * half + 0.5);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      D(trimMat, cx + sx * (half + 0.16), yBase + 0.26, cz + sz * (half + 0.16), 0.55, 0.16, 0.16, 0, Math.PI / 4, sx * sz * 0.5);
-    }
-  }
-
   // ---- ground and warm stone approach ----
   S('ground', 0, 0.15, 0, 96, 0.3, 96);
   S('ash', -20, 0.32, -18, 22, 0.06, 16);
@@ -125,35 +107,288 @@ export function createGarden(THREE) {
     { w: 6.6, h: 3.6, roofH: 2.6 },
     { w: 5.2, h: 3.2, roofH: 2.3 }
   ];
-  let y = 1.5;
+
+  // Roof ribs and courses are real round geometry, merged into one draw batch.
+  const pagodaTrimGeometries = [];
+  function pagodaTube(points, radius) {
+    const curve = new THREE.CatmullRomCurve3(points);
+    pagodaTrimGeometries.push(new THREE.TubeGeometry(curve, 10, radius, 5, false));
+  }
+  function mergePagodaTubes() {
+    const positions = [], normals = [], indices = [];
+    let vertexOffset = 0;
+    for (const geo of pagodaTrimGeometries) {
+      const position = geo.getAttribute('position');
+      const normal = geo.getAttribute('normal');
+      for (let i = 0; i < position.count; i++) {
+        positions.push(position.getX(i), position.getY(i), position.getZ(i));
+        normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
+      }
+      const index = geo.index;
+      for (let i = 0; i < index.count; i++) indices.push(index.getX(i) + vertexOffset);
+      vertexOffset += position.count;
+    }
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    merged.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    merged.setIndex(indices);
+    merged.computeBoundingSphere();
+    const mesh = new THREE.Mesh(merged, M['gold']);
+    mesh.name = 'pagoda-raised-tile-ribs-and-courses';
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.userData.collidable = false;
+    root.add(mesh);
+  }
+
+  function addPagodaWindow(face, offset, cy, hw, scale) {
+    const ww = 1.35 * (scale || 1), hh = 1.35 * (scale || 1);
+    if (face === 0 || face === 1) {
+      const sz = face === 0 ? -1 : 1;
+      const z = sz * (hw + 0.07);
+      S('dark', offset, cy, z, ww + 0.18, hh + 0.18, 0.14);
+      S('ember', offset, cy, z + sz * 0.09, ww * 0.72, hh * 0.68, 0.06);
+      S('gold', offset, cy, z + sz * 0.14, 0.07, hh * 0.78, 0.05);
+      S('gold', offset, cy, z + sz * 0.14, ww * 0.78, 0.07, 0.05);
+      S('wallDk', offset, cy + hh * 0.65, z, ww + 0.3, 0.12, 0.18);
+    } else {
+      const sx = face === 2 ? -1 : 1;
+      const x = sx * (hw + 0.07);
+      S('dark', x, cy, offset, 0.14, hh + 0.18, ww + 0.18);
+      S('ember', x + sx * 0.09, cy, offset, 0.06, hh * 0.68, ww * 0.72);
+      S('gold', x + sx * 0.14, cy, offset, 0.05, hh * 0.78, 0.07);
+      S('gold', x + sx * 0.14, cy, offset, 0.05, 0.07, ww * 0.78);
+      S('wallDk', x, cy + hh * 0.65, offset, 0.18, 0.12, ww + 0.3);
+    }
+  }
+
+  function addPagodaDoor(hw, bottom) {
+    const z = -hw - 0.09;
+    S('dark', 0, bottom + 1.35, z, 1.9, 2.5, 0.16);
+    S('wallDk', -0.43, bottom + 1.35, z - 0.1, 0.78, 2.25, 0.12);
+    S('wallDk', 0.43, bottom + 1.35, z - 0.1, 0.78, 2.25, 0.12);
+    S('ember', 0, bottom + 1.35, z - 0.18, 0.12, 1.65, 0.06);
+    S('gold', 0, bottom + 2.68, z - 0.08, 2.15, 0.16, 0.22);
+    for (const sx of [-1, 1]) {
+      S('gold', sx * 0.43, bottom + 1.25, z - 0.19, 0.1, 0.1, 0.08);
+      S('gold', sx * 0.43, bottom + 0.18, z - 0.16, 0.82, 0.1, 0.08);
+    }
+  }
+
+  function addBalconyRail(baseY, half, gapFront) {
+    const railY = baseY + 0.72, lowY = baseY + 0.16;
+    function line(x1, z1, x2, z2) {
+      const dx = x2 - x1, dz = z2 - z1;
+      const length = Math.hypot(dx, dz);
+      const cx = (x1 + x2) * 0.5, cz = (z1 + z2) * 0.5;
+      if (Math.abs(dx) > Math.abs(dz)) {
+        S('wallDk', cx, railY, cz, length, 0.1, 0.12);
+        S('wallDk', cx, lowY, cz, length, 0.09, 0.11);
+        S('gold', cx, railY + 0.07, cz, length, 0.05, 0.14);
+      } else {
+        S('wallDk', cx, railY, cz, 0.12, 0.1, length);
+        S('wallDk', cx, lowY, cz, 0.11, 0.09, length);
+        S('gold', cx, railY + 0.07, cz, 0.14, 0.05, length);
+      }
+      const count = Math.max(1, Math.round(length / 0.62));
+      for (let i = 1; i < count; i++) {
+        const t = i / count;
+        S('wallDk', x1 + dx * t, baseY + 0.36, z1 + dz * t, 0.1, 0.64, 0.1);
+      }
+    }
+    line(-half, half, half, half);
+    line(-half, -half, -half, half);
+    line(half, -half, half, half);
+    if (gapFront) {
+      line(-half, -half, -0.75, -half);
+      line(0.75, -half, half, -half);
+      for (const sx of [-1, 1]) S('wallDk', sx * 0.75, baseY + 0.4, -half, 0.14, 0.72, 0.14);
+    } else {
+      line(-half, -half, half, -half);
+    }
+  }
+
+  function pagodaRoof(eaveY, half, topHalf, rise, tierIndex) {
+    const yTop = eaveY + rise;
+    const cornerLift = 0.5;
+    const faces = [
+      {
+        a: new THREE.Vector3(-half, eaveY, half), b: new THREE.Vector3(half, eaveY, half),
+        ta: new THREE.Vector3(-topHalf, yTop, topHalf), tb: new THREE.Vector3(topHalf, yTop, topHalf)
+      },
+      {
+        a: new THREE.Vector3(half, eaveY, half), b: new THREE.Vector3(half, eaveY, -half),
+        ta: new THREE.Vector3(topHalf, yTop, topHalf), tb: new THREE.Vector3(topHalf, yTop, -topHalf)
+      },
+      {
+        a: new THREE.Vector3(half, eaveY, -half), b: new THREE.Vector3(-half, eaveY, -half),
+        ta: new THREE.Vector3(topHalf, yTop, -topHalf), tb: new THREE.Vector3(-topHalf, yTop, -topHalf)
+      },
+      {
+        a: new THREE.Vector3(-half, eaveY, -half), b: new THREE.Vector3(-half, eaveY, half),
+        ta: new THREE.Vector3(-topHalf, yTop, -topHalf), tb: new THREE.Vector3(-topHalf, yTop, topHalf)
+      }
+    ];
+    function pointOnFace(face, u, v, lift) {
+      const along = (u + 1) * 0.5;
+      const eave = face.a.clone().lerp(face.b, along);
+      const top = face.ta.clone().lerp(face.tb, along);
+      const p = eave.lerp(top, v);
+      p.y = eaveY + rise * Math.pow(v, 1.5) + cornerLift * Math.pow(Math.abs(u), 8) * Math.pow(1 - v, 3) + lift;
+      return p;
+    }
+    const positions = [], indices = [];
+    const uSegments = 20, vSegments = 10;
+    for (const face of faces) {
+      const base = positions.length / 3;
+      for (let j = 0; j <= vSegments; j++) {
+        const v = j / vSegments;
+        for (let i = 0; i <= uSegments; i++) {
+          const u = -1 + 2 * i / uSegments;
+          const p = pointOnFace(face, u, v, 0);
+          positions.push(p.x, p.y, p.z);
+        }
+      }
+      for (let j = 0; j < vSegments; j++) {
+        for (let i = 0; i < uSegments; i++) {
+          const a = base + j * (uSegments + 1) + i;
+          const b = a + 1;
+          const c = a + uSegments + 1;
+          const d = c + 1;
+          indices.push(a, b, c, b, d, c);
+        }
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, M['roof']);
+    mesh.name = 'pagoda-tier-' + (tierIndex + 1) + '-curved-hip-roof';
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.userData.collidable = false;
+    root.add(mesh);
+
+    for (const face of faces) {
+      for (let r = 1; r <= 6; r++) {
+        const u = -1 + 2 * r / 7;
+        const points = [];
+        for (let j = 0; j <= 10; j++) points.push(pointOnFace(face, u, j / 10, 0.07));
+        pagodaTube(points, 0.045);
+      }
+      for (let c = 1; c <= 4; c++) {
+        const v = c / 5;
+        const points = [];
+        for (let i = 0; i <= 12; i++) points.push(pointOnFace(face, -1 + 2 * i / 12, v, 0.055));
+        pagodaTube(points, 0.035);
+      }
+      const eavePoints = [];
+      for (let i = 0; i <= 24; i++) eavePoints.push(pointOnFace(face, -1 + 2 * i / 24, 0, 0.1));
+      pagodaTube(eavePoints, 0.085);
+    }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const base = new THREE.Vector3(sx * half, eaveY + cornerLift, sz * half);
+      const middle = base.clone().add(new THREE.Vector3(sx * 0.22, 0.16, sz * 0.22));
+      const tip = base.clone().add(new THREE.Vector3(sx * 0.48, 0.46, sz * 0.48));
+      pagodaTube([base, middle, tip], 0.075);
+    }
+    if (topHalf > 0) S('roof', 0, yTop, 0, topHalf * 2 + 0.08, 0.12, topHalf * 2 + 0.08);
+    return yTop;
+  }
+
+  // The broad base terrace and its approach steps remain centered on the original axis.
+  addBalconyRail(1.44, 6.15, true);
+  for (let i = 0; i < 5; i++) {
+    S('stone', 0, 0.42 + (5 - i) * 0.18, -7.15 - i * 0.55, 3.4, 0.18, 1.05);
+  }
+
+  let wallBottom = 1.8;
   for (let i = 0; i < tiers.length; i++) {
     const t = tiers[i];
     const w = t.w, hw = w / 2;
-    S('stone', 0, y + 0.15, 0, w + 1.1, 0.3, w + 1.1);
-    S('wall', 0, y + t.h / 2 + 0.3, 0, w, t.h, w);
+    S('stone', 0, wallBottom - 0.15, 0, w + 1.1, 0.3, w + 1.1);
+    S('wall', 0, wallBottom + t.h / 2, 0, w, t.h, w);
+    for (const sz of [-1, 1]) {
+      S('wallDk', 0, wallBottom + 0.16, sz * hw, w + 0.18, 0.24, 0.24);
+      S('gold', 0, wallBottom + t.h - 0.14, sz * (hw + 0.02), w + 0.22, 0.12, 0.16);
+    }
+    for (const sx of [-1, 1]) {
+      S('wallDk', sx * hw, wallBottom + 0.16, 0, 0.24, 0.24, w + 0.18);
+      S('gold', sx * (hw + 0.02), wallBottom + t.h - 0.14, 0, 0.16, 0.12, w + 0.22);
+    }
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      S('wallDk', sx * (hw - 0.12), y + t.h / 2 + 0.3, sz * (hw - 0.12), 0.45, t.h + 0.12, 0.45);
+      const x = sx * (hw - 0.12), z = sz * (hw - 0.12);
+      S('wallDk', x, wallBottom + t.h / 2, z, 0.52, t.h + 0.12, 0.52);
+      S('gold', x, wallBottom + 0.12, z, 0.64, 0.14, 0.64);
+      S('gold', x, wallBottom + t.h - 0.12, z, 0.64, 0.14, 0.64);
     }
+
+    const windowY = wallBottom + t.h * 0.56;
     if (i === 0) {
-      S('dark', 0, y + 1.4, -hw - 0.06, 1.6, 2.2, 0.14);
-      S('ember', 0, y + 1.4, -hw - 0.14, 0.5, 1.2, 0.08);
-    } else {
-      // glowing ember windows on every face
-      for (const sz of [-1, 1]) {
-        S('dark', 0, y + t.h * 0.55 + 0.3, sz * (hw + 0.06), 1.5, 1.4, 0.12);
-        S('ember', 0, y + t.h * 0.55 + 0.3, sz * (hw + 0.13), 1.0, 0.9, 0.06);
+      addPagodaDoor(hw, wallBottom);
+      addPagodaWindow(0, -w * 0.29, windowY, hw, 0.82);
+      addPagodaWindow(0, w * 0.29, windowY, hw, 0.82);
+      for (const face of [1, 2, 3]) {
+        for (const offset of [-w * 0.23, w * 0.23]) addPagodaWindow(face, offset, windowY, hw, 0.9);
       }
-      for (const sx of [-1, 1]) {
-        S('dark', sx * (hw + 0.06), y + t.h * 0.55 + 0.3, 0, 0.12, 1.4, 1.5);
-        S('ember', sx * (hw + 0.13), y + t.h * 0.55 + 0.3, 0, 0.06, 0.9, 1.0);
+    } else {
+      for (let face = 0; face < 4; face++) {
+        for (const offset of [-w * 0.23, w * 0.23]) addPagodaWindow(face, offset, windowY, hw, 0.9);
       }
     }
-    roof(0, 0, y + t.h + 0.3, hw * 1.35, t.roofH, 'roof', 'gold');
-    y += t.h + t.roofH * 0.55;
+    addBalconyRail(wallBottom, hw + 0.43, i === 0);
+
+    const eaveY = wallBottom + t.h;
+    const bracketPoints = [
+      [-hw, -hw], [hw, -hw], [-hw, hw], [hw, hw],
+      [0, -hw], [0, hw], [-hw, 0], [hw, 0]
+    ];
+    for (const bp of bracketPoints) {
+      const x = bp[0], z = bp[1];
+      S('wallDk', x, eaveY - 0.2, z, 0.92, 0.18, 0.92);
+      S('wallDk', x, eaveY - 0.04, z, 1.32, 0.15, 0.32);
+      S('wallDk', x, eaveY - 0.04, z, 0.32, 0.15, 1.32);
+      S('gold', x, eaveY + 0.07, z, 1.06, 0.07, 1.06);
+      if (x !== 0 && z !== 0) {
+        S('wallDk', x + Math.sign(x) * 0.26, eaveY - 0.48, z, 0.68, 0.13, 0.17, 0, 0, Math.sign(x) * 0.62);
+        S('wallDk', x, eaveY - 0.48, z + Math.sign(z) * 0.26, 0.17, 0.13, 0.68, Math.sign(z) * 0.62, 0, 0);
+      }
+    }
+    const half = hw * 1.35;
+    const topHalf = i < tiers.length - 1 ? tiers[i + 1].w * 0.5 * 1.05 : 0;
+    const rise = t.roofH * (i < tiers.length - 1 ? 0.68 : 0.75);
+    wallBottom = pagodaRoof(eaveY, half, topHalf, rise, i);
   }
-  S('gold', 0, y + 0.35, 0, 1.2, 0.5, 1.2);
-  S('goldLt', 0, y + 1.0, 0, 0.7, 0.7, 0.7);
-  S('gold', 0, y + 1.7, 0, 0.2, 1.1, 0.2);
+  mergePagodaTubes();
+
+  // A turned gold finial with stacked rings and a small jewel at its tip.
+  const finialProfile = [
+    [0, 0], [0.62, 0], [0.62, 0.12], [0.36, 0.22], [0.3, 0.36],
+    [0.52, 0.48], [0.52, 0.6], [0.26, 0.74], [0.2, 0.96],
+    [0.36, 1.08], [0.36, 1.2], [0.14, 1.38], [0.08, 1.68], [0, 1.82]
+  ].map(function (p) { return new THREE.Vector2(p[0], p[1]); });
+  const finial = new THREE.Mesh(new THREE.LatheGeometry(finialProfile, 20), M['goldLt']);
+  finial.name = 'ember-turned-finial';
+  finial.position.set(0, wallBottom, 0);
+  finial.castShadow = true;
+  finial.receiveShadow = true;
+  finial.userData.collidable = false;
+  root.add(finial);
+  for (const ring of [[0.24, 0.36], [0.6, 0.52], [1.2, 0.26]]) {
+    const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(ring[1], 0.045, 6, 20), M['gold']);
+    ringMesh.position.set(0, wallBottom + ring[0], 0);
+    ringMesh.rotation.x = Math.PI / 2;
+    ringMesh.castShadow = true;
+    ringMesh.userData.collidable = false;
+    root.add(ringMesh);
+  }
+  const finialJewel = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), M['goldLt']);
+  finialJewel.position.set(0, wallBottom + 1.72, 0);
+  finialJewel.castShadow = true;
+  finialJewel.userData.collidable = false;
+  root.add(finialJewel);
+  S('gold', 0, wallBottom - 0.06, 0, 1.25, 0.16, 1.25);
 
   // ---- maple trees ----
   function maple(x, z, s, tone) {
