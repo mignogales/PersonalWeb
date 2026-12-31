@@ -8,76 +8,81 @@
 <script type="module">
 import * as THREE from 'three';
 export function createGarden(THREE) {
-  let seed = 20261207;
-  function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
-  function rr(a, b) { return a + (b - a) * rnd(); }
-
   const root = new THREE.Group();
   root.name = 'garden-root';
 
+  // ===== MATERIALS =====
   const M = {};
-  function defMat(name, color, o) {
-    o = o || {};
+  function defMat(name, color, opts = {}) {
     M[name] = new THREE.MeshStandardMaterial({
       color: color,
-      roughness: o.r !== undefined ? o.r : 0.85,
-      metalness: o.m || 0,
-      emissive: o.e || 0x000000,
-      emissiveIntensity: o.ei !== undefined ? o.ei : 1,
+      roughness: opts.r !== undefined ? opts.r : 0.85,
+      metalness: opts.m || 0,
+      emissive: opts.e || 0x000000,
+      emissiveIntensity: opts.ei !== undefined ? opts.ei : 1,
       flatShading: true,
-      transparent: !!o.t,
-      opacity: o.o !== undefined ? o.o : 1,
-      depthWrite: o.dw !== undefined ? o.dw : true
+      transparent: !!opts.t,
+      opacity: opts.o !== undefined ? opts.o : 1,
+      depthWrite: opts.dw !== undefined ? opts.dw : true
     });
   }
-  defMat('ground', 0x2e3138, { r: 0.95 });
-  defMat('groundDk', 0x23262c, { r: 0.95 });
-  defMat('obsidian', 0x1c1e26, { r: 0.25, m: 0.35 });
-  defMat('obsidianLt', 0x2c2f3a, { r: 0.3, m: 0.3 });
-  defMat('stone', 0x4a4e58, { r: 0.8 });
-  defMat('stoneDk', 0x383c45, { r: 0.82 });
-  defMat('wall', 0x3f434e, { r: 0.75 });
-  defMat('wallDk', 0x2f323c, { r: 0.78 });
-  defMat('roof', 0x262a36, { r: 0.45 });
-  defMat('roofDk', 0x1d202b, { r: 0.5 });
-  defMat('gold', 0x8f7a4a, { r: 0.4, m: 0.5 });
-  defMat('glow', 0xffb45e, { r: 0.5, e: 0xff9a3c, ei: 1.4 });
-  defMat('glowCyan', 0x7fd8e8, { r: 0.4, e: 0x4fc8e0, ei: 1.2 });
-  defMat('puddle', 0x3a4a5a, { r: 0.08, t: true, o: 0.8, dw: false });
-  defMat('rain', 0x9fb8cc, { r: 0.3, t: true, o: 0.45, dw: false });
-  defMat('moss', 0x3e5a44, { r: 0.9 });
-  defMat('dark', 0x15171d, { r: 0.7 });
 
+  defMat('ground', 0x2e3138, { r: 0.95 });           // dark stormy ground
+  defMat('groundDk', 0x23262c, { r: 0.95 });
+  defMat('stone', 0x4a4e58, { r: 0.8 });             // dark storm stone
+  defMat('stoneDk', 0x383c45, { r: 0.82 });
+  defMat('stoneLt', 0x5a5e68, { r: 0.78 });
+  defMat('wall', 0x3f434e, { r: 0.75 });             // dark slate walls
+  defMat('wallDk', 0x2f323c, { r: 0.78 });
+  defMat('roof', 0x262a36, { r: 0.45 });             // obsidian roof
+  defMat('roofDk', 0x1d202b, { r: 0.5 });
+  defMat('roofLt', 0x343846, { r: 0.42 });
+  defMat('pillar', 0x1c1e26, { r: 0.25, m: 0.35 });  // obsidian pillars
+  defMat('pillarDk', 0x14161c, { r: 0.3, m: 0.3 });
+  defMat('gold', 0x8f7a4a, { r: 0.4, m: 0.5 });      // muted bronze
+  defMat('goldLt', 0xb09a5e, { r: 0.35, m: 0.45, e: 0x4a3a14, ei: 0.3 });
+  defMat('water', 0x3a4a5a, { r: 0.08, t: true, o: 0.8, dw: false }); // dark rain pool
+  defMat('waterDk', 0x2a3a4a, { r: 0.1, t: true, o: 0.8, dw: false });
+  defMat('foam', 0x6a7a8a, { r: 0.3, t: true, o: 0.5, dw: false });
+  defMat('pine', 0x1e3a2a, { r: 0.85 });             // dark storm pine
+  defMat('pineDk', 0x142a1e, { r: 0.85 });
+  defMat('pineLt', 0x2a4a36, { r: 0.85 });
+  defMat('bark', 0x3a2e22, { r: 0.9 });
+  defMat('mountain', 0x2a2e38, { r: 0.95 });      // dark distant mountains
+  defMat('mountainDk', 0x1e222c, { r: 0.95 });
+  defMat('dark', 0x15171d, { r: 0.7 });
+  defMat('rain', 0x9fb8cc, { r: 0.3, t: true, o: 0.45, dw: false }); // rain streaks
+  defMat('glow', 0xffb45e, { r: 0.5, e: 0xff9a3c, ei: 1.4 }); // warm lantern glow
+  defMat('glowCyan', 0x7fd8e8, { r: 0.4, e: 0x4fc8e0, ei: 1.2 }); // cyan accent
+
+  // ===== GEOMETRY HELPERS =====
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const sets = { solid: [], decor: [], water: [] };
-  function add(set, m, x, y, z, sx, sy, sz, rx, ry, rz) {
-    sets[set].push({ m: m, x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, rx: rx || 0, ry: ry || 0, rz: rz || 0 });
+
+  function add(set, m, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
+    sets[set].push({ m, x, y, z, sx, sy, sz, rx, ry, rz });
   }
   function S(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('solid', m, x, y, z, sx, sy, sz, rx, ry, rz); }
   function D(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('decor', m, x, y, z, sx, sy, sz, rx, ry, rz); }
   function W(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('water', m, x, y, z, sx, sy, sz, rx, ry, rz); }
 
-  function buildSetInto(parent, items, collidable, castShadow, geo) {
+  function buildSetInto(parent, items, collidable, castShadow) {
     const groups = new Map();
-    for (let i = 0; i < items.length; i++) {
-      const b = items[i];
-      let g = groups.get(b.m);
-      if (!g) { g = []; groups.set(b.m, g); }
-      g.push(b);
+    for (const b of items) {
+      if (!groups.has(b.m)) groups.set(b.m, []);
+      groups.get(b.m).push(b);
     }
-    groups.forEach(function (list, matName) {
+    groups.forEach((list, matName) => {
       if (!list.length) return;
-      const im = new THREE.InstancedMesh(geo || unitBox, M[matName], list.length);
+      const im = new THREE.InstancedMesh(unitBox, M[matName], list.length);
       const dummy = new THREE.Object3D();
-      for (let i = 0; i < list.length; i++) {
-        const b = list[i];
+      list.forEach((b, i) => {
         dummy.position.set(b.x, b.y, b.z);
         dummy.scale.set(b.sx, b.sy, b.sz);
-        if (b.q) dummy.quaternion.copy(b.q);
-        else dummy.rotation.set(b.rx, b.ry, b.rz);
+        dummy.rotation.set(b.rx, b.ry, b.rz);
         dummy.updateMatrix();
         im.setMatrixAt(i, dummy.matrix);
-      }
+      });
       im.instanceMatrix.needsUpdate = true;
       im.castShadow = castShadow;
       im.receiveShadow = true;
@@ -87,268 +92,315 @@ export function createGarden(THREE) {
     });
   }
 
-  // ---- original pagoda construction helpers ----
-  const cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 14);
-  const cylDecor = [];
-  function CS(m, x, y, z, d, h) { cylDecor.push({ m: m, x: x, y: y, z: z, sx: d, sy: h, sz: d, rx: 0, ry: 0, rz: 0 }); }
-  const UP = new THREE.Vector3(0, 1, 0);
-  function DQ(m, a, b, w, d) {
-    // oriented box whose local +Y axis runs from point a to point b
-    const dir = new THREE.Vector3().subVectors(b, a);
-    const len = dir.length();
-    if (len < 1e-4) return;
-    const q = new THREE.Quaternion().setFromUnitVectors(UP, dir.multiplyScalar(1 / len));
-    sets.decor.push({ m: m, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2, sx: w, sy: len * 1.04, sz: d, q: q });
-  }
-  function roofPoint(face, u, v, yBase, hb, ht, h, lift, out) {
-    // square-plan curved hip roof: u along the eave, v up the slope
-    const w = hb + (ht - hb) * v;
-    if (face === 0) out.set(u * w, 0, w);
-    else if (face === 1) out.set(w, 0, -u * w);
-    else if (face === 2) out.set(-u * w, 0, -w);
-    else out.set(-w, 0, u * w);
-    out.y = yBase + h * Math.pow(v, 1.35) + lift * Math.pow(Math.abs(u), 3) * Math.pow(1 - v, 2.2);
-    return out;
-  }
-  function curvedRoof(cx, cz, yBase, hb, ht, h, lift, roofMat, ribMat) {
-    const nU = 24, nV = 10;
-    const pos = [], idx = [];
-    const p = new THREE.Vector3();
-    for (let f = 0; f < 4; f++) {
-      const base = pos.length / 3;
-      for (let j = 0; j <= nV; j++) for (let i = 0; i <= nU; i++) {
-        roofPoint(f, -1 + 2 * i / nU, j / nV, yBase, hb, ht, h, lift, p);
-        pos.push(cx + p.x, p.y, cz + p.z);
-      }
-      for (let j = 0; j < nV; j++) for (let i = 0; i < nU; i++) {
-        const a = base + j * (nU + 1) + i, b = a + 1, c = a + nU + 1, d = c + 1;
-        idx.push(a, c, b, b, c, d);
+  // ===== MODULAR BUILDING HELPERS =====
+
+  // Create a single pagoda tier with walls, pillars, and roof
+  function createPagodaTier(cx, cz, baseY, width, height, roofHeight, isTopTier = false) {
+    const halfW = width / 2;
+    const wallHeight = height * 0.6;
+    const roofBaseY = baseY + wallHeight;
+
+    // Core walls (dark slate)
+    S('wall', cx, baseY + wallHeight / 2, cz, width * 0.85, wallHeight, width * 0.85);
+
+    // Corner pillars (obsidian)
+    const pillarW = width * 0.08;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        S('pillar', cx + sx * halfW * 0.85, baseY + wallHeight / 2, cz + sz * halfW * 0.85, pillarW, wallHeight, pillarW);
       }
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setIndex(idx);
-    geo.computeVertexNormals();
-    const mat = M[roofMat].clone();
-    mat.side = THREE.DoubleSide;
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.castShadow = true; mesh.receiveShadow = true;
-    mesh.userData.collidable = false;
-    root.add(mesh);
-    D('roofDk', cx, yBase - 0.09, cz, 2 * hb - 0.25, 0.14, 2 * hb - 0.25); // soffit
-    function rib(f, u, thick, matName) { // raised tile rib running down the slope
-      let prev = null;
-      for (let j = 0; j <= 9; j++) {
-        const pt = roofPoint(f, u, j / 9, yBase, hb, ht, h, lift, new THREE.Vector3());
-        pt.y += 0.08;
-        if (prev) DQ(matName, prev, pt, thick, thick);
-        prev = pt;
+
+    // Balcony railing (dark wood)
+    const railY = baseY + wallHeight * 0.3;
+    const railH = wallHeight * 0.15;
+    for (const side of [-1, 1]) {
+      // Front/back rails
+      S('dark', cx, railY, cz + side * halfW * 0.9, width * 0.9, railH * 0.3, 0.08);
+      S('dark', cx, railY - railH * 0.4, cz + side * halfW * 0.9, width * 0.9, railH * 0.2, 0.06);
+      // Side rails
+      S('dark', cx + side * halfW * 0.9, railY, cz, 0.08, railH * 0.3, width * 0.9);
+      S('dark', cx + side * halfW * 0.9, railY - railH * 0.4, cz, 0.06, railH * 0.2, width * 0.9);
+    }
+
+    // Glowing windows on each face
+    const winY = baseY + wallHeight * 0.55;
+    const winW = width * 0.25;
+    const winH = wallHeight * 0.3;
+    D('glow', cx, winY, cz + halfW * 0.43, winW, winH, 0.05);
+    D('glow', cx, winY, cz - halfW * 0.43, winW, winH, 0.05);
+    D('glow', cx + halfW * 0.43, winY, cz, 0.05, winH, winW);
+    D('glow', cx - halfW * 0.43, winY, cz, 0.05, winH, winW);
+
+    // Roof - overhang 1.35x wider than walls
+    const roofHalfW = halfW * 1.35;
+    createRoof(cx, cz, roofBaseY, roofHalfW, roofHeight, isTopTier);
+
+    return roofBaseY + roofHeight; // Return top Y for next tier
+  }
+
+  // Create a stepped pagoda roof with upturned eaves
+  function createRoof(cx, cz, baseY, halfW, height, isTopTier) {
+    // Main roof body - stepped layers
+    const layers = 3;
+    for (let i = 0; i < layers; i++) {
+      const t = i / layers;
+      const layerHalfW = halfW * (1 - t * 0.3);
+      const layerY = baseY + height * t * 0.7;
+      const layerH = height * 0.35;
+      
+      S('roof', cx, layerY + layerH / 2, cz, layerHalfW * 2, layerH, layerHalfW * 2);
+    }
+
+    // Upturned corner eaves
+    const eaveY = baseY + height * 0.1;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        // Corner eave pieces angled upward
+        D('roofDk', cx + sx * halfW * 0.95, eaveY + 0.2, cz + sz * halfW * 0.95, halfW * 0.3, 0.15, halfW * 0.3, 0, 0, sx * sz * 0.3);
+        // Gold trim on eaves
+        D('gold', cx + sx * halfW * 0.95, eaveY + 0.35, cz + sz * halfW * 0.95, halfW * 0.25, 0.08, halfW * 0.25);
       }
     }
-    function course(f, v, thick, matName) { // raised course running along the eave
-      let prev = null;
-      for (let i = 0; i <= nU; i++) {
-        const pt = roofPoint(f, -1 + 2 * i / nU, v, yBase, hb, ht, h, lift, new THREE.Vector3());
-        pt.y += 0.06;
-        if (prev) DQ(matName, prev, pt, thick, thick * 0.8);
-        prev = pt;
+
+    // Roof edge trim (gold)
+    const trimY = baseY + 0.05;
+    S('gold', cx, trimY, cz - halfW, halfW * 2 + 0.2, 0.1, 0.15);
+    S('gold', cx, trimY, cz + halfW, halfW * 2 + 0.2, 0.1, 0.15);
+    S('gold', cx - halfW, trimY, cz, 0.15, 0.1, halfW * 2 + 0.2);
+    S('gold', cx + halfW, trimY, cz, 0.15, 0.1, halfW * 2 + 0.2);
+
+    // Concentric tile rings
+    const ringFractions = [0.85, 0.70, 0.55, 0.40, 0.25, 0.10];
+    for (const f of ringFractions) {
+      const ringY = baseY + height * (1 - f) * 0.7;
+      const ringHalfW = halfW * f;
+      S('roofLt', cx, ringY, cz - ringHalfW, ringHalfW * 2, 0.06, 0.08);
+      S('roofLt', cx, ringY, cz + ringHalfW, ringHalfW * 2, 0.06, 0.08);
+      S('roofLt', cx - ringHalfW, ringY, cz, 0.08, 0.06, ringHalfW * 2);
+      S('roofLt', cx + ringHalfW, ringY, cz, 0.08, 0.06, ringHalfW * 2);
+    }
+  }
+
+  // Create a stone lantern
+  function createLantern(x, z, baseY = 0) {
+    S('stoneDk', x, baseY + 0.25, z, 0.8, 0.5, 0.8);           // base
+    S('stone', x, baseY + 0.9, z, 0.3, 1.0, 0.3);              // pillar
+    S('stone', x, baseY + 1.45, z, 0.7, 0.15, 0.7);            // platform
+    S('dark', x, baseY + 1.75, z, 0.5, 0.4, 0.5);              // light box
+    D('glow', x, baseY + 1.75, z, 0.35, 0.3, 0.35);            // warm glow
+    S('stoneDk', x, baseY + 2.05, z, 0.8, 0.15, 0.8);          // roof
+    S('stone', x, baseY + 2.2, z, 0.25, 0.2, 0.25);            // finial
+  }
+
+  // Create a cluster of pine trees
+  function createPineCluster(cx, cz, count = 3, baseY = 0) {
+    const positions = [
+      [0, 0], [1.5, 0.8], [-1.2, 1.0], [0.5, -1.5], [-1.0, -0.8]
+    ];
+    for (let i = 0; i < Math.min(count, positions.length); i++) {
+      const [ox, oz] = positions[i];
+      const x = cx + ox;
+      const z = cz + oz;
+      const scale = 0.8 + (i % 3) * 0.2;
+      // Trunk
+      D('bark', x, baseY + 1.2 * scale, z, 0.4 * scale, 2.4 * scale, 0.4 * scale);
+      // Foliage layers
+      D('pine', x, baseY + 2.8 * scale, z, 2.2 * scale, 1.5 * scale, 2.0 * scale);
+      D('pineDk', x, baseY + 4.0 * scale, z, 1.6 * scale, 1.2 * scale, 1.5 * scale);
+      D('pineLt', x, baseY + 4.8 * scale, z, 1.0 * scale, 0.8 * scale, 1.0 * scale);
+    }
+  }
+
+  // Create an arched bridge
+  function createBridge(cx, cz, length, width, baseY = 0) {
+    const steps = 8;
+    const archHeight = length * 0.15;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = cx - length / 2 + t * length;
+      const y = baseY + Math.sin(t * Math.PI) * archHeight + 0.3;
+      S('pillar', x, y, cz, length / steps + 0.1, 0.2, width);
+      // Railings
+      if (i % 2 === 0 && i < steps) {
+        for (const sz of [-1, 1]) {
+          S('pillarDk', x, y + 0.5, cz + sz * width / 2, 0.15, 0.8, 0.15);
+        }
       }
     }
-    for (let f = 0; f < 4; f++) {
-      for (const u of [-0.66, -0.33, 0, 0.33, 0.66]) rib(f, u, 0.15, ribMat);
-      for (const v of [0.16, 0.32, 0.48, 0.64, 0.8]) course(f, v, 0.11, ribMat);
-      course(f, 0.02, 0.2, ribMat); // eave fascia following the upturned eave line
+    // Side railings
+    for (const sz of [-1, 1]) {
+      for (let i = 0; i < steps; i++) {
+        const t0 = i / steps, t1 = (i + 1) / steps;
+        const x0 = cx - length / 2 + t0 * length;
+        const x1 = cx - length / 2 + t1 * length;
+        const y0 = baseY + Math.sin(t0 * Math.PI) * archHeight + 0.9;
+        const y1 = baseY + Math.sin(t1 * Math.PI) * archHeight + 0.9;
+        const railLength = Math.hypot(x1 - x0, y1 - y0);
+        const angle = Math.atan2(y1 - y0, x1 - x0);
+        D('pillarDk', (x0 + x1) / 2, (y0 + y1) / 2, cz + sz * width / 2, railLength, 0.1, 0.1, 0, 0, angle);
+      }
     }
-    rib(0, -1, 0.2, ribMat); rib(0, 1, 0.2, ribMat); // hip ridges on the diagonals
-    rib(1, 1, 0.2, ribMat); rib(2, 1, 0.2, ribMat);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { // upturned corner tip accents
-      DQ('gold', new THREE.Vector3(cx + sx * hb, yBase + lift, cz + sz * hb),
-        new THREE.Vector3(cx + sx * (hb + 0.36), yBase + lift + 0.4, cz + sz * (hb + 0.36)), 0.16, 0.16);
+  }
+
+  // Create distant mountain ridge
+  function createMountainRidge(startX, startZ, endX, endZ, baseY = 0) {
+    const segments = 8;
+    for (let i = 0; i < segments; i++) {
+      const t = i / segments;
+      const x = startX + (endX - startX) * t;
+      const z = startZ + (endZ - startZ) * t;
+      const height = 3 + Math.sin(i * 1.5) * 2 + (i % 3);
+      const width = 6 + (i % 2) * 2;
+      S('mountain', x, baseY + height / 2, z, width, height, width * 0.8);
+      S('mountainDk', x, baseY + height * 0.3, z, width * 0.9, height * 0.6, width * 0.7);
     }
   }
-  function bracketSet(x, y, z, s) { // stacked dougong-style bracket cluster
-    D('wallDk', x, y + 0.14 * s, z, 0.62 * s, 0.28 * s, 0.62 * s);
-    D('stoneDk', x, y + 0.36 * s, z, 1.75 * s, 0.16 * s, 0.36 * s);
-    D('stoneDk', x, y + 0.52 * s, z, 0.36 * s, 0.16 * s, 1.75 * s);
-    D('wallDk', x, y + 0.68 * s, z, 1.95 * s, 0.14 * s, 0.32 * s);
-    D('wallDk', x, y + 0.82 * s, z, 0.32 * s, 0.14 * s, 1.95 * s);
-    D('stoneDk', x, y + 0.94 * s, z, 0.52 * s, 0.12 * s, 0.52 * s);
-  }
-  function column(x, z, yBase, h, d) { // substantial round column on a plinth
-    D('stone', x, yBase + 0.11, z, d * 1.6, 0.22, d * 1.6);
-    CS('stoneDk', x, yBase + h / 2, z, d, h);
-    D('wallDk', x, yBase + h - 0.08, z, d * 1.4, 0.18, d * 1.4);
-  }
-  function railing(x1, z1, x2, z2, y, h) { // posts plus two rails
-    const dx = x2 - x1, dz = z2 - z1;
-    const len = Math.hypot(dx, dz);
-    const n = Math.max(1, Math.round(len / 1.15));
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      D('wallDk', x1 + dx * t, y + h / 2, z1 + dz * t, 0.17, h, 0.17);
-    }
-    const ry = Math.atan2(-dz, dx);
-    D('stoneDk', (x1 + x2) / 2, y + h * 0.92, (z1 + z2) / 2, len, 0.12, 0.2, 0, ry, 0);
-    D('stoneDk', (x1 + x2) / 2, y + h * 0.45, (z1 + z2) / 2, len, 0.09, 0.14, 0, ry, 0);
-  }
-  function windowPanel(x, y, z, w, h, ry) { // framed window with a glowing slit lattice
-    const nx = Math.sin(ry), nz = Math.cos(ry);
-    D('wallDk', x, y, z, w + 0.34, h + 0.34, 0.16, 0, ry, 0);
-    D('dark', x + nx * 0.1, y, z + nz * 0.1, w, h, 0.1, 0, ry, 0);
-    D('glow', x + nx * 0.17, y, z + nz * 0.17, 0.12, h * 0.82, 0.06, 0, ry, 0);
-    D('glow', x + nx * 0.17, y, z + nz * 0.17, w * 0.82, 0.12, 0.06, 0, ry, 0);
-  }
-  function doorPanel(x, y, z, w, h, ry) { // framed door with a glowing crack
-    const nx = Math.sin(ry), nz = Math.cos(ry);
-    D('stoneDk', x, y, z, w + 0.4, h + 0.3, 0.2, 0, ry, 0);
-    D('dark', x + nx * 0.12, y, z + nz * 0.12, w, h, 0.12, 0, ry, 0);
-    D('glow', x + nx * 0.2, y, z + nz * 0.2, 0.14, h * 0.92, 0.06, 0, ry, 0);
-    D('gold', x + nx * 0.2, y + h * 0.62, z + nz * 0.2, w + 0.5, 0.18, 0.22, 0, ry, 0);
-  }
-  function turnedFinial(x, yBase, z, s) { // ornate lathe-turned spire
-    D('gold', x, yBase + 0.16 * s, z, 1.15 * s, 0.32 * s, 1.15 * s);
-    const profile = [[0, 0], [0.5, 0], [0.5, 0.1], [0.32, 0.18], [0.58, 0.3], [0.58, 0.42], [0.3, 0.52], [0.22, 0.66], [0.42, 0.78], [0.42, 0.9], [0.2, 1.0], [0.13, 1.25], [0.26, 1.38], [0.26, 1.5], [0.1, 1.62], [0.07, 1.9], [0, 2.05]]
-      .map(function (p) { return new THREE.Vector2(p[0] * s, p[1] * s); });
-    const mat = M.gold.clone();
-    mat.side = THREE.DoubleSide;
-    const mesh = new THREE.Mesh(new THREE.LatheGeometry(profile, 20), mat);
-    mesh.position.set(x, yBase + 0.3 * s, z);
-    mesh.castShadow = true; mesh.receiveShadow = true;
-    mesh.userData.collidable = false;
-    root.add(mesh);
+
+  // ===== SCENE CONSTRUCTION =====
+
+  // 1. Outer terrain - large dark garden plane (50x50)
+  S('ground', 0, 0.15, 0, 50, 0.3, 50);
+  
+  // Stepped elevation patches
+  S('groundDk', -15, 0.32, -15, 12, 0.06, 12);
+  S('groundDk', 15, 0.32, 15, 10, 0.06, 10);
+  
+  // Low stone border walls along edges
+  for (const side of [-1, 1]) {
+    S('stoneDk', 0, 0.4, side * 24, 48, 0.5, 1);
+    S('stoneDk', side * 24, 0.4, 0, 1, 0.5, 48);
   }
 
-  // ---- dark basalt ground ----
-  S('ground', 0, 0.15, 0, 96, 0.3, 96);
-  for (const p of [[-30, -22, 14, 8], [28, -26, 16, 9], [-34, 24, 12, 7], [30, 26, 14, 8]]) {
-    D('groundDk', p[0], 0.34, p[1], p[2], 0.08, p[3]);
-  }
-  // rain puddles
-  for (const p of [[-16, -10, 5, 3], [14, 12, 6, 3.5], [-24, 16, 4, 2.6], [22, -14, 4.5, 3]]) {
-    W('puddle', p[0], 0.34, p[1], p[2], 0.04, p[3]);
-  }
-
-  // ---- obsidian spires ----
-  function spire(x, z, h, w, tiltX, tiltZ) {
-    // stacked shrinking boxes make a jagged volcanic spire
-    const segs = 4;
-    for (let i = 0; i < segs; i++) {
-      const t = i / segs;
-      const sw = w * (1 - t * 0.55);
-      D(i % 2 === 0 ? 'obsidian' : 'obsidianLt',
-        x + tiltX * t * h * 0.12, 0.3 + (i + 0.5) * (h / segs), z + tiltZ * t * h * 0.12,
-        sw, h / segs + 0.05, sw * 0.85,
-        tiltZ * 0.08, (i * 0.35), -tiltX * 0.08);
-    }
-    // glowing crystal tip
-    D('glowCyan', x + tiltX * h * 0.12, 0.3 + h + 0.25, z + tiltZ * h * 0.12, 0.3, 0.5, 0.3);
-  }
-  spire(-36, -30, 9, 2.6, 0.6, 0.2);
-  spire(34, -32, 11, 3.0, -0.4, 0.3);
-  spire(-38, 32, 8, 2.4, 0.3, -0.5);
-  spire(36, 30, 10, 2.8, -0.5, -0.2);
-  spire(20, -38, 7, 2.0, 0.2, 0.4);
-  spire(-18, 38, 7.5, 2.2, -0.2, -0.3);
-  spire(40, -6, 6, 1.8, -0.3, 0.1);
-  spire(-40, 2, 6.5, 1.9, 0.3, -0.1);
-
-  // ---- dark sanctuary ----
-  S('stone', 0, 0.75, 0, 14, 1.5, 14);
-  S('stoneDk', 0, 1.56, 0, 13.2, 0.12, 13.2);
-  // ---- obsidian sanctuary: original three-eave construction ----
-  S('stoneDk', 0, 1.68, 0, 11.8, 0.12, 11.8); // terrace plinth atop the base
-  const TY = 1.74;
-  // veranda: substantial columns with bracket sets
-  const colH = 3.0, colD = 0.66;
-  const ring = [[-4.4, -4.4], [0, -4.4], [4.4, -4.4], [4.4, 0], [4.4, 4.4], [0, 4.4], [-4.4, 4.4], [-4.4, 0]];
-  for (const c of ring) {
-    column(c[0], c[1], TY, colH, colD);
-    bracketSet(c[0], TY + colH, c[1], 0.95);
-  }
-  // story 1 walls
-  const W1 = 3.3, E1 = 5.8;
-  S('wall', 0, (TY + E1) / 2, 0, W1 * 2, E1 - TY, W1 * 2);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    S('wallDk', sx * (W1 - 0.12), (TY + E1) / 2, sz * (W1 - 0.12), 0.42, E1 - TY + 0.05, 0.42);
-  }
-  doorPanel(0, TY + 1.25, -W1 - 0.09, 1.7, 2.5, Math.PI);
-  windowPanel(0, TY + 2.05, W1 + 0.09, 1.5, 1.6, 0);
-  windowPanel(W1 + 0.09, TY + 2.05, 0, 1.5, 1.6, Math.PI / 2);
-  windowPanel(-W1 - 0.09, TY + 2.05, 0, 1.5, 1.6, -Math.PI / 2);
-  // veranda railing, opening toward the entry path (-z)
-  railing(-5.05, -5.05, -1.3, -5.05, TY, 0.85);
-  railing(1.3, -5.05, 5.05, -5.05, TY, 0.85);
-  railing(5.05, -5.05, 5.05, 5.05, TY, 0.85);
-  railing(5.05, 5.05, -5.05, 5.05, TY, 0.85);
-  railing(-5.05, 5.05, -5.05, -5.05, TY, 0.85);
-  // eave 1: flared skirt roof over the veranda, rising to story 2
-  curvedRoof(0, 0, E1, 5.95, 2.74, 1.0, 0.45, 'roofDk', 'roof');
-  // story 2 walls, glowing windows, and brackets under eave 2
-  const W2 = 2.7, E2 = 8.95, T2 = 8.2;
-  S('wall', 0, (E1 + T2) / 2, 0, W2 * 2, T2 - E1, W2 * 2);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    S('wallDk', sx * (W2 - 0.1), (E1 + T2) / 2, sz * (W2 - 0.1), 0.36, T2 - E1, 0.36);
-  }
-  windowPanel(0, 7.5, W2 + 0.08, 1.25, 1.0, 0);
-  windowPanel(0, 7.5, -W2 - 0.08, 1.25, 1.0, Math.PI);
-  windowPanel(W2 + 0.08, 7.5, 0, 1.25, 1.0, Math.PI / 2);
-  windowPanel(-W2 - 0.08, 7.5, 0, 1.25, 1.0, -Math.PI / 2);
-  for (const t of [-1.7, 0, 1.7]) {
-    bracketSet(t, T2, W2 + 0.02, 0.8);
-    bracketSet(t, T2, -W2 - 0.02, 0.8);
-    bracketSet(W2 + 0.02, T2, t, 0.8);
-    bracketSet(-W2 - 0.02, T2, t, 0.8);
-  }
-  // eave 2
-  curvedRoof(0, 0, E2, 4.55, 2.18, 0.95, 0.4, 'roof', 'roofDk');
-  // story 3 walls, glowing windows, and brackets under eave 3
-  const W3 = 2.15, E3 = 11.55, T3 = 10.85;
-  S('wall', 0, (E2 + T3) / 2, 0, W3 * 2, T3 - E2, W3 * 2);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    S('wallDk', sx * (W3 - 0.09), (E2 + T3) / 2, sz * (W3 - 0.09), 0.32, T3 - E2, 0.32);
-  }
-  windowPanel(0, 10.3, W3 + 0.07, 1.0, 0.75, 0);
-  windowPanel(0, 10.3, -W3 - 0.07, 1.0, 0.75, Math.PI);
-  windowPanel(W3 + 0.07, 10.3, 0, 1.0, 0.75, Math.PI / 2);
-  windowPanel(-W3 - 0.07, 10.3, 0, 1.0, 0.75, -Math.PI / 2);
-  for (const t of [-1.35, 0, 1.35]) {
-    bracketSet(t, T3, W3 + 0.02, 0.75);
-    bracketSet(t, T3, -W3 - 0.02, 0.75);
-    bracketSet(W3 + 0.02, T3, t, 0.75);
-    bracketSet(-W3 - 0.02, T3, t, 0.75);
-  }
-  // eave 3: crowning curved pyramid roof
-  curvedRoof(0, 0, E3, 3.85, 0.06, 1.9, 0.55, 'roofDk', 'roof');
-  // ornate turned finial with a crystal tip
-  turnedFinial(0, E3 + 1.9, 0, 1.0);
-  D('glowCyan', 0, E3 + 1.9 + 2.25, 0, 0.14, 0.42, 0.14);
-
-  // ---- mossy stones ----
-  for (const p of [[-10, -14, 1.2], [12, -16, 1.0], [-30, 6, 1.4], [30, 8, 1.1], [16, 34, 1.3], [-26, -34, 1.0]]) {
-    D('stoneDk', p[0], 0.3 + p[2] * 0.4, p[1], p[2] * 1.5, p[2], p[2] * 1.3);
-    D('moss', p[0], 0.3 + p[2] * 0.85, p[1], p[2] * 1.3, 0.16, p[2] * 1.1);
+  // 2. Main courtyard & pagoda foundation
+  // 3 stepped concentric stone slabs
+  S('stoneDk', 0, 0.4, 0, 12, 0.2, 12);
+  S('stone', 0, 0.6, 0, 10.5, 0.2, 10.5);
+  S('stoneLt', 0, 0.8, 0, 9, 0.2, 9);
+  
+  // Front entrance stairs facing +Z
+  for (let i = 0; i < 3; i++) {
+    S('stone', 0, 0.3 + i * 0.2, 5 + i * 0.5, 3 - i * 0.5, 0.2, 0.5);
   }
 
-  // ---- falling rain ----
+  // Raised stone terrace surrounding pagoda
+  S('stone', 0, 0.35, 0, 16, 0.1, 16);
+  
+  // Paved stone walkway leading toward +Z edge
+  S('stoneLt', 0, 0.36, 15, 3, 0.08, 20);
+  
+  // 3. Pond & Bridge (front-right offset) - rain pool
+  const pondX = 12, pondZ = 10;
+  // Sunken water basin
+  S('stoneDk', pondX, 0.25, pondZ, 10, 0.1, 8);
+  W('water', pondX, 0.32, pondZ, 9, 0.06, 7);
+  W('waterDk', pondX, 0.3, pondZ, 8.5, 0.04, 6.5);
+  // Smooth stones bordering pond
+  for (const side of [-1, 1]) {
+    S('stone', pondX, 0.35, pondZ + side * 4.2, 10, 0.3, 0.8);
+    S('stone', pondX + side * 5.2, 0.35, pondZ, 0.8, 0.3, 8);
+  }
+  // Rocks near pond
+  D('stoneDk', pondX - 4, 0.5, pondZ - 3, 1.5, 0.6, 1.2);
+  D('stoneDk', pondX + 3, 0.45, pondZ + 3, 1.2, 0.5, 1.0);
+  D('stone', pondX - 3, 0.65, pondZ - 2.5, 1.0, 0.4, 0.8);
+  
+  // Dark arched bridge crossing the pond
+  createBridge(pondX, pondZ, 8, 2, 0.35);
+
+  // 4. The 5-tier pagoda centerpiece
+  let currentY = 0.9; // Start from top of plinth
+  const baseWidth = 7;
+  const taperRatio = 0.82;
+  
+  for (let tier = 0; tier < 5; tier++) {
+    const width = baseWidth * Math.pow(taperRatio, tier);
+    const height = 2.5 * Math.pow(taperRatio, tier);
+    const roofHeight = 1.8 * Math.pow(taperRatio, tier);
+    const isTopTier = tier === 4;
+    
+    currentY = createPagodaTier(0, 0, currentY, width, height, roofHeight, isTopTier);
+  }
+  
+  // Finial (sorin) - tiered bronze spire on top
+  const finialBaseY = currentY;
+  S('gold', 0, finialBaseY + 0.3, 0, 0.8, 0.6, 0.8);
+  S('gold', 0, finialBaseY + 0.7, 0, 0.6, 0.2, 0.6);
+  S('goldLt', 0, finialBaseY + 0.85, 0, 0.4, 0.15, 0.4);
+  S('gold', 0, finialBaseY + 1.1, 0, 0.3, 0.4, 0.3);
+  S('goldLt', 0, finialBaseY + 1.4, 0, 0.2, 0.3, 0.2);
+  S('gold', 0, finialBaseY + 1.7, 0, 0.15, 0.5, 0.15);
+  D('glowCyan', 0, finialBaseY + 2.0, 0, 0.25, 0.25, 0.25); // cyan crystal tip
+
+  // 5. Stone lanterns flanking the walkway
+  createLantern(-3, 8);
+  createLantern(3, 8);
+  createLantern(-3, 14);
+  createLantern(3, 14);
+  createLantern(-5, 2);
+  createLantern(5, 2);
+
+  // 6. Foliage clusters - dark pine trees in natural groups
+  createPineCluster(-18, -18, 3);   // Back-left corner
+  createPineCluster(18, -18, 2);    // Back-right corner
+  createPineCluster(-18, 18, 3);    // Front-left corner
+  createPineCluster(18, 18, 2);     // Front-right area (near pond)
+  createPineCluster(0, -20, 3);     // Behind pagoda
+  createPineCluster(-20, 0, 2);     // Left side
+  createPineCluster(20, -5, 2);     // Right side
+
+  // 7. Background mountains - low stepped ridges along back edges
+  createMountainRidge(-24, -24, 24, -24);  // Back edge (-Z)
+  createMountainRidge(-24, -24, -24, 24);  // Left edge
+  createMountainRidge(24, -24, 24, 24);    // Right edge
+
+  // 8. Falling rain effect - thin vertical streaks
   const rainGroup = new THREE.Group();
   rainGroup.name = 'rainfall';
   rainGroup.userData.collidable = false;
-  rainGroup.userData.motion = { type: 'bob', amplitude: 1.2, speed: 0.6, phase: 0.6 };
   const rainItems = [];
-  for (let i = 0; i < 110; i++) {
-    rainItems.push({ m: 'rain', x: rr(-44, 44), y: rr(2, 24), z: rr(-44, 44), sx: 0.06, sy: 1.4, sz: 0.06, rx: 0, ry: 0, rz: 0 });
+  for (let i = 0; i < 80; i++) {
+    const rx = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+    const rz = (Math.sin(i * 78.233) * 43758.5453) % 1;
+    const ry = (Math.sin(i * 37.719) * 43758.5453) % 1;
+    rainItems.push({
+      m: 'rain',
+      x: rx * 44,
+      y: 2 + Math.abs(ry) * 22,
+      z: rz * 44,
+      sx: 0.06, sy: 1.4, sz: 0.06,
+      rx: 0, ry: 0, rz: 0
+    });
   }
-  buildSetInto(rainGroup, rainItems, false, false);
+  // Build rain into its own group (not instanced with scene)
+  const rainGroups = new Map();
+  for (const b of rainItems) {
+    if (!rainGroups.has(b.m)) rainGroups.set(b.m, []);
+    rainGroups.get(b.m).push(b);
+  }
+  rainGroups.forEach((list, matName) => {
+    const im = new THREE.InstancedMesh(unitBox, M[matName], list.length);
+    const dummy = new THREE.Object3D();
+    list.forEach((b, i) => {
+      dummy.position.set(b.x, b.y, b.z);
+      dummy.scale.set(b.sx, b.sy, b.sz);
+      dummy.rotation.set(b.rx, b.ry, b.rz);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+    });
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = false;
+    im.receiveShadow = false;
+    im.userData.collidable = false;
+    im.computeBoundingSphere();
+    rainGroup.add(im);
+  });
   root.add(rainGroup);
 
-  // entry path
-  S('stoneDk', 0, 0.34, -28, 3, 0.08, 20);
-  for (let i = 0; i < 6; i++) D('stone', 0, 0.4, -37 + i * 3.4, 3.2, 0.06, 2.4);
-
+  // ===== BUILD ALL SETS =====
   buildSetInto(root, sets.solid, true, true);
   buildSetInto(root, sets.decor, false, true);
   buildSetInto(root, sets.water, false, false);
-  buildSetInto(root, cylDecor, false, true, cylGeo);
 
   return root;
 }

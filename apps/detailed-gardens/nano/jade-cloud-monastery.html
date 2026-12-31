@@ -8,84 +8,78 @@
 <script type="module">
 import * as THREE from 'three';
 export function createGarden(THREE) {
-  let seed = 20261201;
-  function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
-  function rr(a, b) { return a + (b - a) * rnd(); }
-
   const root = new THREE.Group();
   root.name = 'garden-root';
 
+  // ===== MATERIALS =====
   const M = {};
-  function defMat(name, color, o) {
-    o = o || {};
+  function defMat(name, color, opts = {}) {
     M[name] = new THREE.MeshStandardMaterial({
       color: color,
-      roughness: o.r !== undefined ? o.r : 0.85,
-      metalness: o.m || 0,
-      emissive: o.e || 0x000000,
-      emissiveIntensity: o.ei !== undefined ? o.ei : 1,
+      roughness: opts.r !== undefined ? opts.r : 0.85,
+      metalness: opts.m || 0,
+      emissive: opts.e || 0x000000,
+      emissiveIntensity: opts.ei !== undefined ? opts.ei : 1,
       flatShading: true,
-      transparent: !!o.t,
-      opacity: o.o !== undefined ? o.o : 1,
-      depthWrite: o.dw !== undefined ? o.dw : true
+      transparent: !!opts.t,
+      opacity: opts.o !== undefined ? opts.o : 1,
+      depthWrite: opts.dw !== undefined ? opts.dw : true
     });
   }
-  defMat('cloudFloor', 0xe8f1f7, { r: 0.95 });
-  defMat('cloud', 0xf6faff, { r: 0.9 });
-  defMat('cloudDk', 0xd7e4ef, { r: 0.9 });
-  defMat('rock', 0x9aa7b4, { r: 0.9 });
-  defMat('rockDk', 0x7c8997, { r: 0.9 });
-  defMat('moss', 0x5d8c46, { r: 0.9 });
-  defMat('stone', 0xc3cdd6, { r: 0.85 });
-  defMat('stoneDk', 0x96a3b0, { r: 0.88 });
-  defMat('jade', 0x3fa66a, { r: 0.5 });
-  defMat('jadeDk', 0x1f6b41, { r: 0.55 });
-  defMat('roof', 0x237a56, { r: 0.45 });
-  defMat('gold', 0xd9a944, { r: 0.35, m: 0.55 });
-  defMat('goldLt', 0xf2ca62, { r: 0.3, m: 0.5, e: 0x8a6a14, ei: 0.35 });
-  defMat('red', 0xc23a2b, { r: 0.6 });
-  defMat('redDk', 0x8e2a20, { r: 0.65 });
-  defMat('water', 0x8fe3dc, { r: 0.15, t: true, o: 0.75, dw: false });
-  defMat('fall', 0xbdf3ee, { r: 0.2, t: true, o: 0.65, dw: false });
-  defMat('foam', 0xeafffd, { r: 0.25, t: true, o: 0.85, dw: false });
-  defMat('pine', 0x2f7a3c, { r: 0.85 });
-  defMat('pineDk', 0x1f5a2c, { r: 0.85 });
-  defMat('bark', 0x513b29, { r: 0.9 });
-  defMat('dark', 0x3a434f, { r: 0.7 });
 
+  defMat('ground', 0x6b8e4e, { r: 0.95 });           // mossy green
+  defMat('groundDk', 0x5a7a42, { r: 0.95 });
+  defMat('stone', 0xa8a29e, { r: 0.85 });            // warm stone gray
+  defMat('stoneDk', 0x8a8580, { r: 0.88 });
+  defMat('stoneLt', 0xc5c0ba, { r: 0.82 });
+  defMat('wall', 0xf5f0e6, { r: 0.7 });              // cream/off-white
+  defMat('wallDk', 0xe8e0d0, { r: 0.75 });
+  defMat('roof', 0x2e7d5b, { r: 0.45 });             // deep jade green
+  defMat('roofDk', 0x1f5a42, { r: 0.5 });
+  defMat('roofLt', 0x3d9a6f, { r: 0.42 });
+  defMat('pillar', 0x8b2635, { r: 0.6 });            // deep crimson
+  defMat('pillarDk', 0x6e1d2a, { r: 0.65 });
+  defMat('gold', 0xd4af37, { r: 0.35, m: 0.6 });     // bronze/gold
+  defMat('goldLt', 0xf0d060, { r: 0.3, m: 0.5, e: 0x8a6a14, ei: 0.3 });
+  defMat('water', 0x4ecdc4, { r: 0.1, t: true, o: 0.85, dw: false }); // turquoise
+  defMat('waterDk', 0x2ea8a4, { r: 0.12, t: true, o: 0.85, dw: false });
+  defMat('foam', 0xe8f8f5, { r: 0.2, t: true, o: 0.7, dw: false });
+  defMat('pine', 0x2d5a3d, { r: 0.85 });             // dark pine green
+  defMat('pineDk', 0x1f4530, { r: 0.85 });
+  defMat('pineLt', 0x3d7a52, { r: 0.85 });
+  defMat('bark', 0x5a4632, { r: 0.9 });
+  defMat('mountain', 0x7a8a7a, { r: 0.95 });         // distant mountains
+  defMat('mountainDk', 0x6a7a6a, { r: 0.95 });
+  defMat('dark', 0x3a3a3a, { r: 0.7 });
+
+  // ===== GEOMETRY HELPERS =====
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const sets = { solid: [], decor: [], water: [] };
-  function add(set, m, x, y, z, sx, sy, sz, rx, ry, rz) {
-    sets[set].push({ m: m, x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, rx: rx || 0, ry: ry || 0, rz: rz || 0 });
+
+  function add(set, m, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
+    sets[set].push({ m, x, y, z, sx, sy, sz, rx, ry, rz });
   }
   function S(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('solid', m, x, y, z, sx, sy, sz, rx, ry, rz); }
   function D(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('decor', m, x, y, z, sx, sy, sz, rx, ry, rz); }
   function W(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('water', m, x, y, z, sx, sy, sz, rx, ry, rz); }
-  function DQ(m, x, y, z, sx, sy, sz, q) {
-    sets.decor.push({ m: m, x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, q: q });
-  }
 
   function buildSetInto(parent, items, collidable, castShadow) {
     const groups = new Map();
-    for (let i = 0; i < items.length; i++) {
-      const b = items[i];
-      let g = groups.get(b.m);
-      if (!g) { g = []; groups.set(b.m, g); }
-      g.push(b);
+    for (const b of items) {
+      if (!groups.has(b.m)) groups.set(b.m, []);
+      groups.get(b.m).push(b);
     }
-    groups.forEach(function (list, matName) {
+    groups.forEach((list, matName) => {
       if (!list.length) return;
       const im = new THREE.InstancedMesh(unitBox, M[matName], list.length);
       const dummy = new THREE.Object3D();
-      for (let i = 0; i < list.length; i++) {
-        const b = list[i];
+      list.forEach((b, i) => {
         dummy.position.set(b.x, b.y, b.z);
         dummy.scale.set(b.sx, b.sy, b.sz);
-        if (b.q) dummy.quaternion.copy(b.q);
-        else dummy.rotation.set(b.rx, b.ry, b.rz);
+        dummy.rotation.set(b.rx, b.ry, b.rz);
         dummy.updateMatrix();
         im.setMatrixAt(i, dummy.matrix);
-      }
+      });
       im.instanceMatrix.needsUpdate = true;
       im.castShadow = castShadow;
       im.receiveShadow = true;
@@ -95,343 +89,260 @@ export function createGarden(THREE) {
     });
   }
 
-  // ---- segmented hip roofs with lifted eaves ----
-  function roof(cx, cz, yBase, half, h, roofMat, trimMat) {
-    const corners = [
-      [-half, half], [half, half], [half, -half], [-half, -half]
+  // ===== MODULAR BUILDING HELPERS =====
+
+  // Create a single pagoda tier with walls, pillars, and roof
+  function createPagodaTier(cx, cz, baseY, width, height, roofHeight, isTopTier = false) {
+    const halfW = width / 2;
+    const wallHeight = height * 0.6;
+    const roofBaseY = baseY + wallHeight;
+
+    // Core walls (cream)
+    S('wall', cx, baseY + wallHeight / 2, cz, width * 0.85, wallHeight, width * 0.85);
+
+    // Corner pillars (crimson)
+    const pillarW = width * 0.08;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        S('pillar', cx + sx * halfW * 0.85, baseY + wallHeight / 2, cz + sz * halfW * 0.85, pillarW, wallHeight, pillarW);
+      }
+    }
+
+    // Balcony railing (dark wood)
+    const railY = baseY + wallHeight * 0.3;
+    const railH = wallHeight * 0.15;
+    for (const side of [-1, 1]) {
+      // Front/back rails
+      S('dark', cx, railY, cz + side * halfW * 0.9, width * 0.9, railH * 0.3, 0.08);
+      S('dark', cx, railY - railH * 0.4, cz + side * halfW * 0.9, width * 0.9, railH * 0.2, 0.06);
+      // Side rails
+      S('dark', cx + side * halfW * 0.9, railY, cz, 0.08, railH * 0.3, width * 0.9);
+      S('dark', cx + side * halfW * 0.9, railY - railH * 0.4, cz, 0.06, railH * 0.2, width * 0.9);
+    }
+
+    // Roof - overhang 1.35x wider than walls
+    const roofHalfW = halfW * 1.35;
+    createRoof(cx, cz, roofBaseY, roofHalfW, roofHeight, isTopTier);
+
+    return roofBaseY + roofHeight; // Return top Y for next tier
+  }
+
+  // Create a stepped pagoda roof with upturned eaves
+  function createRoof(cx, cz, baseY, halfW, height, isTopTier) {
+    // Main roof body - stepped layers
+    const layers = 3;
+    for (let i = 0; i < layers; i++) {
+      const t = i / layers;
+      const layerHalfW = halfW * (1 - t * 0.3);
+      const layerY = baseY + height * t * 0.7;
+      const layerH = height * 0.35;
+      
+      S('roof', cx, layerY + layerH / 2, cz, layerHalfW * 2, layerH, layerHalfW * 2);
+    }
+
+    // Upturned corner eaves
+    const eaveY = baseY + height * 0.1;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        // Corner eave pieces angled upward
+        D('roofDk', cx + sx * halfW * 0.95, eaveY + 0.2, cz + sz * halfW * 0.95, halfW * 0.3, 0.15, halfW * 0.3, 0, 0, sx * sz * 0.3);
+        // Gold trim on eaves
+        D('gold', cx + sx * halfW * 0.95, eaveY + 0.35, cz + sz * halfW * 0.95, halfW * 0.25, 0.08, halfW * 0.25);
+      }
+    }
+
+    // Roof edge trim (gold)
+    const trimY = baseY + 0.05;
+    S('gold', cx, trimY, cz - halfW, halfW * 2 + 0.2, 0.1, 0.15);
+    S('gold', cx, trimY, cz + halfW, halfW * 2 + 0.2, 0.1, 0.15);
+    S('gold', cx - halfW, trimY, cz, 0.15, 0.1, halfW * 2 + 0.2);
+    S('gold', cx + halfW, trimY, cz, 0.15, 0.1, halfW * 2 + 0.2);
+
+    // Concentric tile rings
+    const ringFractions = [0.85, 0.70, 0.55, 0.40, 0.25, 0.10];
+    for (const f of ringFractions) {
+      const ringY = baseY + height * (1 - f) * 0.7;
+      const ringHalfW = halfW * f;
+      S('roofLt', cx, ringY, cz - ringHalfW, ringHalfW * 2, 0.06, 0.08);
+      S('roofLt', cx, ringY, cz + ringHalfW, ringHalfW * 2, 0.06, 0.08);
+      S('roofLt', cx - ringHalfW, ringY, cz, 0.08, 0.06, ringHalfW * 2);
+      S('roofLt', cx + ringHalfW, ringY, cz, 0.08, 0.06, ringHalfW * 2);
+    }
+  }
+
+  // Create a stone lantern
+  function createLantern(x, z, baseY = 0) {
+    S('stoneDk', x, baseY + 0.25, z, 0.8, 0.5, 0.8);           // base
+    S('stone', x, baseY + 0.9, z, 0.3, 1.0, 0.3);              // pillar
+    S('stone', x, baseY + 1.45, z, 0.7, 0.15, 0.7);            // platform
+    S('dark', x, baseY + 1.75, z, 0.5, 0.4, 0.5);              // light box
+    D('goldLt', x, baseY + 1.75, z, 0.35, 0.3, 0.35);          // glow
+    S('stoneDk', x, baseY + 2.05, z, 0.8, 0.15, 0.8);          // roof
+    S('stone', x, baseY + 2.2, z, 0.25, 0.2, 0.25);            // finial
+  }
+
+  // Create a cluster of pine trees
+  function createPineCluster(cx, cz, count = 3, baseY = 0) {
+    const positions = [
+      [0, 0], [1.5, 0.8], [-1.2, 1.0], [0.5, -1.5], [-1.0, -0.8]
     ];
-    const segU = 16;
-    const segV = 8;
-    const positions = [];
-    const indices = [];
-    const edgeLift = half * 0.18;
-    function point(side, u, v) {
-      const a = corners[side];
-      const b = corners[(side + 1) % 4];
-      const t = (u + 1) * 0.5;
-      const bx = a[0] + (b[0] - a[0]) * t;
-      const bz = a[1] + (b[1] - a[1]) * t;
-      const shrink = 1 - v;
-      const lift = edgeLift * Math.pow(Math.abs(u), 3) * shrink * shrink;
-      return [bx * shrink, yBase + h * v + lift, bz * shrink];
-    }
-    for (let side = 0; side < 4; side++) {
-      const base = positions.length / 3;
-      for (let j = 0; j <= segV; j++) {
-        const v = (j / segV) * 0.985;
-        for (let i = 0; i <= segU; i++) {
-          const u = -1 + (2 * i) / segU;
-          const p = point(side, u, v);
-          positions.push(p[0], p[1], p[2]);
-        }
-      }
-      for (let j = 0; j < segV; j++) {
-        for (let i = 0; i < segU; i++) {
-          const a = base + j * (segU + 1) + i;
-          const b = a + 1;
-          const c = a + (segU + 1);
-          const d = c + 1;
-          indices.push(a, c, b, b, c, d);
-        }
-      }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-    const material = M[roofMat].clone();
-    material.side = THREE.DoubleSide;
-    const mesh = new THREE.Mesh(geo, material);
-    mesh.position.set(cx, 0, cz);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.userData.collidable = false;
-    root.add(mesh);
-
-    const ribMat = M.roofDk ? 'roofDk' : (M.jadeDk ? 'jadeDk' : 'dark');
-    function beam(p0, p1, mat, width, depth, lift) {
-      const x0 = cx + p0[0], y0 = p0[1] + lift, z0 = cz + p0[2];
-      const x1 = cx + p1[0], y1 = p1[1] + lift, z1 = cz + p1[2];
-      const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
-      const len = Math.hypot(dx, dy, dz);
-      if (len < 0.001) return;
-      const q = new THREE.Quaternion().setFromUnitVectors(
-        new THREE.Vector3(1, 0, 0),
-        new THREE.Vector3(dx / len, dy / len, dz / len)
-      );
-      DQ(mat, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, len, width, depth, q);
-    }
-    const trim = Math.max(0.07, half * 0.025);
-    for (let side = 0; side < 4; side++) {
-      for (let i = 0; i < segU; i++) {
-        const u0 = -1 + (2 * i) / segU;
-        const u1 = -1 + (2 * (i + 1)) / segU;
-        beam(point(side, u0, 0), point(side, u1, 0), trimMat, trim * 0.72, trim * 1.15, 0.035);
-      }
-    }
-    const courses = [0.14, 0.28, 0.42, 0.56, 0.70, 0.84];
-    for (let side = 0; side < 4; side++) {
-      for (const v of courses) {
-        for (let i = 0; i < segU; i++) {
-          const u0 = -1 + (2 * i) / segU;
-          const u1 = -1 + (2 * (i + 1)) / segU;
-          beam(point(side, u0, v), point(side, u1, v), ribMat, trim * 0.34, trim * 0.46, 0.055);
-        }
-      }
-      const ribs = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1];
-      for (const u of ribs) {
-        for (let j = 0; j < 8; j++) {
-          const v0 = 0.04 + (0.90 * j) / 8;
-          const v1 = 0.04 + (0.90 * (j + 1)) / 8;
-          beam(point(side, u, v0), point(side, u, v1), ribMat, trim * 0.32, trim * 0.42, 0.065);
-        }
-      }
-    }
-    const cornerGeo = new THREE.SphereGeometry(Math.max(0.12, half * 0.035), 10, 8);
-    for (let side = 0; side < 4; side++) {
-      const p = point(side, -1, 0);
-      const orb = new THREE.Mesh(cornerGeo, M[trimMat]);
-      orb.position.set(cx + p[0], p[1] + 0.08, cz + p[2]);
-      orb.castShadow = true;
-      orb.userData.collidable = false;
-      root.add(orb);
+    for (let i = 0; i < Math.min(count, positions.length); i++) {
+      const [ox, oz] = positions[i];
+      const x = cx + ox;
+      const z = cz + oz;
+      const scale = 0.8 + (i % 3) * 0.2;
+      // Trunk
+      D('bark', x, baseY + 1.2 * scale, z, 0.4 * scale, 2.4 * scale, 0.4 * scale);
+      // Foliage layers
+      D('pine', x, baseY + 2.8 * scale, z, 2.2 * scale, 1.5 * scale, 2.0 * scale);
+      D('pineDk', x, baseY + 4.0 * scale, z, 1.6 * scale, 1.2 * scale, 1.5 * scale);
+      D('pineLt', x, baseY + 4.8 * scale, z, 1.0 * scale, 0.8 * scale, 1.0 * scale);
     }
   }
 
-  // ---- detailed multi-tier pagoda ----
-  function pagoda(cx, cz, baseY, tiers, wallMat, columnMat) {
-    const accent = M.gold ? 'gold' : (M.goldLt ? 'goldLt' : columnMat);
-    const panel = M.jadeDk ? 'jadeDk' : (M.wallDk ? 'wallDk' : 'dark');
-    let y = baseY;
-    function windowZ(x, y, z, w, h, out) {
-      D('dark', x, y, z, w, h, 0.12);
-      D(accent, x, y + h / 2 + 0.06, z, w + 0.20, 0.09, 0.15);
-      D(accent, x, y - h / 2 - 0.06, z, w + 0.20, 0.09, 0.15);
-      D(accent, x - w / 2 - 0.06, y, z, 0.09, h + 0.20, 0.15);
-      D(accent, x + w / 2 + 0.06, y, z, 0.09, h + 0.20, 0.15);
-      D(accent, x, y, z + out, 0.055, h, 0.045);
-      D(accent, x, y, z + out, w, 0.055, 0.045);
-      D(accent, x - w * 0.25, y, z + out, 0.04, h, 0.04);
-      D(accent, x + w * 0.25, y, z + out, 0.04, h, 0.04);
-    }
-    function windowX(x, y, z, w, h, out) {
-      D('dark', x, y, z, 0.12, h, w);
-      D(accent, x, y + h / 2 + 0.06, z, 0.15, 0.09, w + 0.20);
-      D(accent, x, y - h / 2 - 0.06, z, 0.15, 0.09, w + 0.20);
-      D(accent, x, y, z - w / 2 - 0.06, 0.15, h + 0.20, 0.09);
-      D(accent, x, y, z + w / 2 + 0.06, 0.15, h + 0.20, 0.09);
-      D(accent, x + out, y, z, 0.045, h, 0.055);
-      D(accent, x + out, y, z, 0.045, 0.055, w);
-      D(accent, x + out, y, z - w * 0.25, 0.04, h, 0.04);
-      D(accent, x + out, y, z + w * 0.25, 0.04, h, 0.04);
-    }
-    for (let i = 0; i < tiers.length; i++) {
-      const t = tiers[i];
-      const w = t.w, hw = w / 2;
-      const base = y + 0.3;
-      S('stone', cx, y + 0.15, cz, w + 1.2, 0.3, w + 1.2);
-      S(wallMat, cx, base + t.h / 2, cz, w, t.h, w);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-        S(columnMat, cx + sx * (hw - 0.12), base + t.h / 2, cz + sz * (hw - 0.12), 0.42, t.h + 0.12, 0.42);
-      }
-      for (const v of [-0.5, 0.5]) {
-        S(columnMat, cx + v * w, base + t.h / 2, cz - hw, 0.24, t.h, 0.24);
-        S(columnMat, cx + v * w, base + t.h / 2, cz + hw, 0.24, t.h, 0.24);
-        S(columnMat, cx - hw, base + t.h / 2, cz + v * w, 0.24, t.h, 0.24);
-        S(columnMat, cx + hw, base + t.h / 2, cz + v * w, 0.24, t.h, 0.24);
-      }
-      for (const side of [-1, 1]) {
-        D(columnMat, cx, base + 0.12, cz + side * hw, w + 0.24, 0.16, 0.18);
-        D(columnMat, cx, base + t.h - 0.12, cz + side * hw, w + 0.24, 0.16, 0.18);
-        D(columnMat, cx + side * hw, base + 0.12, cz, 0.18, 0.16, w + 0.24);
-        D(columnMat, cx + side * hw, base + t.h - 0.12, cz, 0.18, 0.16, w + 0.24);
-      }
-      if (i === 0) {
-        const doorZ = cz - hw - 0.18;
-        D('dark', cx, base + 1.25, doorZ, 1.35, 2.15, 0.12);
-        D(panel, cx - 0.34, base + 1.22, doorZ - 0.08, 0.58, 1.85, 0.06);
-        D(panel, cx + 0.34, base + 1.22, doorZ - 0.08, 0.58, 1.85, 0.06);
-        D(accent, cx - 0.78, base + 1.3, doorZ - 0.12, 0.13, 2.5, 0.16);
-        D(accent, cx + 0.78, base + 1.3, doorZ - 0.12, 0.13, 2.5, 0.16);
-        D(accent, cx, base + 2.58, doorZ - 0.12, 1.7, 0.13, 0.16);
-        D(accent, cx, base + 0.18, doorZ - 0.1, 1.5, 0.12, 0.28);
-        D(accent, cx - 0.18, base + 1.2, doorZ - 0.16, 0.07, 0.07, 0.07);
-        D(accent, cx + 0.18, base + 1.2, doorZ - 0.16, 0.07, 0.07, 0.07);
-        for (let step = 0; step < 3; step++) {
-          S('stone', cx, base - 0.08 - step * 0.12, cz - hw - 0.55 - step * 0.22, 2.4 - step * 0.18, 0.16, 0.48);
+  // Create an arched bridge
+  function createBridge(cx, cz, length, width, baseY = 0) {
+    const steps = 8;
+    const archHeight = length * 0.15;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = cx - length / 2 + t * length;
+      const y = baseY + Math.sin(t * Math.PI) * archHeight + 0.3;
+      S('pillar', x, y, cz, length / steps + 0.1, 0.2, width);
+      // Railings
+      if (i % 2 === 0 && i < steps) {
+        for (const sz of [-1, 1]) {
+          S('pillarDk', x, y + 0.5, cz + sz * width / 2, 0.15, 0.8, 0.15);
         }
       }
-      for (const side of [-1, 1]) {
-        if (i === 0 && side === -1) continue;
-        const z = cz + side * (hw + 0.10);
-        const x = cx + side * (hw + 0.10);
-        windowZ(cx, base + t.h * 0.58, z, 0.95, 1.1, side * 0.075);
-        windowX(x, base + t.h * 0.58, cz, 0.95, 1.1, side * 0.075);
-      }
-      const railHalf = hw + 0.42;
-      const railY = base + 0.18;
-      function railPost(x, z) {
-        D(columnMat, x, railY + 0.34, z, 0.10, 0.68, 0.10);
-        D(accent, x, railY + 0.70, z, 0.16, 0.07, 0.16);
-      }
-      function railX(x0, x1, z, yy) {
-        D(columnMat, (x0 + x1) / 2, yy, z, Math.abs(x1 - x0), 0.08, 0.08);
-      }
-      function railZ(x, z0, z1, yy) {
-        D(columnMat, x, yy, (z0 + z1) / 2, 0.08, 0.08, Math.abs(z1 - z0));
-      }
-      for (const side of [-1, 1]) {
-        const z = cz + side * railHalf;
-        const count = Math.max(2, Math.round((2 * railHalf) / 0.7));
-        for (let k = 0; k <= count; k++) {
-          const a = -railHalf + (2 * railHalf * k) / count;
-          if (i === 0 && side === -1 && Math.abs(a) < 1.0) continue;
-          railPost(cx + a, z);
-        }
-        if (i === 0 && side === -1) {
-          railX(cx - railHalf, cx - 1.0, z, railY + 0.56);
-          railX(cx + 1.0, cx + railHalf, z, railY + 0.56);
-          railX(cx - railHalf, cx - 1.0, z, railY + 0.28);
-          railX(cx + 1.0, cx + railHalf, z, railY + 0.28);
-        } else {
-          railX(cx - railHalf, cx + railHalf, z, railY + 0.56);
-          railX(cx - railHalf, cx + railHalf, z, railY + 0.28);
-        }
-        const x = cx + side * railHalf;
-        for (let k = 0; k <= count; k++) {
-          const a = -railHalf + (2 * railHalf * k) / count;
-          railPost(x, cz + a);
-        }
-        railZ(x, cz - railHalf, cz + railHalf, railY + 0.56);
-        railZ(x, cz - railHalf, cz + railHalf, railY + 0.28);
-      }
-      const bracketY = y + t.h + 0.3;
-      const bracketPoints = [
-        [cx - hw * 0.72, cz - hw * 0.72], [cx + hw * 0.72, cz - hw * 0.72],
-        [cx - hw * 0.72, cz + hw * 0.72], [cx + hw * 0.72, cz + hw * 0.72],
-        [cx, cz - hw * 0.72], [cx, cz + hw * 0.72],
-        [cx - hw * 0.72, cz], [cx + hw * 0.72, cz]
-      ];
-      for (const p of bracketPoints) {
-        D(columnMat, p[0], bracketY - 0.22, p[1], 0.62, 0.14, 0.62);
-        D(accent, p[0], bracketY - 0.08, p[1], 0.82, 0.10, 0.82);
-        D(columnMat, p[0], bracketY + 0.05, p[1], 1.02, 0.10, 1.02);
-      }
-      roof(cx, cz, bracketY + 0.12, hw * 1.35, t.roofH, 'roof', accent);
-      y += t.h + t.roofH * 1.05;
     }
-    const finialY = y + 0.15;
-    function finialMesh(geo, mat, x, yy, z) {
-      const mesh = new THREE.Mesh(geo, M[mat]);
-      mesh.position.set(x, yy, z);
-      mesh.castShadow = true;
-      mesh.userData.collidable = false;
-      root.add(mesh);
+    // Side railings
+    for (const sz of [-1, 1]) {
+      for (let i = 0; i < steps; i++) {
+        const t0 = i / steps, t1 = (i + 1) / steps;
+        const x0 = cx - length / 2 + t0 * length;
+        const x1 = cx - length / 2 + t1 * length;
+        const y0 = baseY + Math.sin(t0 * Math.PI) * archHeight + 0.9;
+        const y1 = baseY + Math.sin(t1 * Math.PI) * archHeight + 0.9;
+        const railLength = Math.hypot(x1 - x0, y1 - y0);
+        const angle = Math.atan2(y1 - y0, x1 - x0);
+        D('pillarDk', (x0 + x1) / 2, (y0 + y1) / 2, cz + sz * width / 2, railLength, 0.1, 0.1, 0, 0, angle);
+      }
     }
-    finialMesh(new THREE.CylinderGeometry(0.72, 0.88, 0.32, 12), 'gold', cx, finialY + 0.16, cz);
-    finialMesh(new THREE.SphereGeometry(0.46, 16, 12), 'goldLt', cx, finialY + 0.72, cz);
-    finialMesh(new THREE.CylinderGeometry(0.12, 0.16, 1.15, 10), 'gold', cx, finialY + 1.45, cz);
-    finialMesh(new THREE.SphereGeometry(0.17, 12, 8), 'goldLt', cx, finialY + 2.08, cz);
-    return y;
   }
 
-  // ---- cloud sea floor (walkable) ----
-  S('cloudFloor', 0, 0.15, 0, 96, 0.3, 96);
-  // soft cloud banks resting on the floor
-  for (const p of [[-30, -20, 10, 6], [28, -24, 12, 7], [-34, 18, 9, 5], [32, 20, 11, 6], [0, 34, 14, 7], [-12, -36, 8, 5]]) {
-    D('cloud', p[0], 0.7, p[1], p[2], 1.2, p[3]);
-    D('cloudDk', p[0] + 1.5, 0.5, p[1] + 1, p[2] * 0.6, 0.8, p[3] * 0.6);
-    D('cloud', p[0] - p[2] * 0.3, 1.3, p[1] - 1, p[2] * 0.5, 0.9, p[3] * 0.5);
-  }
-
-  // ---- stone approach path and vermilion gate ----
-  S('stone', 0, 0.34, -28, 3.2, 0.08, 26);
-  for (const sx of [-1, 1]) {
-    S('red', sx * 2.4, 1.9, -38, 0.55, 3.2, 0.55);
-    S('redDk', sx * 2.4, 0.35, -38, 0.9, 0.5, 0.9);
-  }
-  S('red', 0, 3.35, -38, 6.4, 0.45, 0.6);
-  S('redDk', 0, 3.85, -38, 7.4, 0.3, 0.8);
-  S('gold', 0, 3.35, -38.35, 2.2, 0.5, 0.1);
-
-  // ---- main jade pagoda ----
-  S('rock', 0, 0.75, 0, 15, 1.5, 15);
-  S('moss', 0, 1.53, 0, 15.4, 0.12, 15.4);
-  const tiers = [
-    { w: 8.5, h: 4.2, roofH: 2.8 },
-    { w: 7.0, h: 3.8, roofH: 2.6 },
-    { w: 5.8, h: 3.4, roofH: 2.4 },
-    { w: 4.6, h: 3.0, roofH: 2.2 },
-    { w: 3.6, h: 2.6, roofH: 2.0 }
-  ];
-  pagoda(0, 0, 1.6, tiers, 'jade', 'redDk');
-
-  // ---- floating islands with waterfalls ----
-  function floatingIsland(ix, iy, iz, s) {
-    S('rockDk', ix, iy, iz, 9 * s, 1.6 * s, 7 * s);
-    S('rock', ix, iy + 1.0 * s, iz, 8 * s, 0.5 * s, 6 * s);
-    D('moss', ix, iy + 1.3 * s, iz, 7 * s, 0.16, 5 * s);
-    // tiny shrine on the island
-    S('stone', ix, iy + 1.6 * s, iz, 2.6 * s, 0.4 * s, 2.6 * s);
-    S('jade', ix, iy + 2.6 * s, iz, 1.8 * s, 1.6 * s, 1.8 * s);
-    roof(ix, iz, iy + 3.4 * s, 1.5 * s, 1.2 * s, 'roof', 'gold');
-    // pine on the island
-    D('bark', ix + 2.6 * s, iy + 2.2 * s, iz + 1.5 * s, 0.4 * s, 1.8 * s, 0.4 * s);
-    D('pine', ix + 2.6 * s, iy + 3.4 * s, iz + 1.5 * s, 2.2 * s, 1.4 * s, 2.0 * s);
-    D('pineDk', ix + 2.6 * s, iy + 4.3 * s, iz + 1.5 * s, 1.4 * s, 1.0 * s, 1.3 * s);
-    // waterfall pouring off the front edge down to the cloud floor
-    const edgeZ = iz + 3.5 * s;
-    const falls = Math.floor(iy / 1.4);
-    for (let f = 0; f < falls; f++) {
-      const fy = iy - 0.8 - f * 1.4;
-      W('fall', ix + (f % 2 === 0 ? -1.2 : 1.2), fy, edgeZ + 0.4, 2.2 * s, 1.5, 0.5);
-      W('fall', ix + (f % 2 === 0 ? 1.2 : -1.2), fy - 0.7, edgeZ + 0.4, 0.5, 1.5, 1.6 * s);
+  // Create distant mountain ridge
+  function createMountainRidge(startX, startZ, endX, endZ, baseY = 0) {
+    const segments = 8;
+    for (let i = 0; i < segments; i++) {
+      const t = i / segments;
+      const x = startX + (endX - startX) * t;
+      const z = startZ + (endZ - startZ) * t;
+      const height = 3 + Math.sin(i * 1.5) * 2 + (i % 3);
+      const width = 6 + (i % 2) * 2;
+      S('mountain', x, baseY + height / 2, z, width, height, width * 0.8);
+      S('mountainDk', x, baseY + height * 0.3, z, width * 0.9, height * 0.6, width * 0.7);
     }
-    W('foam', ix, 0.42, edgeZ + 1.2, 3.4 * s, 0.1, 2.4);
-    W('foam', ix + 1.4, 0.4, edgeZ + 2.0, 2.2, 0.08, 1.4);
-  }
-  floatingIsland(-21, 11, -12, 1.0);
-  floatingIsland(20, 14, -4, 1.15);
-  floatingIsland(6, 17, 20, 0.9);
-
-  // ---- small pines flanking the main platform ----
-  function pine(x, z, gy, s) {
-    D('bark', x, gy + 0.9 * s, z, 0.45 * s, 1.8 * s, 0.45 * s);
-    D('pine', x, gy + 2.4 * s, z, 2.4 * s, 1.6 * s, 2.2 * s);
-    D('pineDk', x, gy + 3.5 * s, z, 1.5 * s, 1.1 * s, 1.4 * s);
-  }
-  pine(-9.5, -9.5, 1.6, 1.0);
-  pine(9.5, -9.5, 1.6, 1.0);
-  pine(-11, 30, 0.3, 1.1);
-  pine(12, 32, 0.3, 1.0);
-  pine(-30, 30, 0.3, 1.15);
-  pine(30, -34, 0.3, 1.0);
-
-  // ---- bobbing clouds drifting around the islands ----
-  const cloudOffs = [[0, 0, 0], [1.6, 0.3, 0.3], [-1.5, 0.2, -0.4], [0.6, 0.9, 0.6], [-0.7, 1.0, -0.5], [2.0, 0.8, -0.6], [-2.0, 0.7, 0.5], [0.3, 1.4, 0]];
-  const cloudDefs = [
-    { x: -14, y: 20, z: -20, s: 1.2, ph: 0.0 },
-    { x: 16, y: 24, z: -14, s: 1.4, ph: 1.1 },
-    { x: -8, y: 26, z: 10, s: 1.1, ph: 2.2 },
-    { x: 20, y: 21, z: 16, s: 1.3, ph: 3.3 },
-    { x: -20, y: 18, z: 22, s: 1.0, ph: 4.4 }
-  ];
-  for (let ci = 0; ci < cloudDefs.length; ci++) {
-    const cd = cloudDefs[ci];
-    const cg = new THREE.Group();
-    cg.name = 'cloud-' + ci;
-    cg.position.set(cd.x, cd.y, cd.z);
-    cg.userData.collidable = false;
-    cg.userData.motion = { type: 'bob', amplitude: 0.5, speed: 0.35, phase: cd.ph };
-    const items = [];
-    for (let oj = 0; oj < cloudOffs.length; oj++) {
-      const o = cloudOffs[oj];
-      items.push({ m: oj % 3 === 0 ? 'cloudDk' : 'cloud', x: o[0] * cd.s, y: o[1] * cd.s, z: o[2] * cd.s, sx: (1.4 + rnd()) * cd.s, sy: (1.0 + rnd() * 0.5) * cd.s, sz: (1.2 + rnd() * 0.6) * cd.s, rx: 0, ry: 0, rz: 0 });
-    }
-    buildSetInto(cg, items, false, false);
-    root.add(cg);
   }
 
+  // ===== SCENE CONSTRUCTION =====
+
+  // 1. Outer terrain - large mossy garden plane (50x50)
+  S('ground', 0, 0.15, 0, 50, 0.3, 50);
+  
+  // Stepped elevation patches
+  S('groundDk', -15, 0.32, -15, 12, 0.06, 12);
+  S('groundDk', 15, 0.32, 15, 10, 0.06, 10);
+  
+  // Low stone border walls along edges
+  for (const side of [-1, 1]) {
+    S('stoneDk', 0, 0.4, side * 24, 48, 0.5, 1);
+    S('stoneDk', side * 24, 0.4, 0, 1, 0.5, 48);
+  }
+
+  // 2. Main courtyard & pagoda foundation
+  // 3 stepped concentric stone slabs
+  S('stoneDk', 0, 0.4, 0, 12, 0.2, 12);
+  S('stone', 0, 0.6, 0, 10.5, 0.2, 10.5);
+  S('stoneLt', 0, 0.8, 0, 9, 0.2, 9);
+  
+  // Front entrance stairs facing +Z
+  for (let i = 0; i < 3; i++) {
+    S('stone', 0, 0.3 + i * 0.2, 5 + i * 0.5, 3 - i * 0.5, 0.2, 0.5);
+  }
+
+  // Raised stone terrace surrounding pagoda
+  S('stone', 0, 0.35, 0, 16, 0.1, 16);
+  
+  // Paved stone walkway leading toward +Z edge
+  S('stoneLt', 0, 0.36, 15, 3, 0.08, 20);
+  
+  // 3. Pond & Bridge (front-right offset)
+  const pondX = 12, pondZ = 10;
+  // Sunken water basin
+  S('stoneDk', pondX, 0.25, pondZ, 10, 0.1, 8);
+  W('water', pondX, 0.32, pondZ, 9, 0.06, 7);
+  W('waterDk', pondX, 0.3, pondZ, 8.5, 0.04, 6.5);
+  // Smooth stones bordering pond
+  for (const side of [-1, 1]) {
+    S('stone', pondX, 0.35, pondZ + side * 4.2, 10, 0.3, 0.8);
+    S('stone', pondX + side * 5.2, 0.35, pondZ, 0.8, 0.3, 8);
+  }
+  // Rocks near pond
+  D('stoneDk', pondX - 4, 0.5, pondZ - 3, 1.5, 0.6, 1.2);
+  D('stoneDk', pondX + 3, 0.45, pondZ + 3, 1.2, 0.5, 1.0);
+  D('stone', pondX - 3, 0.65, pondZ - 2.5, 1.0, 0.4, 0.8);
+  
+  // Red arched bridge crossing the pond
+  createBridge(pondX, pondZ, 8, 2, 0.35);
+
+  // 4. The 5-tier pagoda centerpiece
+  let currentY = 0.9; // Start from top of plinth
+  const baseWidth = 7;
+  const taperRatio = 0.82;
+  
+  for (let tier = 0; tier < 5; tier++) {
+    const width = baseWidth * Math.pow(taperRatio, tier);
+    const height = 2.5 * Math.pow(taperRatio, tier);
+    const roofHeight = 1.8 * Math.pow(taperRatio, tier);
+    const isTopTier = tier === 4;
+    
+    currentY = createPagodaTier(0, 0, currentY, width, height, roofHeight, isTopTier);
+  }
+  
+  // Finial (sorin) - tiered bronze/gold spire on top
+  const finialBaseY = currentY;
+  S('gold', 0, finialBaseY + 0.3, 0, 0.8, 0.6, 0.8);
+  S('gold', 0, finialBaseY + 0.7, 0, 0.6, 0.2, 0.6);
+  S('goldLt', 0, finialBaseY + 0.85, 0, 0.4, 0.15, 0.4);
+  S('gold', 0, finialBaseY + 1.1, 0, 0.3, 0.4, 0.3);
+  S('goldLt', 0, finialBaseY + 1.4, 0, 0.2, 0.3, 0.2);
+  S('gold', 0, finialBaseY + 1.7, 0, 0.15, 0.5, 0.15);
+  D('goldLt', 0, finialBaseY + 2.0, 0, 0.25, 0.25, 0.25);
+
+  // 5. Stone lanterns flanking the walkway
+  createLantern(-3, 8);
+  createLantern(3, 8);
+  createLantern(-3, 14);
+  createLantern(3, 14);
+  createLantern(-5, 2);
+  createLantern(5, 2);
+
+  // 6. Foliage clusters - pine trees in natural groups
+  createPineCluster(-18, -18, 3);   // Back-left corner
+  createPineCluster(18, -18, 2);    // Back-right corner
+  createPineCluster(-18, 18, 3);    // Front-left corner
+  createPineCluster(18, 18, 2);     // Front-right area (near pond)
+  createPineCluster(0, -20, 3);     // Behind pagoda
+  createPineCluster(-20, 0, 2);     // Left side
+  createPineCluster(20, -5, 2);     // Right side
+
+  // 7. Background mountains - low stepped ridges along back edges
+  createMountainRidge(-24, -24, 24, -24);  // Back edge (-Z)
+  createMountainRidge(-24, -24, -24, 24);  // Left edge
+  createMountainRidge(24, -24, 24, 24);    // Right edge
+
+  // ===== BUILD ALL SETS =====
   buildSetInto(root, sets.solid, true, true);
   buildSetInto(root, sets.decor, false, true);
   buildSetInto(root, sets.water, false, false);

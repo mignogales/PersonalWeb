@@ -8,131 +8,80 @@
 <script type="module">
 import * as THREE from 'three';
 export function createGarden(THREE) {
-  let seed = 20261208;
-  function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
-  function rr(a, b) { return a + (b - a) * rnd(); }
-
   const root = new THREE.Group();
   root.name = 'garden-root';
 
+  // ===== MATERIALS =====
   const M = {};
-  function defMat(name, color, o) {
-    o = o || {};
+  function defMat(name, color, opts = {}) {
     M[name] = new THREE.MeshStandardMaterial({
       color: color,
-      roughness: o.r !== undefined ? o.r : 0.85,
-      metalness: o.m || 0,
-      emissive: o.e || 0x000000,
-      emissiveIntensity: o.ei !== undefined ? o.ei : 1,
+      roughness: opts.r !== undefined ? opts.r : 0.85,
+      metalness: opts.m || 0,
+      emissive: opts.e || 0x000000,
+      emissiveIntensity: opts.ei !== undefined ? opts.ei : 1,
       flatShading: true,
-      transparent: !!o.t,
-      opacity: o.o !== undefined ? o.o : 1,
-      depthWrite: o.dw !== undefined ? o.dw : true
+      transparent: !!opts.t,
+      opacity: opts.o !== undefined ? opts.o : 1,
+      depthWrite: opts.dw !== undefined ? opts.dw : true
     });
   }
-  defMat('sand', 0xf2e3c8, { r: 0.9 });
-  defMat('sandDk', 0xe2cfa9, { r: 0.9 });
-  defMat('stone', 0xe8dcc8, { r: 0.8 });
+
+  defMat('ground', 0xf2e3c8, { r: 0.9 });            // sandy beach
+  defMat('groundDk', 0xe2cfa9, { r: 0.9 });
+  defMat('stone', 0xe8dcc8, { r: 0.8 });             // light coral stone
   defMat('stoneDk', 0xcdbfa6, { r: 0.82 });
-  defMat('wall', 0xf6efe2, { r: 0.7 });
+  defMat('stoneLt', 0xf5eee0, { r: 0.78 });
+  defMat('wall', 0xf6efe2, { r: 0.7 });              // cream walls
   defMat('wallDk', 0xded2bc, { r: 0.75 });
-  defMat('roof', 0x2e9e9a, { r: 0.45 });
+  defMat('roof', 0x2e9e9a, { r: 0.45 });             // teal roof
   defMat('roofDk', 0x237f7c, { r: 0.5 });
-  defMat('gold', 0xe8b64c, { r: 0.35, m: 0.5 });
-  defMat('coral', 0xf2785c, { r: 0.7 });
+  defMat('roofLt', 0x3ebab6, { r: 0.42 });
+  defMat('pillar', 0xf2785c, { r: 0.7 });            // coral pillars
+  defMat('pillarDk', 0xd85a44, { r: 0.72 });
+  defMat('gold', 0xe8b64c, { r: 0.35, m: 0.5 });     // gold trim
+  defMat('goldLt', 0xf0d060, { r: 0.3, m: 0.45, e: 0x8a6a14, ei: 0.3 });
+  defMat('coral', 0xf2785c, { r: 0.7 });             // coral pink
   defMat('coralDk', 0xd85a44, { r: 0.72 });
   defMat('coralLt', 0xf89a7e, { r: 0.68 });
-  defMat('seaAnemone', 0xb85c8a, { r: 0.7 });
-  defMat('seaGrass', 0x4e9e7a, { r: 0.8 });
+  defMat('seaAnemone', 0xb85c8a, { r: 0.7 });        // purple anemone
+  defMat('seaGrass', 0x4e9e7a, { r: 0.8 });          // sea grass green
   defMat('seaGrassDk', 0x3e8262, { r: 0.8 });
-  defMat('water', 0x4fc8c0, { r: 0.1, t: true, o: 0.85, dw: false });
+  defMat('water', 0x4fc8c0, { r: 0.1, t: true, o: 0.85, dw: false }); // turquoise water
   defMat('waterDk', 0x2ea8a4, { r: 0.12, t: true, o: 0.85, dw: false });
   defMat('foam', 0xeafaf6, { r: 0.3, t: true, o: 0.7, dw: false });
-  defMat('dark', 0x6a5a48, { r: 0.7 });
+  defMat('dark', 0x6a5a48, { r: 0.7 });              // dark wood
+  defMat('mountain', 0xd4c4a8, { r: 0.95 });         // sandy distant hills
+  defMat('mountainDk', 0xc4b49a, { r: 0.95 });
 
+  // ===== GEOMETRY HELPERS =====
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const sets = { solid: [], decor: [], water: [] };
-  function add(set, m, x, y, z, sx, sy, sz, rx, ry, rz) {
-    sets[set].push({ m: m, x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, rx: rx || 0, ry: ry || 0, rz: rz || 0 });
+
+  function add(set, m, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
+    sets[set].push({ m, x, y, z, sx, sy, sz, rx, ry, rz });
   }
   function S(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('solid', m, x, y, z, sx, sy, sz, rx, ry, rz); }
   function D(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('decor', m, x, y, z, sx, sy, sz, rx, ry, rz); }
   function W(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('water', m, x, y, z, sx, sy, sz, rx, ry, rz); }
 
-  function beam(set, m, x1, y1, z1, x2, y2, z2, t) {
-    const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
-    const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (len < 0.001) return;
-    const q = new THREE.Quaternion().setFromUnitVectors(
-      new THREE.Vector3(0, 1, 0),
-      new THREE.Vector3(dx / len, dy / len, dz / len)
-    );
-    const e = new THREE.Euler().setFromQuaternion(q);
-    add(set, m, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, t, len, t, e.x, e.y, e.z);
-  }
-  function ball(x, y, z, r, mat) {
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), M[mat]);
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true; mesh.receiveShadow = true;
-    mesh.userData.collidable = false;
-    root.add(mesh);
-  }
-  function ring(x, y, z, radius, tube, mat) {
-    const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 8, 24), M[mat]);
-    mesh.position.set(x, y, z);
-    mesh.rotation.x = Math.PI / 2;
-    mesh.castShadow = true; mesh.receiveShadow = true;
-    mesh.userData.collidable = false;
-    root.add(mesh);
-  }
-  function bell(x, y, z) {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.32, 8), M['gold']);
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true; mesh.receiveShadow = true;
-    mesh.userData.collidable = false;
-    root.add(mesh);
-    ball(x, y - 0.2, z, 0.055, 'gold');
-  }
-  function bracketSet(x, y, z, ry) {
-    D('dark', x, y + 0.18, z, 0.28, 0.36, 0.28, 0, ry, 0);
-    D('dark', x, y + 0.42, z, 0.9, 0.16, 0.24, 0, ry, 0);
-    D('dark', x, y + 0.58, z, 1.15, 0.14, 0.28, 0, ry, 0);
-    D('gold', x, y + 0.68, z, 1.2, 0.06, 0.3, 0, ry, 0);
-  }
-  function railing(cx, cz, y, half) {
-    for (const side of [-1, 1]) {
-      for (let i = -2; i <= 2; i++) {
-        const p = i * half / 2;
-        D('dark', cx + p, y + 0.35, cz + side * half, 0.12, 0.7, 0.12);
-        D('dark', cx + side * half, y + 0.35, cz + p, 0.12, 0.7, 0.12);
-      }
-      D('dark', cx, y + 0.55, cz + side * half, 2 * half, 0.08, 0.08);
-      D('dark', cx, y + 0.25, cz + side * half, 2 * half, 0.06, 0.06);
-      D('dark', cx + side * half, y + 0.55, cz, 0.08, 0.08, 2 * half);
-      D('dark', cx + side * half, y + 0.25, cz, 0.08, 0.06, 2 * half);
-    }
-  }
-
   function buildSetInto(parent, items, collidable, castShadow) {
     const groups = new Map();
-    for (let i = 0; i < items.length; i++) {
-      const b = items[i];
-      let g = groups.get(b.m);
-      if (!g) { g = []; groups.set(b.m, g); }
-      g.push(b);
+    for (const b of items) {
+      if (!groups.has(b.m)) groups.set(b.m, []);
+      groups.get(b.m).push(b);
     }
-    groups.forEach(function (list, matName) {
+    groups.forEach((list, matName) => {
       if (!list.length) return;
       const im = new THREE.InstancedMesh(unitBox, M[matName], list.length);
       const dummy = new THREE.Object3D();
-      for (let i = 0; i < list.length; i++) {
-        const b = list[i];
+      list.forEach((b, i) => {
         dummy.position.set(b.x, b.y, b.z);
         dummy.scale.set(b.sx, b.sy, b.sz);
         dummy.rotation.set(b.rx, b.ry, b.rz);
         dummy.updateMatrix();
         im.setMatrixAt(i, dummy.matrix);
-      }
+      });
       im.instanceMatrix.needsUpdate = true;
       im.castShadow = castShadow;
       im.receiveShadow = true;
@@ -142,151 +91,263 @@ export function createGarden(THREE) {
     });
   }
 
-  function roof(cx, cz, yBase, half, h, roofMat, trimMat) {
-    const geo = new THREE.ConeGeometry(half * Math.SQRT2, h, 4, 1);
-    const mesh = new THREE.Mesh(geo, M[roofMat]);
-    mesh.position.set(cx, yBase + h / 2, cz);
-    mesh.rotation.y = Math.PI / 4;
-    mesh.castShadow = true; mesh.receiveShadow = true;
-    mesh.userData.collidable = false;
-    root.add(mesh);
-    D(trimMat, cx, yBase + 0.05, cz - half, 2 * half + 0.4, 0.14, 0.22);
-    D(trimMat, cx, yBase + 0.05, cz + half, 2 * half + 0.4, 0.14, 0.22);
-    D(trimMat, cx - half, yBase + 0.05, cz, 0.22, 0.14, 2 * half + 0.4);
-    D(trimMat, cx + half, yBase + 0.05, cz, 0.22, 0.14, 2 * half + 0.4);
-    // radial ribs from apex to each corner
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      beam('decor', trimMat, cx + sx * half, yBase + 0.08, cz + sz * half, cx, yBase + h * 0.98, cz, 0.075);
-      ball(cx + sx * half, yBase + 0.22, cz + sz * half, 0.16, 'gold');
-      bell(cx + sx * half, yBase - 0.28, cz + sz * half);
+  // ===== MODULAR BUILDING HELPERS =====
+
+  // Create a single pagoda tier with walls, pillars, and roof
+  function createPagodaTier(cx, cz, baseY, width, height, roofHeight, isTopTier = false) {
+    const halfW = width / 2;
+    const wallHeight = height * 0.6;
+    const roofBaseY = baseY + wallHeight;
+
+    // Core walls (cream)
+    S('wall', cx, baseY + wallHeight / 2, cz, width * 0.85, wallHeight, width * 0.85);
+
+    // Corner pillars (coral)
+    const pillarW = width * 0.08;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        S('pillar', cx + sx * halfW * 0.85, baseY + wallHeight / 2, cz + sz * halfW * 0.85, pillarW, wallHeight, pillarW);
+      }
     }
-    // six concentric tile rings following the roof contour
-    const fractions = [0.85, 0.70, 0.55, 0.40, 0.25, 0.10];
-    for (const f of fractions) {
-      const yy = yBase + h * (1 - f) + 0.035;
-      const hh = half * f + 0.025;
-      beam('decor', trimMat, cx - hh, yy, cz - hh, cx + hh, yy, cz - hh, 0.055);
-      beam('decor', trimMat, cx - hh, yy, cz + hh, cx + hh, yy, cz + hh, 0.055);
-      beam('decor', trimMat, cx - hh, yy, cz - hh, cx - hh, yy, cz + hh, 0.055);
-      beam('decor', trimMat, cx + hh, yy, cz - hh, cx + hh, yy, cz + hh, 0.055);
+
+    // Balcony railing (dark wood)
+    const railY = baseY + wallHeight * 0.3;
+    const railH = wallHeight * 0.15;
+    for (const side of [-1, 1]) {
+      // Front/back rails
+      S('dark', cx, railY, cz + side * halfW * 0.9, width * 0.9, railH * 0.3, 0.08);
+      S('dark', cx, railY - railH * 0.4, cz + side * halfW * 0.9, width * 0.9, railH * 0.2, 0.06);
+      // Side rails
+      S('dark', cx + side * halfW * 0.9, railY, cz, 0.08, railH * 0.3, width * 0.9);
+      S('dark', cx + side * halfW * 0.9, railY - railH * 0.4, cz, 0.06, railH * 0.2, width * 0.9);
+    }
+
+    // Roof - overhang 1.35x wider than walls
+    const roofHalfW = halfW * 1.35;
+    createRoof(cx, cz, roofBaseY, roofHalfW, roofHeight, isTopTier);
+
+    return roofBaseY + roofHeight; // Return top Y for next tier
+  }
+
+  // Create a stepped pagoda roof with upturned eaves
+  function createRoof(cx, cz, baseY, halfW, height, isTopTier) {
+    // Main roof body - stepped layers
+    const layers = 3;
+    for (let i = 0; i < layers; i++) {
+      const t = i / layers;
+      const layerHalfW = halfW * (1 - t * 0.3);
+      const layerY = baseY + height * t * 0.7;
+      const layerH = height * 0.35;
+      
+      S('roof', cx, layerY + layerH / 2, cz, layerHalfW * 2, layerH, layerHalfW * 2);
+    }
+
+    // Upturned corner eaves
+    const eaveY = baseY + height * 0.1;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        // Corner eave pieces angled upward
+        D('roofDk', cx + sx * halfW * 0.95, eaveY + 0.2, cz + sz * halfW * 0.95, halfW * 0.3, 0.15, halfW * 0.3, 0, 0, sx * sz * 0.3);
+        // Gold trim on eaves
+        D('gold', cx + sx * halfW * 0.95, eaveY + 0.35, cz + sz * halfW * 0.95, halfW * 0.25, 0.08, halfW * 0.25);
+      }
+    }
+
+    // Roof edge trim (gold)
+    const trimY = baseY + 0.05;
+    S('gold', cx, trimY, cz - halfW, halfW * 2 + 0.2, 0.1, 0.15);
+    S('gold', cx, trimY, cz + halfW, halfW * 2 + 0.2, 0.1, 0.15);
+    S('gold', cx - halfW, trimY, cz, 0.15, 0.1, halfW * 2 + 0.2);
+    S('gold', cx + halfW, trimY, cz, 0.15, 0.1, halfW * 2 + 0.2);
+
+    // Concentric tile rings
+    const ringFractions = [0.85, 0.70, 0.55, 0.40, 0.25, 0.10];
+    for (const f of ringFractions) {
+      const ringY = baseY + height * (1 - f) * 0.7;
+      const ringHalfW = halfW * f;
+      S('roofLt', cx, ringY, cz - ringHalfW, ringHalfW * 2, 0.06, 0.08);
+      S('roofLt', cx, ringY, cz + ringHalfW, ringHalfW * 2, 0.06, 0.08);
+      S('roofLt', cx - ringHalfW, ringY, cz, 0.08, 0.06, ringHalfW * 2);
+      S('roofLt', cx + ringHalfW, ringY, cz, 0.08, 0.06, ringHalfW * 2);
     }
   }
 
-  // ---- sandy shore ground ----
-  S('sand', 0, 0.15, 0, 96, 0.3, 96);
-  for (const p of [[-32, -24, 14, 8], [30, -26, 16, 9], [-34, 26, 12, 7], [32, 26, 14, 8]]) {
-    D('sandDk', p[0], 0.34, p[1], p[2], 0.08, p[3]);
+  // Create a stone lantern
+  function createLantern(x, z, baseY = 0) {
+    S('stoneDk', x, baseY + 0.25, z, 0.8, 0.5, 0.8);           // base
+    S('stone', x, baseY + 0.9, z, 0.3, 1.0, 0.3);              // pillar
+    S('stone', x, baseY + 1.45, z, 0.7, 0.15, 0.7);            // platform
+    S('dark', x, baseY + 1.75, z, 0.5, 0.4, 0.5);              // light box
+    D('goldLt', x, baseY + 1.75, z, 0.35, 0.3, 0.35);          // glow
+    S('stoneDk', x, baseY + 2.05, z, 0.8, 0.15, 0.8);          // roof
+    S('stone', x, baseY + 2.2, z, 0.25, 0.2, 0.25);            // finial
   }
 
-  // ---- tide pools ----
-  const pools = [[-24, 20, 20, 14], [24, -20, 16, 12]];
-  for (const p of pools) {
-    S('stoneDk', p[0], 0.34, p[1], p[2] + 2, 0.1, p[3] + 2);
-    W('waterDk', p[0], 0.42, p[1], p[2], 0.06, p[3]);
-    W('water', p[0], 0.46, p[1], p[2] * 0.85, 0.04, p[3] * 0.85);
-    // foam edge
-    for (const sz of [-1, 1]) W('foam', p[0], 0.48, p[1] + sz * p[3] * 0.46, p[2] * 0.9, 0.03, 0.5);
-    for (const sx of [-1, 1]) W('foam', p[0] + sx * p[2] * 0.46, 0.48, p[1], 0.5, 0.03, p[3] * 0.9);
-  }
-
-  // ---- coral clusters ----
-  function coralCluster(x, z, s) {
-    // branching coral made of tilted boxes
-    D('coral', x, 0.3 + 0.7 * s, z, 0.5 * s, 1.4 * s, 0.5 * s);
-    D('coralDk', x - 0.45 * s, 0.3 + 1.1 * s, z, 0.35 * s, 0.9 * s, 0.35 * s, 0, 0, 0.5);
-    D('coralLt', x + 0.45 * s, 0.3 + 1.3 * s, z, 0.35 * s, 0.9 * s, 0.35 * s, 0, 0, -0.5);
-    D('coral', x, 0.3 + 1.6 * s, z - 0.35 * s, 0.32 * s, 0.8 * s, 0.32 * s, 0.4, 0, 0);
-    D('coralLt', x, 0.3 + 1.5 * s, z + 0.35 * s, 0.3 * s, 0.7 * s, 0.3 * s, -0.4, 0, 0);
-    D('seaAnemone', x + 0.2 * s, 0.3 + 1.85 * s, z, 0.4 * s, 0.25 * s, 0.4 * s);
-  }
-  function seaGrass(x, z, s) {
-    for (let i = 0; i < 4; i++) {
-      const ox = (i - 1.5) * 0.35 * s;
-      D(i % 2 === 0 ? 'seaGrass' : 'seaGrassDk', x + ox, 0.3 + 0.6 * s, z + (i % 2) * 0.2, 0.16 * s, 1.2 * s, 0.16 * s, 0, 0, (i - 1.5) * 0.15);
+  // Create a cluster of palm/sea trees
+  function createPineCluster(cx, cz, count = 3, baseY = 0) {
+    const positions = [
+      [0, 0], [1.5, 0.8], [-1.2, 1.0], [0.5, -1.5], [-1.0, -0.8]
+    ];
+    for (let i = 0; i < Math.min(count, positions.length); i++) {
+      const [ox, oz] = positions[i];
+      const x = cx + ox;
+      const z = cz + oz;
+      const scale = 0.8 + (i % 3) * 0.2;
+      // Trunk
+      D('dark', x, baseY + 1.5 * scale, z, 0.35 * scale, 3.0 * scale, 0.35 * scale);
+      // Palm fronds (using seaGrass colors for tropical look)
+      D('seaGrass', x, baseY + 3.2 * scale, z, 2.5 * scale, 0.4 * scale, 2.5 * scale);
+      D('seaGrassDk', x, baseY + 3.5 * scale, z, 1.8 * scale, 0.3 * scale, 1.8 * scale);
+      // Coconuts
+      D('coralDk', x + 0.3 * scale, baseY + 2.9 * scale, z + 0.3 * scale, 0.25 * scale, 0.25 * scale, 0.25 * scale);
+      D('coralDk', x - 0.3 * scale, baseY + 2.9 * scale, z - 0.3 * scale, 0.25 * scale, 0.25 * scale, 0.25 * scale);
     }
   }
-  coralCluster(-34, 28, 1.3);
-  coralCluster(-16, 30, 1.0);
-  coralCluster(-30, 10, 1.1);
-  coralCluster(32, -28, 1.2);
-  coralCluster(18, -30, 1.0);
-  coralCluster(30, -10, 1.1);
-  coralCluster(36, 32, 1.2);
-  coralCluster(-36, -28, 1.0);
-  seaGrass(-20, 12, 1.1);
-  seaGrass(-28, 30, 1.0);
-  seaGrass(20, -12, 1.1);
-  seaGrass(28, -30, 1.0);
-  seaGrass(14, 34, 1.0);
-  seaGrass(-14, -34, 1.0);
 
-  // ---- coral pavilion ----
-  S('stone', 0, 0.75, 0, 14, 1.5, 14);
-  S('sandDk', 0, 1.56, 0, 13.2, 0.12, 13.2);
-  // open pavilion: columns + roofs, no solid walls so the sea breeze passes through
-  const columnH = 4.2;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    S('stone', sx * 3.2, 1.6 + columnH / 2, sz * 3.2, 0.7, columnH, 0.7);
-    S('coral', sx * 3.2, 1.6 + 0.4, sz * 3.2, 0.9, 0.8, 0.9);
-    S('gold', sx * 3.2, 1.6 + columnH - 0.06, sz * 3.2, 0.82, 0.12, 0.82);
-    S('gold', sx * 3.2, 1.68, sz * 3.2, 0.82, 0.12, 0.82);
+  // Create an arched bridge
+  function createBridge(cx, cz, length, width, baseY = 0) {
+    const steps = 8;
+    const archHeight = length * 0.15;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = cx - length / 2 + t * length;
+      const y = baseY + Math.sin(t * Math.PI) * archHeight + 0.3;
+      S('pillar', x, y, cz, length / steps + 0.1, 0.2, width);
+      // Railings
+      if (i % 2 === 0 && i < steps) {
+        for (const sz of [-1, 1]) {
+          S('pillarDk', x, y + 0.5, cz + sz * width / 2, 0.15, 0.8, 0.15);
+        }
+      }
+    }
+    // Side railings
+    for (const sz of [-1, 1]) {
+      for (let i = 0; i < steps; i++) {
+        const t0 = i / steps, t1 = (i + 1) / steps;
+        const x0 = cx - length / 2 + t0 * length;
+        const x1 = cx - length / 2 + t1 * length;
+        const y0 = baseY + Math.sin(t0 * Math.PI) * archHeight + 0.9;
+        const y1 = baseY + Math.sin(t1 * Math.PI) * archHeight + 0.9;
+        const railLength = Math.hypot(x1 - x0, y1 - y0);
+        const angle = Math.atan2(y1 - y0, x1 - x0);
+        D('pillarDk', (x0 + x1) / 2, (y0 + y1) / 2, cz + sz * width / 2, railLength, 0.1, 0.1, 0, 0, angle);
+      }
+    }
   }
-  // railings
-  for (const sz of [-1, 1]) {
-    S('stone', 0, 2.5, sz * 3.2, 6.4, 0.25, 0.3);
-    for (let i = -2; i <= 2; i++) S('stone', i * 1.5, 2.05, sz * 3.2, 0.22, 1.1, 0.22);
+
+  // Create distant mountain ridge
+  function createMountainRidge(startX, startZ, endX, endZ, baseY = 0) {
+    const segments = 8;
+    for (let i = 0; i < segments; i++) {
+      const t = i / segments;
+      const x = startX + (endX - startX) * t;
+      const z = startZ + (endZ - startZ) * t;
+      const height = 2 + Math.sin(i * 1.5) * 1.5 + (i % 3) * 0.5;
+      const width = 6 + (i % 2) * 2;
+      S('mountain', x, baseY + height / 2, z, width, height, width * 0.8);
+      S('mountainDk', x, baseY + height * 0.3, z, width * 0.9, height * 0.6, width * 0.7);
+    }
   }
-  for (const sx of [-1, 1]) {
-    S('stone', sx * 3.2, 2.5, 0, 0.3, 0.25, 6.4);
-    for (let i = -2; i <= 2; i++) S('stone', sx * 3.2, 2.05, i * 1.5, 0.22, 1.1, 0.22);
-  }
-  // upper deck + second story columns
-  S('stone', 0, 1.6 + columnH + 0.15, 0, 8.4, 0.3, 8.4);
-  railing(0, 0, 1.6 + columnH + 0.3, 4.2);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    S('stone', sx * 2.4, 1.6 + columnH + 1.9, sz * 2.4, 0.55, 3.8, 0.55);
-    S('gold', sx * 2.4, 1.6 + columnH + 3.74, sz * 2.4, 0.68, 0.12, 0.68);
-    S('gold', sx * 2.4, 1.6 + columnH + 0.36, sz * 2.4, 0.68, 0.12, 0.68);
-  }
-  // 3-tier bracket assemblies at both column tops
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    bracketSet(sx * 3.2, 1.6 + columnH - 0.33, sz * 3.2, 0);
-    bracketSet(sx * 2.4, 1.6 + columnH + 3.47, sz * 2.4, 0);
-  }
+
+  // ===== SCENE CONSTRUCTION =====
+
+  // 1. Outer terrain - large sandy beach plane (50x50)
+  S('ground', 0, 0.15, 0, 50, 0.3, 50);
+  
+  // Stepped elevation patches (sand dunes)
+  S('groundDk', -15, 0.32, -15, 12, 0.06, 12);
+  S('groundDk', 15, 0.32, 15, 10, 0.06, 10);
+  
+  // Low stone border walls along edges
   for (const side of [-1, 1]) {
-    bracketSet(0, 1.6 + columnH - 0.33, side * 3.2, Math.PI / 2);
-    bracketSet(side * 3.2, 1.6 + columnH - 0.33, 0, 0);
-    bracketSet(0, 1.6 + columnH + 3.47, side * 2.4, Math.PI / 2);
-    bracketSet(side * 2.4, 1.6 + columnH + 3.47, 0, 0);
-  }
-  roof(0, 0, 1.6 + columnH + 0.3, 5.6, 2.4, 'roof', 'gold');
-  roof(0, 0, 1.6 + columnH + 4.1, 3.9, 2.0, 'roofDk', 'gold');
-  // multi-tiered finial with rings and a jewel sphere
-  const finialY = 1.6 + columnH + 6.4;
-  S('gold', 0, finialY, 0, 1.2, 0.5, 1.2);
-  S('gold', 0, finialY + 0.33, 0, 0.72, 0.16, 0.72);
-  ring(0, finialY + 0.47, 0, 0.34, 0.055, 'gold');
-  S('gold', 0, finialY + 0.65, 0, 0.5, 0.28, 0.5);
-  ring(0, finialY + 0.83, 0, 0.25, 0.045, 'gold');
-  ball(0, finialY + 1.07, 0, 0.22, 'gold');
-  S('gold', 0, finialY + 1.37, 0, 0.12, 0.55, 0.12);
-  ball(0, finialY + 1.69, 0, 0.1, 'gold');
-  // coral decorations on the pavilion
-  D('coral', -3.2, 1.6 + columnH + 0.6, -3.2, 0.5, 1.0, 0.5);
-  D('coralLt', 3.2, 1.6 + columnH + 0.6, 3.2, 0.5, 1.0, 0.5);
-  D('seaAnemone', 3.2, 1.6 + columnH + 1.2, -3.2, 0.45, 0.35, 0.45);
-  D('seaAnemone', -3.2, 1.6 + columnH + 1.2, 3.2, 0.45, 0.35, 0.45);
-
-  // ---- beach rocks ----
-  for (const p of [[-10, -14, 1.1], [12, -14, 1.0], [-36, 2, 1.3], [36, 4, 1.2], [14, 36, 1.1], [-16, 36, 1.0]]) {
-    D('stoneDk', p[0], 0.3 + p[2] * 0.35, p[1], p[2] * 1.5, p[2], p[2] * 1.3);
-    D('coral', p[0] + 0.5, 0.3 + p[2] * 0.7, p[1] + 0.4, 0.4, 0.6, 0.4);
+    S('stoneDk', 0, 0.4, side * 24, 48, 0.5, 1);
+    S('stoneDk', side * 24, 0.4, 0, 1, 0.5, 48);
   }
 
-  // entry path
-  S('stone', 0, 0.34, -28, 3.2, 0.08, 20);
-  for (let i = 0; i < 6; i++) D('sandDk', 0, 0.4, -37 + i * 3.4, 3.4, 0.06, 2.4);
+  // 2. Main courtyard & pagoda foundation
+  // 3 stepped concentric stone slabs
+  S('stoneDk', 0, 0.4, 0, 12, 0.2, 12);
+  S('stone', 0, 0.6, 0, 10.5, 0.2, 10.5);
+  S('stoneLt', 0, 0.8, 0, 9, 0.2, 9);
+  
+  // Front entrance stairs facing +Z
+  for (let i = 0; i < 3; i++) {
+    S('stone', 0, 0.3 + i * 0.2, 5 + i * 0.5, 3 - i * 0.5, 0.2, 0.5);
+  }
 
+  // Raised stone terrace surrounding pagoda
+  S('stone', 0, 0.35, 0, 16, 0.1, 16);
+  
+  // Paved stone walkway leading toward +Z edge
+  S('stoneLt', 0, 0.36, 15, 3, 0.08, 20);
+  
+  // 3. Pond & Bridge (front-right offset) - tide pool
+  const pondX = 12, pondZ = 10;
+  // Sunken water basin
+  S('stoneDk', pondX, 0.25, pondZ, 10, 0.1, 8);
+  W('water', pondX, 0.32, pondZ, 9, 0.06, 7);
+  W('waterDk', pondX, 0.3, pondZ, 8.5, 0.04, 6.5);
+  // Smooth stones bordering pond
+  for (const side of [-1, 1]) {
+    S('stone', pondX, 0.35, pondZ + side * 4.2, 10, 0.3, 0.8);
+    S('stone', pondX + side * 5.2, 0.35, pondZ, 0.8, 0.3, 8);
+  }
+  // Coral rocks near pond
+  D('coral', pondX - 4, 0.5, pondZ - 3, 1.2, 0.8, 1.0);
+  D('coralLt', pondX + 3, 0.45, pondZ + 3, 1.0, 0.6, 0.8);
+  D('seaAnemone', pondX - 3, 0.65, pondZ - 2.5, 0.8, 0.5, 0.7);
+  D('coralDk', pondX + 2, 0.4, pondZ - 2, 0.6, 0.4, 0.5);
+  
+  // Coral arched bridge crossing the pond
+  createBridge(pondX, pondZ, 8, 2, 0.35);
+
+  // 4. The 5-tier pagoda centerpiece
+  let currentY = 0.9; // Start from top of plinth
+  const baseWidth = 7;
+  const taperRatio = 0.82;
+  
+  for (let tier = 0; tier < 5; tier++) {
+    const width = baseWidth * Math.pow(taperRatio, tier);
+    const height = 2.5 * Math.pow(taperRatio, tier);
+    const roofHeight = 1.8 * Math.pow(taperRatio, tier);
+    const isTopTier = tier === 4;
+    
+    currentY = createPagodaTier(0, 0, currentY, width, height, roofHeight, isTopTier);
+  }
+  
+  // Finial (sorin) - tiered gold spire on top
+  const finialBaseY = currentY;
+  S('gold', 0, finialBaseY + 0.3, 0, 0.8, 0.6, 0.8);
+  S('gold', 0, finialBaseY + 0.7, 0, 0.6, 0.2, 0.6);
+  S('goldLt', 0, finialBaseY + 0.85, 0, 0.4, 0.15, 0.4);
+  S('gold', 0, finialBaseY + 1.1, 0, 0.3, 0.4, 0.3);
+  S('goldLt', 0, finialBaseY + 1.4, 0, 0.2, 0.3, 0.2);
+  S('gold', 0, finialBaseY + 1.7, 0, 0.15, 0.5, 0.15);
+  D('goldLt', 0, finialBaseY + 2.0, 0, 0.25, 0.25, 0.25);
+
+  // 5. Stone lanterns flanking the walkway
+  createLantern(-3, 8);
+  createLantern(3, 8);
+  createLantern(-3, 14);
+  createLantern(3, 14);
+  createLantern(-5, 2);
+  createLantern(5, 2);
+
+  // 6. Foliage clusters - palm trees in natural groups
+  createPineCluster(-18, -18, 3);   // Back-left corner
+  createPineCluster(18, -18, 2);    // Back-right corner
+  createPineCluster(-18, 18, 3);    // Front-left corner
+  createPineCluster(18, 18, 2);     // Front-right area (near pond)
+  createPineCluster(0, -20, 3);     // Behind pagoda
+  createPineCluster(-20, 0, 2);     // Left side
+  createPineCluster(20, -5, 2);     // Right side
+
+  // 7. Background mountains - low sandy ridges along back edges
+  createMountainRidge(-24, -24, 24, -24);  // Back edge (-Z)
+  createMountainRidge(-24, -24, -24, 24);  // Left edge
+  createMountainRidge(24, -24, 24, 24);    // Right edge
+
+  // ===== BUILD ALL SETS =====
   buildSetInto(root, sets.solid, true, true);
   buildSetInto(root, sets.decor, false, true);
   buildSetInto(root, sets.water, false, false);

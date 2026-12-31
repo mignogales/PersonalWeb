@@ -8,143 +8,79 @@
 <script type="module">
 import * as THREE from 'three';
 export function createGarden(THREE) {
-  let seed = 20261204;
-  function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
-  function rr(a, b) { return a + (b - a) * rnd(); }
-
   const root = new THREE.Group();
   root.name = 'garden-root';
 
+  // ===== MATERIALS =====
   const M = {};
-  function defMat(name, color, o) {
-    o = o || {};
+  function defMat(name, color, opts = {}) {
     M[name] = new THREE.MeshStandardMaterial({
       color: color,
-      roughness: o.r !== undefined ? o.r : 0.85,
-      metalness: o.m || 0,
-      emissive: o.e || 0x000000,
-      emissiveIntensity: o.ei !== undefined ? o.ei : 1,
+      roughness: opts.r !== undefined ? opts.r : 0.85,
+      metalness: opts.m || 0,
+      emissive: opts.e || 0x000000,
+      emissiveIntensity: opts.ei !== undefined ? opts.ei : 1,
       flatShading: true,
-      transparent: !!o.t,
-      opacity: o.o !== undefined ? o.o : 1,
-      depthWrite: o.dw !== undefined ? o.dw : true
+      transparent: !!opts.t,
+      opacity: opts.o !== undefined ? opts.o : 1,
+      depthWrite: opts.dw !== undefined ? opts.dw : true
     });
   }
-  defMat('ground', 0x7fa068, { r: 0.95 });
-  defMat('grass', 0x6f9a58, { r: 0.9 });
-  defMat('grassDk', 0x557f45, { r: 0.9 });
-  defMat('terrace', 0x9a8f7a, { r: 0.9 });
-  defMat('terraceDk', 0x7d7261, { r: 0.92 });
-  defMat('cap', 0xc9bda6, { r: 0.85 });
-  defMat('path', 0xd9cfb8, { r: 0.8 });
-  defMat('stone', 0xb0a58e, { r: 0.85 });
+
+  defMat('ground', 0x7fa068, { r: 0.95 });           // mossy green
+  defMat('groundDk', 0x6f9a58, { r: 0.95 });
+  defMat('stone', 0xb0a58e, { r: 0.85 });            // warm stone
   defMat('stoneDk', 0x8a806c, { r: 0.88 });
-  defMat('water', 0x5fc9c0, { r: 0.15, t: true, o: 0.8, dw: false });
-  defMat('fall', 0xa8ece6, { r: 0.2, t: true, o: 0.7, dw: false });
+  defMat('stoneLt', 0xc9bda6, { r: 0.82 });
+  defMat('wall', 0xf0e6d2, { r: 0.7 });              // cream
+  defMat('wallDk', 0xe8dcc8, { r: 0.75 });
+  defMat('roof', 0x6a5a8e, { r: 0.45 });             // purple-grey roof
+  defMat('roofDk', 0x5a4a7e, { r: 0.5 });
+  defMat('roofLt', 0x7a6a9e, { r: 0.42 });
+  defMat('pillar', 0x4a3a5a, { r: 0.6 });            // dark purple pillars
+  defMat('pillarDk', 0x3a2a4a, { r: 0.65 });
+  defMat('gold', 0xd9a944, { r: 0.35, m: 0.55 });    // bronze/gold
+  defMat('goldLt', 0xf0c860, { r: 0.3, m: 0.5, e: 0x8a6a14, ei: 0.3 });
+  defMat('water', 0x5fc9c0, { r: 0.15, t: true, o: 0.8, dw: false }); // turquoise water
+  defMat('waterDk', 0x4ab8b0, { r: 0.18, t: true, o: 0.8, dw: false });
   defMat('foam', 0xe2fffc, { r: 0.25, t: true, o: 0.85, dw: false });
-  defMat('wisteria', 0x9a7bc8, { r: 0.75 });
+  defMat('wisteria', 0x9a7bc8, { r: 0.75 });         // wisteria purple
   defMat('wisteriaLt', 0xb59ade, { r: 0.7 });
   defMat('wisteriaDk', 0x7a5aa8, { r: 0.8 });
   defMat('bark', 0x5a4632, { r: 0.9 });
-  defMat('wall', 0xf0e6d2, { r: 0.7 });
-  defMat('roof', 0x6a5a8e, { r: 0.5 });
-  defMat('gold', 0xd9a944, { r: 0.35, m: 0.55 });
+  defMat('mountain', 0x8a8a7a, { r: 0.95 });         // distant mountains
+  defMat('mountainDk', 0x7a7a6a, { r: 0.95 });
   defMat('dark', 0x3a3242, { r: 0.7 });
-  defMat('lily', 0x4c9c4c, { r: 0.8 });
+  defMat('lily', 0x4c9c4c, { r: 0.8 });              // lily pads
 
+  // ===== GEOMETRY HELPERS =====
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const sets = { solid: [], decor: [], water: [] };
-  function add(set, m, x, y, z, sx, sy, sz, rx, ry, rz) {
-    sets[set].push({ m: m, x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, rx: rx || 0, ry: ry || 0, rz: rz || 0 });
+
+  function add(set, m, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
+    sets[set].push({ m, x, y, z, sx, sy, sz, rx, ry, rz });
   }
   function S(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('solid', m, x, y, z, sx, sy, sz, rx, ry, rz); }
   function D(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('decor', m, x, y, z, sx, sy, sz, rx, ry, rz); }
   function W(m, x, y, z, sx, sy, sz, rx, ry, rz) { add('water', m, x, y, z, sx, sy, sz, rx, ry, rz); }
 
-  function beam(m, x1, y1, z1, x2, y2, z2, t) {
-    const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
-    const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (len < 0.001) return;
-    const q = new THREE.Quaternion().setFromUnitVectors(
-      new THREE.Vector3(0, 1, 0),
-      new THREE.Vector3(dx / len, dy / len, dz / len)
-    );
-    const e = new THREE.Euler().setFromQuaternion(q);
-    add('decor', m, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, t, len, t, e.x, e.y, e.z);
-  }
-  function ball(x, y, z, r, mat) {
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), M[mat]);
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true; mesh.receiveShadow = true;
-    mesh.userData.collidable = false;
-    root.add(mesh);
-  }
-  function ring(x, y, z, radius, tube, mat) {
-    const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 8, 24), M[mat]);
-    mesh.position.set(x, y, z);
-    mesh.rotation.x = Math.PI / 2;
-    mesh.castShadow = true; mesh.receiveShadow = true;
-    mesh.userData.collidable = false;
-    root.add(mesh);
-  }
-  function bell(x, y, z) {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.32, 8), M['gold']);
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true; mesh.receiveShadow = true;
-    mesh.userData.collidable = false;
-    root.add(mesh);
-    ball(x, y - 0.2, z, 0.055, 'gold');
-  }
-  function bracketSet(x, y, z, ry) {
-    D('dark', x, y + 0.18, z, 0.28, 0.36, 0.28, 0, ry, 0);
-    D('dark', x, y + 0.42, z, 0.9, 0.16, 0.24, 0, ry, 0);
-    D('dark', x, y + 0.58, z, 1.15, 0.14, 0.28, 0, ry, 0);
-    D('gold', x, y + 0.68, z, 1.2, 0.06, 0.3, 0, ry, 0);
-  }
-  function railing(cx, cz, y, half) {
-    for (const side of [-1, 1]) {
-      for (let i = -2; i <= 2; i++) {
-        const p = i * half / 2;
-        D('dark', cx + p, y + 0.35, cz + side * half, 0.12, 0.7, 0.12);
-        D('dark', cx + side * half, y + 0.35, cz + p, 0.12, 0.7, 0.12);
-      }
-      D('dark', cx, y + 0.55, cz + side * half, 2 * half, 0.08, 0.08);
-      D('dark', cx, y + 0.25, cz + side * half, 2 * half, 0.06, 0.06);
-      D('dark', cx + side * half, y + 0.55, cz, 0.08, 0.08, 2 * half);
-      D('dark', cx + side * half, y + 0.25, cz, 0.08, 0.06, 2 * half);
-    }
-  }
-  function lattice(x, y, z, w, h, axis) {
-    const len = Math.sqrt(w * w + h * h) * 0.42;
-    if (axis === 'z') {
-      D('gold', x, y, z, len, 0.05, 0.05, 0, 0, 0.65);
-      D('gold', x, y, z, len, 0.05, 0.05, 0, 0, -0.65);
-    } else {
-      D('gold', x, y, z, 0.05, 0.05, len, 0.65, 0, 0);
-      D('gold', x, y, z, 0.05, 0.05, len, -0.65, 0, 0);
-    }
-  }
-
   function buildSetInto(parent, items, collidable, castShadow) {
     const groups = new Map();
-    for (let i = 0; i < items.length; i++) {
-      const b = items[i];
-      let g = groups.get(b.m);
-      if (!g) { g = []; groups.set(b.m, g); }
-      g.push(b);
+    for (const b of items) {
+      if (!groups.has(b.m)) groups.set(b.m, []);
+      groups.get(b.m).push(b);
     }
-    groups.forEach(function (list, matName) {
+    groups.forEach((list, matName) => {
       if (!list.length) return;
       const im = new THREE.InstancedMesh(unitBox, M[matName], list.length);
       const dummy = new THREE.Object3D();
-      for (let i = 0; i < list.length; i++) {
-        const b = list[i];
+      list.forEach((b, i) => {
         dummy.position.set(b.x, b.y, b.z);
         dummy.scale.set(b.sx, b.sy, b.sz);
         dummy.rotation.set(b.rx, b.ry, b.rz);
         dummy.updateMatrix();
         im.setMatrixAt(i, dummy.matrix);
-      }
+      });
       im.instanceMatrix.needsUpdate = true;
       im.castShadow = castShadow;
       im.receiveShadow = true;
@@ -154,161 +90,273 @@ export function createGarden(THREE) {
     });
   }
 
-  function roof(cx, cz, yBase, half, h, roofMat, trimMat) {
-    const geo = new THREE.ConeGeometry(half * Math.SQRT2, h, 4, 1);
-    const mesh = new THREE.Mesh(geo, M[roofMat]);
-    mesh.position.set(cx, yBase + h / 2, cz);
-    mesh.rotation.y = Math.PI / 4;
-    mesh.castShadow = true; mesh.receiveShadow = true;
-    mesh.userData.collidable = false;
-    root.add(mesh);
-    for (const f of [0.85, 0.70, 0.55, 0.40, 0.25, 0.10]) {
-      const yy = yBase + h * (1 - f);
-      const hh = half * f;
-      D(trimMat, cx, yy, cz + hh, 2 * hh + 0.12, 0.07, 0.10);
-      D(trimMat, cx, yy, cz - hh, 2 * hh + 0.12, 0.07, 0.10);
-      D(trimMat, cx + hh, yy, cz, 0.10, 0.07, 2 * hh + 0.12);
-      D(trimMat, cx - hh, yy, cz, 0.10, 0.07, 2 * hh + 0.12);
+  // ===== MODULAR BUILDING HELPERS =====
+
+  // Create a single pagoda tier with walls, pillars, and roof
+  function createPagodaTier(cx, cz, baseY, width, height, roofHeight, isTopTier = false) {
+    const halfW = width / 2;
+    const wallHeight = height * 0.6;
+    const roofBaseY = baseY + wallHeight;
+
+    // Core walls (cream)
+    S('wall', cx, baseY + wallHeight / 2, cz, width * 0.85, wallHeight, width * 0.85);
+
+    // Corner pillars (dark purple)
+    const pillarW = width * 0.08;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        S('pillar', cx + sx * halfW * 0.85, baseY + wallHeight / 2, cz + sz * halfW * 0.85, pillarW, wallHeight, pillarW);
+      }
     }
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const x = cx + sx * half, z = cz + sz * half;
-      beam(trimMat, cx, yBase + h, cz, x, yBase, z, 0.07);
-      ball(x, yBase + 0.08, z, 0.10, 'gold');
-      bell(x, yBase - 0.28, z);
+
+    // Balcony railing (dark wood)
+    const railY = baseY + wallHeight * 0.3;
+    const railH = wallHeight * 0.15;
+    for (const side of [-1, 1]) {
+      // Front/back rails
+      S('dark', cx, railY, cz + side * halfW * 0.9, width * 0.9, railH * 0.3, 0.08);
+      S('dark', cx, railY - railH * 0.4, cz + side * halfW * 0.9, width * 0.9, railH * 0.2, 0.06);
+      // Side rails
+      S('dark', cx + side * halfW * 0.9, railY, cz, 0.08, railH * 0.3, width * 0.9);
+      S('dark', cx + side * halfW * 0.9, railY - railH * 0.4, cz, 0.06, railH * 0.2, width * 0.9);
+    }
+
+    // Roof - overhang 1.35x wider than walls
+    const roofHalfW = halfW * 1.35;
+    createRoof(cx, cz, roofBaseY, roofHalfW, roofHeight, isTopTier);
+
+    return roofBaseY + roofHeight; // Return top Y for next tier
+  }
+
+  // Create a stepped pagoda roof with upturned eaves
+  function createRoof(cx, cz, baseY, halfW, height, isTopTier) {
+    // Main roof body - stepped layers
+    const layers = 3;
+    for (let i = 0; i < layers; i++) {
+      const t = i / layers;
+      const layerHalfW = halfW * (1 - t * 0.3);
+      const layerY = baseY + height * t * 0.7;
+      const layerH = height * 0.35;
+      
+      S('roof', cx, layerY + layerH / 2, cz, layerHalfW * 2, layerH, layerHalfW * 2);
+    }
+
+    // Upturned corner eaves
+    const eaveY = baseY + height * 0.1;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        // Corner eave pieces angled upward
+        D('roofDk', cx + sx * halfW * 0.95, eaveY + 0.2, cz + sz * halfW * 0.95, halfW * 0.3, 0.15, halfW * 0.3, 0, 0, sx * sz * 0.3);
+        // Gold trim on eaves
+        D('gold', cx + sx * halfW * 0.95, eaveY + 0.35, cz + sz * halfW * 0.95, halfW * 0.25, 0.08, halfW * 0.25);
+      }
+    }
+
+    // Roof edge trim (gold)
+    const trimY = baseY + 0.05;
+    S('gold', cx, trimY, cz - halfW, halfW * 2 + 0.2, 0.1, 0.15);
+    S('gold', cx, trimY, cz + halfW, halfW * 2 + 0.2, 0.1, 0.15);
+    S('gold', cx - halfW, trimY, cz, 0.15, 0.1, halfW * 2 + 0.2);
+    S('gold', cx + halfW, trimY, cz, 0.15, 0.1, halfW * 2 + 0.2);
+
+    // Concentric tile rings
+    const ringFractions = [0.85, 0.70, 0.55, 0.40, 0.25, 0.10];
+    for (const f of ringFractions) {
+      const ringY = baseY + height * (1 - f) * 0.7;
+      const ringHalfW = halfW * f;
+      S('roofLt', cx, ringY, cz - ringHalfW, ringHalfW * 2, 0.06, 0.08);
+      S('roofLt', cx, ringY, cz + ringHalfW, ringHalfW * 2, 0.06, 0.08);
+      S('roofLt', cx - ringHalfW, ringY, cz, 0.08, 0.06, ringHalfW * 2);
+      S('roofLt', cx + ringHalfW, ringY, cz, 0.08, 0.06, ringHalfW * 2);
     }
   }
 
-  // ---- ground ----
-  S('ground', 0, 0.15, 0, 96, 0.3, 96);
+  // Create a stone lantern
+  function createLantern(x, z, baseY = 0) {
+    S('stoneDk', x, baseY + 0.25, z, 0.8, 0.5, 0.8);           // base
+    S('stone', x, baseY + 0.9, z, 0.3, 1.0, 0.3);              // pillar
+    S('stone', x, baseY + 1.45, z, 0.7, 0.15, 0.7);            // platform
+    S('dark', x, baseY + 1.75, z, 0.5, 0.4, 0.5);              // light box
+    D('goldLt', x, baseY + 1.75, z, 0.35, 0.3, 0.35);          // glow
+    S('stoneDk', x, baseY + 2.05, z, 0.8, 0.15, 0.8);          // roof
+    S('stone', x, baseY + 2.2, z, 0.25, 0.2, 0.25);            // finial
+  }
 
-  // ---- three terraces stepping up toward the back ----
-  // T1 (front, top 1.2), T2 (middle, top 2.4), T3 (back, top 3.6)
-  S('terrace', 0, 0.6, 24, 60, 1.2, 20);
-  S('cap', 0, 1.23, 24, 60.4, 0.08, 20.4);
-  S('terraceDk', 0, 1.8, 6, 52, 1.2, 16);
-  S('cap', 0, 2.43, 6, 52.4, 0.08, 16.4);
-  S('terrace', 0, 3.0, -10, 44, 1.2, 12);
-  S('cap', 0, 3.63, -10, 44.4, 0.08, 12.4);
-  // grass caps on the terraces
-  S('grass', 0, 1.3, 24, 58, 0.1, 18);
-  S('grass', 0, 2.5, 6, 50, 0.1, 14);
-  S('grass', 0, 3.7, -10, 42, 0.1, 10);
+  // Create a cluster of wisteria trees
+  function createWisteriaCluster(cx, cz, count = 3, baseY = 0) {
+    const positions = [
+      [0, 0], [1.5, 0.8], [-1.2, 1.0], [0.5, -1.5], [-1.0, -0.8]
+    ];
+    for (let i = 0; i < Math.min(count, positions.length); i++) {
+      const [ox, oz] = positions[i];
+      const x = cx + ox;
+      const z = cz + oz;
+      const scale = 0.8 + (i % 3) * 0.2;
+      // Trunk
+      D('bark', x, baseY + 1.2 * scale, z, 0.4 * scale, 2.4 * scale, 0.4 * scale);
+      // Branches
+      D('bark', x - 0.5 * scale, baseY + 2.0 * scale, z, 1.0 * scale, 0.2 * scale, 0.2 * scale, 0, 0, 0.3);
+      D('bark', x + 0.5 * scale, baseY + 2.2 * scale, z, 1.0 * scale, 0.2 * scale, 0.2 * scale, 0, 0, -0.3);
+      // Wisteria canopy - purple foliage
+      D('wisteria', x, baseY + 2.8 * scale, z, 2.2 * scale, 1.5 * scale, 2.0 * scale);
+      D('wisteriaDk', x, baseY + 4.0 * scale, z, 1.6 * scale, 1.2 * scale, 1.5 * scale);
+      D('wisteriaLt', x, baseY + 4.8 * scale, z, 1.0 * scale, 0.8 * scale, 1.0 * scale);
+      // Hanging wisteria strands
+      for (let j = 0; j < 3; j++) {
+        const strandX = x + (j - 1) * 0.5 * scale;
+        const strandZ = z + (j % 2 === 0 ? 0.3 : -0.3) * scale;
+        D('wisteriaDk', strandX, baseY + 2.2 * scale, strandZ, 0.15 * scale, 1.0 * scale, 0.15 * scale);
+      }
+    }
+  }
 
-  // ---- cascading water rills down the terrace fronts ----
-  function cascade(x, zFront, topY, width) {
-    // water sheet down the terrace wall
-    W('fall', x, topY - 0.6, zFront + 0.15, width, 1.2, 0.3);
-    // lip at the top
-    W('water', x, topY + 0.06, zFront - 0.8, width, 0.06, 1.6);
-    // foam at the base
-    W('foam', x, 0.42 + (topY < 2 ? 0 : topY - 1.2), zFront + 0.9, width + 0.6, 0.08, 1.4);
-  }
-  // T3 -> T2 (front of T3 at z=-4, base at T2 top 2.5)
-  cascade(-12, -4, 3.7, 3);
-  cascade(0, -4, 3.7, 3);
-  cascade(12, -4, 3.7, 3);
-  // T2 -> T1 (front of T2 at z=-2, base at T1 top 1.3)
-  cascade(-14, -2, 2.5, 3.4);
-  cascade(0, -2, 2.5, 3.4);
-  cascade(14, -2, 2.5, 3.4);
-  // T1 -> ground (front of T1 at z=14, base at ground 0.3)
-  cascade(-18, 14, 1.3, 4);
-  cascade(0, 14, 1.3, 4);
-  cascade(18, 14, 1.3, 4);
-  // collection pools at the foot of each cascade
-  W('water', -18, 0.4, 17, 6, 0.06, 4);
-  W('water', 0, 0.4, 17, 6, 0.06, 4);
-  W('water', 18, 0.4, 17, 6, 0.06, 4);
-  W('water', -14, 1.36, 0, 5, 0.06, 3);
-  W('water', 14, 1.36, 0, 5, 0.06, 3);
-  W('water', -12, 2.56, -7, 4, 0.06, 3);
-  W('water', 12, 2.56, -7, 4, 0.06, 3);
-
-  // ---- small two-tier shrine on the top terrace ----
-  const sy = 3.75;
-  S('stone', 0, sy + 0.2, -10, 8, 0.4, 8);
-  railing(0, -10, sy + 0.4, 3.6);
-  S('wall', 0, sy + 1.9, -10, 5.4, 3.0, 5.4);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    S('bark', sx * 2.5, sy + 1.9, -10 + sz * 2.5, 0.4, 3.1, 0.4);
-    bracketSet(sx * 2.5, sy + 3.05, -10 + sz * 2.5, 0);
-  }
-  S('dark', 0, sy + 1.3, -12.75, 1.3, 1.9, 0.12);
-  lattice(0, sy + 1.3, -12.83, 1.1, 1.7, 'z');
-  for (const sx of [-1, 1]) {
-    S('dark', sx * 2.76, sy + 1.9, -10, 0.12, 1.3, 1.1);
-    lattice(sx * 2.84, sy + 1.9, -10, 1.0, 1.2, 'x');
-  }
-  S('dark', 0, sy + 1.9, -7.24, 1.1, 1.3, 0.12);
-  lattice(0, sy + 1.9, -7.16, 1.0, 1.2, 'z');
-  roof(0, -10, sy + 3.4, 4.2, 2.2, 'roof', 'gold');
-  railing(0, -10, sy + 3.75, 2.6);
-  S('wall', 0, sy + 4.9, -10, 3.4, 2.2, 3.4);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    bracketSet(sx * 1.7, sy + 5.55, -10 + sz * 1.7, 0);
-  }
-  for (const sx of [-1, 1]) {
-    S('dark', sx * 1.76, sy + 4.9, -10, 0.12, 1.1, 0.9);
-    lattice(sx * 1.84, sy + 4.9, -10, 0.85, 1.0, 'x');
-  }
-  S('dark', 0, sy + 4.9, -8.24, 0.9, 1.1, 0.12);
-  lattice(0, sy + 4.9, -8.16, 0.85, 1.0, 'z');
-  roof(0, -10, sy + 6.0, 2.9, 1.8, 'roof', 'gold');
-  const fy = sy + 7.8;
-  S('gold', 0, fy + 0.25, -10, 0.8, 0.5, 0.8);
-  ring(0, fy + 0.55, -10, 0.32, 0.06, 'gold');
-  ball(0, fy + 0.85, -10, 0.22, 'gold');
-  S('gold', 0, fy + 1.15, -10, 0.12, 0.6, 0.12);
-  ball(0, fy + 1.5, -10, 0.12, 'gold');
-
-  // ---- wisteria arbor tunnel along the middle terrace ----
-  // posts and overhead beams
-  for (let i = 0; i < 7; i++) {
-    const px = -18 + i * 6;
+  // Create an arched bridge
+  function createBridge(cx, cz, length, width, baseY = 0) {
+    const steps = 8;
+    const archHeight = length * 0.15;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = cx - length / 2 + t * length;
+      const y = baseY + Math.sin(t * Math.PI) * archHeight + 0.3;
+      S('pillar', x, y, cz, length / steps + 0.1, 0.2, width);
+      // Railings
+      if (i % 2 === 0 && i < steps) {
+        for (const sz of [-1, 1]) {
+          S('pillarDk', x, y + 0.5, cz + sz * width / 2, 0.15, 0.8, 0.15);
+        }
+      }
+    }
+    // Side railings
     for (const sz of [-1, 1]) {
-      S('bark', px, 2.5 + 1.4, 6 + sz * 2.6, 0.35, 2.8, 0.35);
-    }
-    S('bark', px, 2.5 + 2.9, 6, 0.3, 0.3, 5.8);
-  }
-  S('bark', 0, 2.5 + 2.9, 6 - 2.6, 36.5, 0.3, 0.3);
-  S('bark', 0, 2.5 + 2.9, 6 + 2.6, 36.5, 0.3, 0.3);
-  // hanging wisteria canopy: clusters overhead and draping strands
-  for (let i = 0; i < 25; i++) {
-    const wx = rr(-19, 19);
-    const wz = rr(3.6, 8.4);
-    D(rnd() > 0.5 ? 'wisteria' : 'wisteriaLt', wx, 2.5 + 3.2 + rnd() * 0.4, wz, 1.6 + rnd(), 0.7, 1.4 + rnd() * 0.6);
-  }
-  for (let i = 0; i < 40; i++) {
-    const wx = rr(-19, 19);
-    const wz = rr(3.4, 8.6);
-    const len = 0.8 + rnd() * 1.6;
-    D(rnd() > 0.4 ? 'wisteria' : 'wisteriaDk', wx, 2.5 + 2.9 - len / 2, wz, 0.3, len, 0.3);
-    if (rnd() > 0.5) D('wisteriaLt', wx, 2.5 + 2.9 - len - 0.2, wz, 0.34, 0.4, 0.34);
-  }
-  // wisteria clusters spilling over the arbor ends
-  for (const ex of [-19, 19]) {
-    D('wisteriaDk', ex, 2.5 + 2.4, 6, 1.2, 1.6, 5.4);
-    D('wisteria', ex, 2.5 + 1.4, 6, 1.0, 1.2, 4.6);
-  }
-
-  // ---- lily pads in the pools ----
-  for (const p of [[-18, 17], [0, 17], [18, 17], [-14, 0], [14, 0], [-12, -7], [12, -7]]) {
-    for (let i = 0; i < 3; i++) {
-      D('lily', p[0] + rr(-2, 2), p[1] === 17 ? 0.46 : (p[0] === -14 || p[0] === 14 ? 1.42 : 2.62), p[1] + rr(-1, 1), 0.7, 0.06, 0.7);
+      for (let i = 0; i < steps; i++) {
+        const t0 = i / steps, t1 = (i + 1) / steps;
+        const x0 = cx - length / 2 + t0 * length;
+        const x1 = cx - length / 2 + t1 * length;
+        const y0 = baseY + Math.sin(t0 * Math.PI) * archHeight + 0.9;
+        const y1 = baseY + Math.sin(t1 * Math.PI) * archHeight + 0.9;
+        const railLength = Math.hypot(x1 - x0, y1 - y0);
+        const angle = Math.atan2(y1 - y0, x1 - x0);
+        D('pillarDk', (x0 + x1) / 2, (y0 + y1) / 2, cz + sz * width / 2, railLength, 0.1, 0.1, 0, 0, angle);
+      }
     }
   }
 
-  // ---- rocks and shrubs on the terraces ----
-  for (const p of [[-24, 24, 1.3], [24, 24, 1.3], [-20, 6, 2.5], [20, 6, 2.5], [-16, -10, 3.7], [16, -10, 3.7]]) {
-    D('stoneDk', p[0], p[2] + 0.35, p[1], 1.5, 0.7, 1.2);
-    D('grassDk', p[0] + 1.2, p[2] + 0.25, p[1] + 0.6, 1.0, 0.5, 0.9);
+  // Create distant mountain ridge
+  function createMountainRidge(startX, startZ, endX, endZ, baseY = 0) {
+    const segments = 8;
+    for (let i = 0; i < segments; i++) {
+      const t = i / segments;
+      const x = startX + (endX - startX) * t;
+      const z = startZ + (endZ - startZ) * t;
+      const height = 3 + Math.sin(i * 1.5) * 2 + (i % 3);
+      const width = 6 + (i % 2) * 2;
+      S('mountain', x, baseY + height / 2, z, width, height, width * 0.8);
+      S('mountainDk', x, baseY + height * 0.3, z, width * 0.9, height * 0.6, width * 0.7);
+    }
   }
-  // entry path up the front
-  S('path', 0, 0.34, -34, 3.2, 0.08, 12);
-  S('path', 0, 1.34, 24, 3.2, 0.08, 18);
-  S('path', 0, 2.54, 6, 3.2, 0.08, 14);
-  S('path', 0, 3.74, -10, 3.2, 0.08, 10);
 
+  // ===== SCENE CONSTRUCTION =====
+
+  // 1. Outer terrain - large mossy garden plane (50x50)
+  S('ground', 0, 0.15, 0, 50, 0.3, 50);
+  
+  // Stepped elevation patches
+  S('groundDk', -15, 0.32, -15, 12, 0.06, 12);
+  S('groundDk', 15, 0.32, 15, 10, 0.06, 10);
+  
+  // Low stone border walls along edges
+  for (const side of [-1, 1]) {
+    S('stoneDk', 0, 0.4, side * 24, 48, 0.5, 1);
+    S('stoneDk', side * 24, 0.4, 0, 1, 0.5, 48);
+  }
+
+  // 2. Main courtyard & pagoda foundation
+  // 3 stepped concentric stone slabs
+  S('stoneDk', 0, 0.4, 0, 12, 0.2, 12);
+  S('stone', 0, 0.6, 0, 10.5, 0.2, 10.5);
+  S('stoneLt', 0, 0.8, 0, 9, 0.2, 9);
+  
+  // Front entrance stairs facing +Z
+  for (let i = 0; i < 3; i++) {
+    S('stone', 0, 0.3 + i * 0.2, 5 + i * 0.5, 3 - i * 0.5, 0.2, 0.5);
+  }
+
+  // Raised stone terrace surrounding pagoda
+  S('stone', 0, 0.35, 0, 16, 0.1, 16);
+  
+  // Paved stone walkway leading toward +Z edge
+  S('stoneLt', 0, 0.36, 15, 3, 0.08, 20);
+  
+  // 3. Pond & Bridge (front-right offset)
+  const pondX = 12, pondZ = 10;
+  // Sunken water basin
+  S('stoneDk', pondX, 0.25, pondZ, 10, 0.1, 8);
+  W('water', pondX, 0.32, pondZ, 9, 0.06, 7);
+  W('waterDk', pondX, 0.3, pondZ, 8.5, 0.04, 6.5);
+  // Lily pads in the pond
+  for (let i = 0; i < 5; i++) {
+    D('lily', pondX - 3 + i * 1.5, 0.35, pondZ - 2 + (i % 2) * 3, 0.6, 0.05, 0.6);
+  }
+  // Smooth stones bordering pond
+  for (const side of [-1, 1]) {
+    S('stone', pondX, 0.35, pondZ + side * 4.2, 10, 0.3, 0.8);
+    S('stone', pondX + side * 5.2, 0.35, pondZ, 0.8, 0.3, 8);
+  }
+  // Rocks near pond
+  D('stoneDk', pondX - 4, 0.5, pondZ - 3, 1.5, 0.6, 1.2);
+  D('stoneDk', pondX + 3, 0.45, pondZ + 3, 1.2, 0.5, 1.0);
+  D('stone', pondX - 3, 0.65, pondZ - 2.5, 1.0, 0.4, 0.8);
+  
+  // Purple arched bridge crossing the pond
+  createBridge(pondX, pondZ, 8, 2, 0.35);
+
+  // 4. The 5-tier pagoda centerpiece
+  let currentY = 0.9; // Start from top of plinth
+  const baseWidth = 7;
+  const taperRatio = 0.82;
+  
+  for (let tier = 0; tier < 5; tier++) {
+    const width = baseWidth * Math.pow(taperRatio, tier);
+    const height = 2.5 * Math.pow(taperRatio, tier);
+    const roofHeight = 1.8 * Math.pow(taperRatio, tier);
+    const isTopTier = tier === 4;
+    
+    currentY = createPagodaTier(0, 0, currentY, width, height, roofHeight, isTopTier);
+  }
+  
+  // Finial (sorin) - tiered bronze/gold spire on top
+  const finialBaseY = currentY;
+  S('gold', 0, finialBaseY + 0.3, 0, 0.8, 0.6, 0.8);
+  S('gold', 0, finialBaseY + 0.7, 0, 0.6, 0.2, 0.6);
+  S('goldLt', 0, finialBaseY + 0.85, 0, 0.4, 0.15, 0.4);
+  S('gold', 0, finialBaseY + 1.1, 0, 0.3, 0.4, 0.3);
+  S('goldLt', 0, finialBaseY + 1.4, 0, 0.2, 0.3, 0.2);
+  S('gold', 0, finialBaseY + 1.7, 0, 0.15, 0.5, 0.15);
+  D('goldLt', 0, finialBaseY + 2.0, 0, 0.25, 0.25, 0.25);
+
+  // 5. Stone lanterns flanking the walkway
+  createLantern(-3, 8);
+  createLantern(3, 8);
+  createLantern(-3, 14);
+  createLantern(3, 14);
+  createLantern(-5, 2);
+  createLantern(5, 2);
+
+  // 6. Foliage clusters - wisteria trees in natural groups
+  createWisteriaCluster(-18, -18, 3);   // Back-left corner
+  createWisteriaCluster(18, -18, 2);    // Back-right corner
+  createWisteriaCluster(-18, 18, 3);    // Front-left corner
+  createWisteriaCluster(18, 18, 2);     // Front-right area (near pond)
+  createWisteriaCluster(0, -20, 3);     // Behind pagoda
+  createWisteriaCluster(-20, 0, 2);     // Left side
+  createWisteriaCluster(20, -5, 2);     // Right side
+
+  // 7. Background mountains - low stepped ridges along back edges
+  createMountainRidge(-24, -24, 24, -24);  // Back edge (-Z)
+  createMountainRidge(-24, -24, -24, 24);  // Left edge
+  createMountainRidge(24, -24, 24, 24);    // Right edge
+
+  // ===== BUILD ALL SETS =====
   buildSetInto(root, sets.solid, true, true);
   buildSetInto(root, sets.decor, false, true);
   buildSetInto(root, sets.water, false, false);
