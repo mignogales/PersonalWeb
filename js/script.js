@@ -28,6 +28,7 @@ const HOVER_RADIUS_MAX = 153;
 const TRAIL_LIFETIME = 1000;
 const TRAIL_STRENGTH = 0.48;
 const TRAIL_SAMPLE_DISTANCE = 10;
+const MAX_TRAIL_POINTS = 48;
 const SCROLL_PARALLAX_FACTOR = 0.12;
 const SCROLL_ANIMATION_PAUSE_DURATION = 150;
 const MOBILE_VIEWPORT_RESIZE_TOLERANCE = 2;
@@ -141,7 +142,8 @@ const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 let prefersReducedMotion = motionPreference.matches;
 const historyPaper = document.querySelector(".paper-history");
 const studyCarousel = Boolean(document.querySelector(".paper-study"));
-const useStaticPaperBackdrop = () => prefersReducedMotion && (historyPaper || studyCarousel);
+const projectSection = document.getElementById("running-projects");
+const useStaticBackdrop = () => prefersReducedMotion && Boolean(historyPaper || studyCarousel || projectSection);
 let spaceshipBoostTimeoutId = null;
 let spaceshipFlightComplete = false;
 let spaceshipFlightActive = false;
@@ -343,6 +345,7 @@ function getRenderedStar(star) {
 function getPointInfluence(star, point, radius) {
   const dx = star.x - point.x;
   const dy = star.y - point.y;
+  if (Math.abs(dx) >= radius || Math.abs(dy) >= radius) return 0;
   const distance = Math.hypot(dx, dy);
 
   if (distance >= radius) {
@@ -355,7 +358,8 @@ function getPointInfluence(star, point, radius) {
 
 function getHoverInfluence(star, time) {
   const radius = clamp(Math.min(width, height) * 0.16, HOVER_RADIUS_MIN, HOVER_RADIUS_MAX);
-  let influence = 0;
+  // Keep the nearest stars lit when the cursor stops, then fade the trail.
+  let influence = projectSection && pointer.active ? getPointInfluence(star, pointer, radius) : 0;
 
   for (const point of pointerTrail) {
     const age = time - point.time;
@@ -596,6 +600,12 @@ function animate(time) {
     animationFrameId = requestAnimationFrame(animate);
     return;
   }
+  // Idle skies need fewer repaints than a scroll, pointer trail or flight.
+  if (projectSection && !spaceshipFlightActive && !pointerTrail.length &&
+      time >= scrollPauseUntil && lastAnimationTime !== null && time - lastAnimationTime < 1000 / 30 - 1) {
+    animationFrameId = requestAnimationFrame(animate);
+    return;
+  }
   const isScrollPaused = time < scrollPauseUntil;
   const shouldAnimateDuringScroll = currentTheme === THEMES.LIGHT;
   const elapsed = lastAnimationTime === null ? 0 : time - lastAnimationTime;
@@ -768,6 +778,8 @@ function initTextReveals() {
 
   const selector = "h2, h3, h4, p, li, .card-link, .contact-meta, .contact-title, .contact-copy, .contact-cta, .about-me-flight-link";
   document.querySelectorAll(".pixel-page .section:not(.hero):not(.topic-showcase)").forEach((section) => {
+    // Visitors returning from an app should see all three choices immediately.
+    if (section === projectSection) return;
     section.querySelectorAll(selector).forEach((element) => {
       // A paragraph owns its inline formatting; don't animate descendants twice.
       if (element.parentElement.closest(selector) || element.closest('[aria-hidden="true"]')) return;
@@ -1207,18 +1219,18 @@ function handleResize() {
   updateSpaceshipVisibility();
   updateEarthPortalFocus();
   renderScene(sceneTime);
-  if (!useStaticPaperBackdrop()) animationFrameId = requestAnimationFrame(animate);
+  if (!useStaticBackdrop()) animationFrameId = requestAnimationFrame(animate);
 }
 
 function handlePointerMove(event) {
-  if (currentTheme !== THEMES.DARK || useStaticPaperBackdrop()) {
+  if (currentTheme !== THEMES.DARK || useStaticBackdrop()) {
     return;
   }
 
   const previous = pointerTrail[pointerTrail.length - 1] || pointer;
   const dx = event.clientX - previous.x;
   const dy = event.clientY - previous.y;
-  const hasMoved = Math.hypot(dx, dy) >= TRAIL_SAMPLE_DISTANCE;
+  const hasMoved = !pointer.active || Math.hypot(dx, dy) >= TRAIL_SAMPLE_DISTANCE;
 
   pointer = {
     active: true,
@@ -1227,6 +1239,7 @@ function handlePointerMove(event) {
   };
 
   if (hasMoved) {
+    if (projectSection && pointerTrail.length >= MAX_TRAIL_POINTS) pointerTrail.shift();
     pointerTrail.push({
       x: pointer.x,
       y: pointer.y,
@@ -2202,13 +2215,22 @@ window.addEventListener("resize", () => {
 window.addEventListener("scroll", positionPaperTooltip, { passive: true });
 window.addEventListener("pointermove", handlePointerMove, { passive: true });
 window.addEventListener("pointerleave", handlePointerLeave, { passive: true });
+if (projectSection) {
+  // A tap on a phone can arrive without a preceding pointermove.
+  window.addEventListener("pointerdown", handlePointerMove, { passive: true });
+  window.addEventListener("pointerup", event => {
+    if (event.pointerType !== "mouse") handlePointerLeave();
+  }, { passive: true });
+  window.addEventListener("pointercancel", handlePointerLeave, { passive: true });
+  document.documentElement.addEventListener("pointerleave", handlePointerLeave, { passive: true });
+}
 window.addEventListener("blur", handlePointerLeave);
 
 updateDeviceMode();
 resizeCanvas();
 applyTheme(getSavedTheme() || getDefaultTheme(), false);
-if (!useStaticPaperBackdrop()) animationFrameId = requestAnimationFrame(animate);
-if (historyPaper || studyCarousel) {
+if (!useStaticBackdrop()) animationFrameId = requestAnimationFrame(animate);
+if (historyPaper || studyCarousel || projectSection) {
   // The daytime backdrop needs one final draw once its cloud sprites load.
   window.addEventListener("load", () => {
     if (prefersReducedMotion) renderScene(sceneTime);
@@ -2217,6 +2239,7 @@ if (historyPaper || studyCarousel) {
     prefersReducedMotion = motionPreference.matches;
     paperCards.forEach(clearCardTilt);
     pointerTrail = [];
+    pointer.active = false;
     lastAnimationTime = null;
     handleResize();
   });

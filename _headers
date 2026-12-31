@@ -16,6 +16,18 @@
 /apps/gardens/previews/*
   Cache-Control: public, max-age=3600
 
+/css/app-theme.css
+  Cache-Control: public, max-age=3600
+
+/css/project-scenes.css
+  Cache-Control: public, max-age=3600
+
+/css/project-sky.css
+  Cache-Control: public, max-age=3600
+
+/js/app-theme.js
+  Cache-Control: public, max-age=3600
+
 /js/project-sky.js
   Cache-Control: public, max-age=86400
 
