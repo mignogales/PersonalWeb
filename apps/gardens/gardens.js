@@ -44,7 +44,16 @@
     if (modelFilter === 'original') return !garden.collection;
     return garden.collection === modelFilter;
   }
+  // Native lazy loading can fetch several screens of 960px previews at once.
+  const previews = 'IntersectionObserver' in window && new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      target.src = target.dataset.src;
+      previews.unobserve(target);
+    }
+  }, { rootMargin: '160px 0px' });
   function renderCards() {
+    if (previews) previews.disconnect();
     list.replaceChildren();
     const matching = gardens.filter(matchesModel);
     const filters = document.querySelector('.filters');
@@ -81,9 +90,11 @@
         const image = node('div', 'card-image');
         if (ready && garden.thumbnail) {
           const preview = node('img');
-          preview.src = root + garden.thumbnail;
+          preview.dataset.src = root + garden.thumbnail;
+          if (previews) previews.observe(preview);
+          else preview.src = preview.dataset.src;
           preview.alt = '';
-          preview.loading = 'lazy';
+          preview.decoding = 'async';
           preview.width = 960;
           preview.height = 640;
           image.append(preview);
@@ -154,7 +165,7 @@
   async function load() {
     const error = document.getElementById('load-error'); error.hidden = true;
     try {
-      const response = await fetch(root + 'catalog-vision.json', {cache:'no-cache'});
+      const response = await fetch(root + 'catalog-vision.json');
       if (!response.ok) throw new Error('Catalog unavailable');
       gardens = (await response.json()).gardens;
       if (!Array.isArray(gardens)) throw new Error('Invalid catalog');

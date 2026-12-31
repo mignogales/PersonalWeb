@@ -21,6 +21,8 @@ export function loginRedirect(request) {
 }
 
 export async function guardAppPage(request, app) {
+  // There is no session for the gateway to validate on a guest visit.
+  if (app === "italian" && !/(?:^|;\s*)personalweb_session=[^;\s]+/.test(request.headers.get("Cookie") || "")) return loginRedirect(request);
   const identity = await sharedIdentity(request);
   if (!identity) return loginRedirect(request);
   if (!identity.apps.includes(app)) return new Response("This account has no access to this app.", {

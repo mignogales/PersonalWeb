@@ -7,18 +7,18 @@ import { affluenzaHtml } from '../src/affluenza-views.js';
 const read = file => readFile(new URL('../' + file, import.meta.url), 'utf8');
 const assets = new Set((await read('publication/public-files.txt')).trim().split(/\r?\n/));
 
-test('three featured projects keep the other five accessible', async () => {
+test('three featured projects keep the other four accessible', async () => {
   const section = (await read('index.html')).split('id="running-projects"')[1].split('</section>')[0];
   const [featured, archive] = section.split('<details');
   assert.equal(featured.match(/running-project-card/g).length, 3);
   for (const href of ['/personal/affluenza', '/italian/', 'https://api.miguelnogales.com/auth/register/italian', '/apps/gardens/']) {
     assert.ok(featured.includes('href="' + href + '"'), href);
   }
-  for (const href of ['/apps/vocabulary/', '/apps/inkcheck/', '/apps/caso-cero/', '/calories/']) {
+  for (const href of ['/apps/vocabulary/', '/apps/inkcheck/', '/calories/']) {
     assert.ok(archive.includes('href="' + href + '"'), href);
   }
   assert.match(archive, /Office Scheduler/);
-  assert.equal(archive.match(/<dt>/g).length, 5);
+  assert.equal(archive.match(/<dt>/g).length, 4);
 });
 
 test('theme artwork and shared styles ship with their pages', async () => {
@@ -33,6 +33,7 @@ test('theme artwork and shared styles ship with their pages', async () => {
   for (const html of [affluenzaHtml, await read('Italian_submodule/index.html'), await read('apps/gardens/index.html'), await read('italian/index.html')]) {
     assert.ok(html.includes('/css/project-scenes.css'));
     assert.ok(html.includes('/css/project-sky.css'));
+    assert.ok(html.includes('/js/project-sky.js'));
     assert.ok(html.includes('<body class="project-sky">'));
   }
   assert.ok(assets.has('css/project-scenes.css'));

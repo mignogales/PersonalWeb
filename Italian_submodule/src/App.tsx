@@ -10,20 +10,18 @@ import {
   Settings2,
   Target,
   Trophy,
-  User,
 } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { allItems, buildQueue, fallbackQueue, tenseOptions, verbBank } from "./lib/questions";
 import { isAcceptedAnswer } from "./lib/normalize";
 import {
-  getFormProgress,
   loadUserProgress,
   loadUserProgressRemote,
   markAttempt,
   saveUserProgress,
 } from "./lib/progress";
 import { getLearningStats } from "./lib/stats";
-import { loadActiveUser, loadUsers, logout, upsertUserRemote } from "./lib/users";
+import { loadActiveUser, logout, upsertUserRemote } from "./lib/users";
 import { ApiError } from "./lib/api";
 import type { BreakdownStat } from "./lib/stats";
 import type { AttemptRecord, Mode, PracticeItem, ProgressState, UserProfile } from "./types";
@@ -49,7 +47,6 @@ type SyncStatus = "loading" | "ready" | "offline" | "expired";
 
 function App() {
   const [user, setUser] = useState<UserProfile | null>(() => loadActiveUser());
-  const [users, setUsers] = useState<UserProfile[]>(() => loadUsers());
   const [progress, setProgress] = useState<ProgressState>(() =>
     user ? loadUserProgress(user.name) : loadUserProgress("guest"),
   );
@@ -58,7 +55,7 @@ function App() {
   const [tense, setTense] = useState(tenseOptions[0] ?? "presente");
   const [showOptions, setShowOptions] = useState(false);
   const [dailyTenses, setDailyTenses] = useState<string[]>(() => loadDailyTenses());
-  const [queue, setQueue] = useState<PracticeItem[]>(() => fallbackQueue("daily"));
+  const [queue, setQueue] = useState<PracticeItem[]>([]);
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState("");
   const [feedback, setFeedback] = useState<"correct" | "wrong" | null>(null);
@@ -77,7 +74,6 @@ function App() {
 
   const current = queue[index];
   const completed = index >= queue.length;
-  const stats = useMemo(() => getLearningStats(progress), [progress]);
 
   useEffect(() => {
     if (!user) return;
@@ -122,12 +118,11 @@ function App() {
 
   useEffect(() => {
     localStorage.setItem(DAILY_TENSES_KEY, JSON.stringify(dailyTenses));
-    startRound(mode, tense, dailyTenses);
+    if (user) startRound(mode, tense, dailyTenses);
   }, [mode, tense, user, dailyTenses]);
 
   async function handleLogin(name: string, password: string, register: boolean) {
     const selected = await upsertUserRemote(name, password, register);
-    setUsers(loadUsers());
     setProgress(loadUserProgress(selected.name));
     setUser(selected);
     setView("practice");
@@ -198,13 +193,21 @@ function App() {
     setDailyTenses(tenseOptions);
   }
 
-    if (!user) {
-      return <LoginScreen users={users} onLogin={handleLogin} />;
+  // Shared sign-in is handled by the gateway. Never flash a second login
+  // form or an empty completed round while the first queue is being built.
+  if (!user || !queue.length) {
+    return (
+      <main className="app-viewport">
+        <div className="login-shell mx-auto flex max-w-md flex-col justify-center">
+          <header role="status">Preparing your sprint…</header>
+        </div>
+      </main>
+    );
   }
 
   const roundProgress = queue.length ? Math.min(100, (index / queue.length) * 100) : 0;
   const bankCount = verbBank.length;
-  const formCount = verbBank.reduce((total, verb) => total + verb.forms.length, 0);
+  const formCount = allItems.length;
 
   return (
     <main className="app-viewport text-slate-950">
@@ -258,7 +261,7 @@ function App() {
         </div>
 
         {view === "stats" ? (
-          <StatsPanel formCount={formCount} progress={progress} stats={stats} />
+          <StatsPanel formCount={formCount} progress={progress} />
         ) : (
           <>
             <section className="mode-controls grid grid-cols-4 gap-2">
@@ -471,104 +474,17 @@ function App() {
   );
 }
 
-function LoginScreen({ users, onLogin }: { users: UserProfile[]; onLogin: (name: string, password: string, register: boolean) => Promise<void> }) {
-  const [name, setName] = useState("");
-  const cleanName = name.trim();
-  const [password, setPassword] = useState("");
-  const [register, setRegister] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!cleanName || busy) return;
-    setBusy(true);
-    setError("");
-    try { await onLogin(cleanName, password, register); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to sign in. Please retry."); }
-    finally { setBusy(false); }
-  }
-
-  return (
-    <main className="app-viewport text-slate-950">
-      <div className="login-shell mx-auto flex h-full w-full max-w-md flex-col justify-center gap-4">
-        <header>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-700">Italian Verb Sprint</p>
-          <h1 className="mt-2 text-4xl font-black leading-none">{register ? "Save your progress" : "Welcome back"}</h1>
-          <p className="mt-3 text-sm text-slate-600">Sign in on any device to continue practicing. If you practiced here before, create an account with the same name to keep your progress.</p>
-        </header>
-
-        <form onSubmit={submit} className="rounded-lg border border-slate-200 bg-white p-5 shadow-soft">
-          <label className="text-sm font-bold text-slate-600" htmlFor="name">
-            Name
-          </label>
-          <div className="mt-2 flex items-center gap-2 rounded-lg border-2 border-slate-200 px-3 focus-within:border-teal-700">
-            <User className="h-5 w-5 text-teal-700" />
-            <input
-              id="name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              autoComplete="username"
-              maxLength={60}
-              required
-              placeholder="Miguel"
-              className="min-h-14 flex-1 bg-transparent text-xl font-black outline-none"
-            />
-          </div>
-          <label className="mt-4 block text-sm font-bold text-slate-600" htmlFor="password">Password</label>
-          <input id="password" type="password" required minLength={10} maxLength={256}
-            autoComplete={register ? "new-password" : "current-password"} value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className="mt-2 min-h-12 w-full rounded-lg border-2 border-slate-200 px-3 outline-none focus:border-teal-700" />
-          {register && <p className="mt-2 text-xs text-slate-500">At least 10 characters. Save it in your password manager.</p>}
-          {error && <p role="alert" className="mt-3 text-sm font-bold text-red-700">{error}</p>}
-          <button
-            type="submit"
-            disabled={!cleanName || password.length < 10 || busy}
-            className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 text-lg font-black text-white disabled:opacity-50"
-          >
-            {busy ? "Connecting…" : register ? "Create account" : "Sign in"}
-            <ArrowRight className="h-5 w-5" />
-          </button>
-          <button type="button" disabled={busy} onClick={() => { setRegister(!register); setError(""); }} className="mt-4 w-full text-sm font-bold text-teal-700">
-            {register ? "Already registered? Sign in" : "New here? Create account"}
-          </button>
-        </form>
-
-        {users.length > 0 && (
-          <section className="space-y-2">
-            <p className="text-sm font-bold text-slate-600">Names on this device</p>
-            <div className="grid gap-2">
-              {users.map((profile) => (
-                <button
-                  key={profile.name.toLocaleLowerCase()}
-                  onClick={() => setName(profile.name)}
-                  className="flex min-h-12 items-center justify-between rounded-lg border border-slate-200 bg-white px-4 text-left font-bold shadow-sm"
-                >
-                  <span>{profile.name}</span>
-                  <ArrowRight className="h-4 w-4 text-teal-700" />
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-      </div>
-    </main>
-  );
-}
-
 function StatsPanel({
   formCount,
   progress,
-  stats,
 }: {
   formCount: number;
   progress: ProgressState;
-  stats: ReturnType<typeof getLearningStats>;
 }) {
+  const stats = useMemo(() => getLearningStats(progress), [progress]);
   const weakest = allItems
-    .map((item) => ({ item, form: getFormProgress(progress, item.id) }))
-    .filter(({ form }) => form.attempts > 0)
+    .filter((item) => progress.forms[item.id]?.attempts > 0)
+    .map((item) => ({ item, form: progress.forms[item.id] }))
     .sort((a, b) => a.form.mastery - b.form.mastery || b.form.attempts - a.form.attempts)
     .slice(0, 4);
 

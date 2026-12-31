@@ -9,9 +9,11 @@
   />
   <title>Miguel Nogales | PhD Student in AI</title>
   <link rel="icon" type="image/png" href="assets/research/misc/favicon.png" />
+  <link rel="preload" href="/assets/fonts/VT323-Regular.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="apple-touch-icon" href="assets/research/misc/favicon.png" />
   <link rel="stylesheet" href="css/style.css?v=side-projects-20261230" />
   <link rel="stylesheet" href="/css/project-scenes.css?v=20261230" />
+  <noscript><style>.research-preview { display: none; } .research-card noscript { display: contents; }</style></noscript>
 </head>
 <body class="pixel-page">
   <canvas id="starfield" aria-hidden="true"></canvas>
@@ -158,7 +160,8 @@
 
       <div class="research-grid">
         <a class="panel research-card topic-tsfm" href="pages/research/tsfm.html">
-          <img src="assets/research/paper-images/tsfm/time_series_header.png" alt="" aria-hidden="true" />
+          <img class="research-preview" decoding="async" data-src="assets/research/paper-images/tsfm/time_series_header.png" alt="" aria-hidden="true" />
+          <noscript><img src="assets/research/paper-images/tsfm/time_series_header.png" alt="" aria-hidden="true" /></noscript>
           <div>
             <p class="meta">Current research</p>
             <h3>Time Series Foundation Models</h3>
@@ -173,7 +176,7 @@
         <a class="panel research-card topic-derma" href="pages/research/derma.html">
           <picture style="display: contents">
             <source hidden media="(480px < width <= 700px)" srcset="assets/research/paper-images/derma/dermoscopy-preview-tall.webp" />
-            <img src="assets/research/paper-images/derma/dermoscopy-preview.webp" alt="" aria-hidden="true" />
+            <img loading="lazy" decoding="async" fetchpriority="low" src="assets/research/paper-images/derma/dermoscopy-preview.webp" alt="" aria-hidden="true" />
           </picture>
           <div>
             <p class="meta">Medical imaging</p>
@@ -187,7 +190,8 @@
         </a>
 
         <a class="panel research-card topic-llm" href="pages/research/llm-efficiency.html">
-          <img src="assets/research/paper-images/llm-efficiency/dynamax.png" alt="" aria-hidden="true" />
+          <img class="research-preview" decoding="async" data-src="assets/research/paper-images/llm-efficiency/dynamax.png" alt="" aria-hidden="true" />
+          <noscript><img src="assets/research/paper-images/llm-efficiency/dynamax.png" alt="" aria-hidden="true" /></noscript>
           <div>
             <p class="meta">Efficient AI</p>
             <h3>LLM Efficiency</h3>
@@ -202,7 +206,7 @@
         <a class="panel research-card topic-pa" href="pages/research/power-amplifiers.html">
           <picture style="display: contents">
             <source hidden media="(480px < width <= 700px)" srcset="assets/research/paper-images/pa/predistortion-preview-tall.webp" />
-            <img src="assets/research/paper-images/pa/predistortion-preview.webp" alt="" aria-hidden="true" />
+            <img loading="lazy" decoding="async" fetchpriority="low" src="assets/research/paper-images/pa/predistortion-preview.webp" alt="" aria-hidden="true" />
           </picture>
           <div>
             <p class="meta">Telecommunications</p>
@@ -226,8 +230,8 @@
       <div class="project-grid">
         <article class="panel project-card">
           <img
-            class="institution-logo"
-            src="assets/research/logos_institutions/press-usi-immagini-logo.png"
+            class="institution-logo" loading="lazy" decoding="async"
+            loading="lazy" decoding="async" src="assets/research/logos_institutions/press-usi-immagini-logo.png"
             alt="Università della Svizzera italiana logo"
           />
           <h3>PhD in Artificial Intelligence</h3>
@@ -246,8 +250,8 @@
 
         <article class="panel project-card">
           <img
-            class="institution-logo"
-            src="assets/research/logos_institutions/politecnico-di-milano-logo-png_seeklogo-110447.png"
+            class="institution-logo" loading="lazy" decoding="async"
+            loading="lazy" decoding="async" src="assets/research/logos_institutions/politecnico-di-milano-logo-png_seeklogo-110447.png"
             alt="Politecnico di Milano logo"
           />
           <h3>Master's in Computer Science</h3>
@@ -267,8 +271,8 @@
 
         <article class="panel project-card">
           <img
-            class="institution-logo"
-            src="assets/research/logos_institutions/universidad-de-sevilla-logo-png_seeklogo-186446.png"
+            class="institution-logo" loading="lazy" decoding="async"
+            loading="lazy" decoding="async" src="assets/research/logos_institutions/universidad-de-sevilla-logo-png_seeklogo-186446.png"
             alt="Universidad de Sevilla logo"
           />
           <h3>Master's in Telecommunications Engineering</h3>
@@ -333,10 +337,9 @@
       </div>
 
       <details class="project-archive">
-        <summary>5 more projects</summary>
+        <summary>4 more projects</summary>
         <dl>
           <div><dt><a href="/apps/vocabulary/">Parole ↗</a></dt><dd>A shared Italian vocabulary notebook · Sign in</dd></div>
-          <div><dt><a href="/apps/caso-cero/" aria-label="Play Caso Cero">Caso Cero ↗</a></dt><dd>A detective game in Spanish and English</dd></div>
           <div><dt><a href="/apps/inkcheck/">Inkcheck ↗</a></dt><dd>Compare drafts in your browser</dd></div>
           <div><dt><a href="/calories/">Calorie &amp; Weight Tracker ↗</a></dt><dd>A food diary with voice input · Sign in</dd></div>
           <div><dt>Office Scheduler</dt><dd>A shared calendar for office days · In development</dd></div>
@@ -421,7 +424,7 @@
             <span></span>
           </span>
           <span class="contact-feature-logo" aria-hidden="true">
-            <img src="assets/research/logos_profiles/gmlg_logo.png" alt="" />
+            <img loading="lazy" decoding="async" src="assets/research/logos_profiles/gmlg_logo.png" alt="" />
           </span>
           <span class="contact-meta">Affiliation</span>
           <span class="contact-title">Graph Machine Learning Group</span>
@@ -432,7 +435,7 @@
         <div class="contact-link-grid">
           <a class="contact-link" href="https://scholar.google.com/citations?hl=en&user=fswn8KQAAAAJ" target="_blank" rel="noopener noreferrer">
             <span class="contact-mark" aria-hidden="true">
-              <img src="assets/research/logos_profiles/Google_Scholar_logo.svg.png" alt="" />
+              <img loading="lazy" decoding="async" src="assets/research/logos_profiles/Google_Scholar_logo.svg.png" alt="" />
             </span>
             <span class="contact-meta">Publications</span>
             <span class="contact-title">Google Scholar</span>
@@ -440,7 +443,7 @@
           </a>
           <a class="contact-link" href="https://github.com/mignogales" target="_blank" rel="noopener noreferrer">
             <span class="contact-mark" aria-hidden="true">
-              <img src="assets/research/logos_profiles/Octicons-mark-github.svg" alt="" />
+              <img loading="lazy" decoding="async" src="assets/research/logos_profiles/Octicons-mark-github.svg" alt="" />
             </span>
             <span class="contact-meta">Code</span>
             <span class="contact-title">GitHub</span>
@@ -448,7 +451,7 @@
           </a>
           <a class="contact-link" href="https://www.linkedin.com/in/miguel-nogales/" target="_blank" rel="noopener noreferrer">
             <span class="contact-mark" aria-hidden="true">
-              <img src="assets/research/logos_profiles/LinkedIn_icon.svg.png" alt="" />
+              <img loading="lazy" decoding="async" src="assets/research/logos_profiles/LinkedIn_icon.svg.png" alt="" />
             </span>
             <span class="contact-meta">Profile</span>
             <span class="contact-title">LinkedIn</span>
@@ -463,6 +466,6 @@
     <p>&copy; <span id="year"></span> Miguel Nogales. Built with semantic HTML, CSS, and JavaScript. (completely vibecoded)</p>
   </footer>
 
-  <script src="js/script.js?v=side-projects-20261230"></script>
+  <script src="js/script.js?v=sky-20261231"></script>
 </body>
 </html>

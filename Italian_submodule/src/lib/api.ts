@@ -22,7 +22,12 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}, token 
     ...init, headers, cache: "no-store", signal: AbortSignal.timeout(15000),
   });
   const data = await response.json().catch(() => ({}));
-  if (response.status === 409) location.reload();
+  // A concurrent save returns a snapshot for syncProgress to merge. Only
+  // account changes require a fresh session and a full page load.
+  if (response.status === 409 && !(path === "/progress" && Number.isInteger(data?.revision) && data?.progress)) {
+    location.reload();
+    throw new Error("Account changed");
+  }
   if (!response.ok) throw new ApiError(response.status, data, data.error || `Sync unavailable (${response.status})`);
   return data as T;
 }

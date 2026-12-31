@@ -25,7 +25,7 @@ from pi_gateway import Gateway as BaseGateway, ThreadingHTTPServer
 import shared_auth as auth
 import auth_forms
 import sprint_signup as sprint
-from affluenza import summarize as affluenza_summary
+from gym_summary import current_summary as affluenza_summary, warm_gym_summary
 
 CALORIE_DB = Path.home() / "CalorieTracking/data/calorie_tracker.sqlite3"
 NIGHTWATCH_DB = Path.home() / ".local/share/nightwatch/nightwatch.sqlite3"
@@ -423,4 +423,5 @@ class Gateway(BaseGateway):
 
 
 if __name__ == "__main__":
+    warm_gym_summary()
     ThreadingHTTPServer(("127.0.0.1", int(os.environ.get("PORT", "8090"))), Gateway).serve_forever()

@@ -236,28 +236,6 @@
 [data-app="italian"] .app-footer { font-size: .9rem; }
 [data-app="italian"] .app-header h1 { font-size: 1.9rem; line-height: 1; }
 
-/* Caso Cero keeps its room colors and sprites; the chrome joins the site. */
-[data-app="caso"] :is(.topbar, .case-heading, .clue-panel, .board-panel, .suspect-dock) {
-  background: var(--pixel-panel); color: var(--pixel-ink); border-color: var(--pixel-accent);
-}
-[data-app="caso"] :is(.clue-panel, .board-panel) { box-shadow: 5px 5px 0 var(--pixel-shadow); }
-[data-app="caso"] :is(.brand, .rules-link, .status-dot) { color: var(--pixel-ink); font-size: 1.05rem; }
-[data-app="caso"] :is(.lede, .clue-list p, .victim-note p) { font-size: 1rem; }
-[data-app="caso"] :is(.button, .language-switch, .eyebrow, .clue-list strong) { font-size: 1.1rem; }
-[data-app="caso"] :is(.button-dark, .button-accent) { background: var(--pixel-button); color: #fff; }
-[data-app="caso"] .victim-note { background: var(--pixel-soft); }
-[data-app="caso"][data-theme="dark"] { --red: #ff8d93; --red-dark: #ffb2b6; }
-
-/* The desktop game fills the space below the shared bar, including its dock. */
-@media (min-width: 941px) and (min-height: 651px) {
-  [data-app="caso"] .app-shell {
-    height: calc(100dvh - var(--app-theme-bar-height));
-  }
-  [data-app="caso"] .crime-board.board-normal {
-    min-width: calc(var(--board-size) * 24px);
-  }
-}
-
 @media (max-width: 600px) {
   [data-app] .app-theme-bar { padding-inline: 16px; }
   [data-app="personal"] .topbar { flex-wrap: wrap; }

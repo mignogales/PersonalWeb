@@ -5,6 +5,19 @@
 
 /assets/fonts/VT323-Regular.ttf
   Access-Control-Allow-Origin: https://api.miguelnogales.com
+  Cache-Control: public, max-age=604800
+
+/assets/apps/*
+  Cache-Control: public, max-age=3600
+
+/assets/research/misc/cloud*.png
+  Cache-Control: public, max-age=86400
+
+/apps/gardens/previews/*
+  Cache-Control: public, max-age=3600
+
+/js/project-sky.js
+  Cache-Control: public, max-age=86400
 
 /apps/gardens/buildings/*
   ! Referrer-Policy

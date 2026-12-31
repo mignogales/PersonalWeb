@@ -13,7 +13,7 @@ try {
     await writeFile(join(dir, `${name}.mjs`), ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText);
   }
   const { mergeProgress, loadUserProgressRemote, loadUserProgress, saveUserProgress } = await import(join(dir, 'progress.mjs'));
-  const { setSession } = await import(join(dir, 'api.mjs'));
+  const { setSession, apiRequest } = await import(join(dir, 'api.mjs'));
   const empty = () => ({ forms: {}, currentStreak: 0, bestStreak: 0, practicedDays: [], attemptHistory: [] });
   const progress = (attempts) => ({ ...empty(), forms: { verb: { attempts, correct: attempts, lastPracticed: '2026-09-07T00:00:00Z', mastery: 50, streak: attempts, intervalDays: 1, dueAt: '2026-09-08T00:00:00Z' } } });
   const storage = () => { const map = new Map(); return { getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, value), removeItem: key => map.delete(key) }; };
@@ -74,5 +74,10 @@ try {
   conflict = true;
   await loadUserProgressRemote('Miguel');
   assert.equal(server.progress.forms.verb.attempts, 12, '409 conflict preserves both writes');
+  let reloads = 0;
+  globalThis.location = { reload() { reloads++; } };
+  globalThis.fetch = async () => Response.json({ error: 'Account changed' }, { status: 409 });
+  await assert.rejects(apiRequest('/progress'), /Account changed/);
+  assert.equal(reloads, 1);
   console.log('PASS: legacy import, two devices, offline merge, lost-response replay, later edits, and refresh');
 } finally { await rm(dir, { recursive: true, force: true }); }

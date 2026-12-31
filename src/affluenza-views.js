@@ -1,8 +1,11 @@
 // Public gym dashboard; all assets are bundled inside the Worker.
 export const affluenzaHtml = `<!doctype html>
-<html lang="en" data-app="gym"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>USI Gym · Miguel Nogales</title><link rel="icon" href="/assets/research/misc/favicon.png"><link rel="stylesheet" href="/personal/affluenza.css"><script src="/personal/affluenza.js" defer></script><link rel="stylesheet" href="/css/app-theme.css?v=20260930">
+<html lang="en" data-app="gym"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="preload" as="font" href="/assets/fonts/VT323-Regular.ttf" type="font/ttf" crossorigin>
+    <link rel="preload" as="fetch" href="/api/personal/affluenza" crossorigin>
+    <title>USI Gym · Miguel Nogales</title><link rel="icon" href="/assets/research/misc/favicon.png"><link rel="stylesheet" href="/personal/affluenza.css"><script src="/personal/affluenza.js?v=20261231" defer></script><link rel="stylesheet" href="/css/app-theme.css?v=20260930">
     <link rel="stylesheet" href="/css/project-scenes.css?v=20261230">
-    <link rel="stylesheet" href="/css/project-sky.css?v=20261231"><script src="/js/app-theme.js?v=20261230"></script></head>
+    <link rel="stylesheet" href="/css/project-sky.css?v=20261231-motion">
+    <script defer src="/js/project-sky.js?v=20261231"></script><script src="/js/app-theme.js?v=20261230"></script></head>
 <body class="project-sky"><header><a class="brand" href="/"><span class="project-scene gym-scene" aria-hidden="true"></span> USI Gym</a><nav aria-label="Gym navigation"><a href="https://sport.usi.ch/it/lugano" target="_blank" rel="noopener noreferrer">USI Sport ↗</a></nav></header>
 <main><div class="heading"><div><p class="eyebrow">LUGANO / SALA FITNESS</p><h1>When’s the gym <em>quiet?</em></h1><p class="intro">Compare the latest reading with the last 30 days and today’s forecast.</p></div><div class="heading-side"><span class="location">USI · Campus Est</span><span>06:00–24:00 · open daily</span><button id="refresh" type="button">↻ Refresh readings</button></div></div>
 <p id="status" class="status" role="status">Loading gym readings…</p>
@@ -115,7 +118,7 @@ async function refresh() {
   if ($('refresh').disabled) return;
   $('refresh').disabled = true;
   try {
-    const response = await fetch('/api/personal/affluenza', { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+    const response = await fetch('/api/personal/affluenza', { signal: AbortSignal.timeout(20000) });
     if (!response.ok) throw new Error('Gym readings are temporarily unavailable. Try Refresh shortly.');
     const result = await response.json();
     if (!Array.isArray(result.daily) || !Array.isArray(result.profile) || !Array.isArray(result.hourly)) throw new Error('The gym returned an invalid response.');

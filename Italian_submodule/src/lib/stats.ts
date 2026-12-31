@@ -1,6 +1,5 @@
 import type { AttemptRecord, ProgressState } from "../types";
 import { allItems } from "./questions";
-import { getFormProgress } from "./progress";
 
 export interface BreakdownStat {
   key: string;
@@ -51,8 +50,8 @@ export function getLearningStats(progress: ProgressState): LearningStats {
   const regularityGroups = new Map<string, MutableBreakdown>();
 
   for (const item of allItems) {
-    const form = getFormProgress(progress, item.id);
-    if (form.attempts === 0) continue;
+    const form = progress.forms[item.id];
+    if (!form?.attempts) continue;
 
     addToGroup(verbGroups, item.verbId, item.lemma, form.attempts, form.correct);
     addToGroup(tenseGroups, item.tense, item.tense, form.attempts, form.correct);

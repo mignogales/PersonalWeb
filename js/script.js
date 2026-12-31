@@ -1250,6 +1250,19 @@ const aboutMePortalSection = document.querySelector(".about-me-portal-section");
 const paperCards = document.querySelectorAll(".paper-card");
 const researchCards = document.querySelectorAll(".research-card");
 
+// Keep the full-resolution figures off the initial load and direct project jumps.
+const nearResearch = 'IntersectionObserver' in window && new IntersectionObserver(entries => {
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) continue;
+    target.src = target.dataset.src;
+    nearResearch.unobserve(target);
+  }
+}, { rootMargin: '320px 0px' });
+document.querySelectorAll('.research-preview[data-src]').forEach(image => {
+  if (nearResearch) nearResearch.observe(image);
+  else image.src = image.dataset.src;
+});
+
 if (navToggle) {
   navToggle.addEventListener("click", () => {
     const isOpen = document.body.classList.toggle("nav-open");

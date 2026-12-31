@@ -4,15 +4,21 @@
     @media (prefers-reduced-motion: no-preference) {
       .twinkle { animation: shimmer 2.8s ease-in-out infinite alternate }
     }
-    @keyframes shimmer { from {opacity:.55} to {opacity:1} }
+    @keyframes shimmer { from {opacity:.17} to {opacity:1} }
   </style>
   <defs>
+    <radialGradient id="halo">
+      <stop stop-color="#b9ddff" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#8fc7ff" stop-opacity="0"/>
+    </radialGradient>
     <path id="small" d="M-1 0h3v1h-3zM0-1h1v3h-1z"/>
     <g id="large">
+      <circle r="11" fill="url(#halo)"/>
       <path d="M0 0h1v1h-1zM-2 0h1v1h-1zM2 0h1v1h-1zM0-2h1v1h-1zM0 2h1v1h-1z"/>
       <path fill="#8fc7ff" opacity=".46" d="M-3 0h1v1h-1zM3 0h1v1h-1zM0-3h1v1h-1zM0 3h1v1h-1z"/>
     </g>
     <g id="giant">
+      <circle r="19" fill="url(#halo)"/>
       <path d="M-3-1h6v2h-6zM-1-3h2v6h-2z"/>
       <path fill="#8fc7ff" opacity=".46" d="M-5 0h1v1h-1zM5 0h1v1h-1zM0-5h1v1h-1zM0 5h1v1h-1z"/>
     </g>

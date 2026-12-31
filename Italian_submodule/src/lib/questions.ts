@@ -1,6 +1,5 @@
 import verbs from "../data/verbs.json";
 import type { Mode, PracticeItem, ProgressState, VerbEntry } from "../types";
-import { getFormProgress } from "./progress";
 
 export const verbBank = verbs as VerbEntry[];
 
@@ -10,7 +9,10 @@ const frequencyWeightByVerb = new Map(
 
 export const allItems: PracticeItem[] = verbBank.flatMap((verb) =>
   verb.forms.map((form, index) => ({
-    ...form,
+    tense: form.tense,
+    person: form.person,
+    genderNumber: form.genderNumber,
+    accepted: form.accepted,
     id: `${verb.id}:${form.tense}:${form.person}:${form.genderNumber ?? "plain"}:${index}`,
     verbId: verb.id,
     lemma: verb.lemma,
@@ -35,14 +37,17 @@ export function buildQueue(
   if (mode === "tense" && tense) candidates = candidates.filter((item) => item.tense === tense);
   if (mode === "weakness") {
     candidates = candidates.filter((item) => {
-      const form = getFormProgress(progress, item.id);
+      const form = progress.forms[item.id];
+      if (!form) return false;
       const accuracy = form.attempts === 0 ? 1 : form.correct / form.attempts;
       return form.attempts > 0 && (accuracy < 0.75 || form.mastery < 60 || Date.parse(form.dueAt) <= now);
     });
   }
 
   return buildWeightedQueue(candidates, mode === "daily" ? 20 : 30, mode !== "weakness", (item) => {
-    const form = getFormProgress(progress, item.id);
+    const form = progress.forms[item.id];
+    // Unseen forms are due, with the default weakness and freshness scores.
+    if (!form) return 40 + 18 + 25;
     const isDue = Date.parse(form.dueAt) <= now ? 40 : 0;
     const weakness = form.attempts ? (1 - form.correct / form.attempts) * 55 : 18;
     const freshness = form.lastPracticed ? Math.min(25, (now - Date.parse(form.lastPracticed)) / 86_400_000) : 25;
@@ -59,6 +64,7 @@ export function fallbackQueue(mode: Mode, tense?: string, dailyTenses: string[] 
 }
 
 function filterByTenses(items: PracticeItem[], selectedTenses: string[]): PracticeItem[] {
+  if (selectedTenses === tenseOptions) return items;
   const selected = new Set(selectedTenses);
   return items.filter((item) => selected.has(item.tense));
 }
@@ -77,21 +83,26 @@ function buildWeightedQueue(
     else byVerb.set(item.verbId, [item]);
   }
 
+  const needExtras = byVerb.size < limit;
   const rankedVerbs = Array.from(byVerb.entries())
     .map(([verbId, forms]) => {
-      const rankedForms = forms
-        .map((item) => {
-          const priority = learningPriority(item);
-          return { item, priority, score: priority / 18 + gumbelNoise() };
-        })
-        .sort((a, b) => b.score - a.score);
-      const best = rankedForms[0];
+      // Only the best form per verb is used in a normal round.
+      let best = forms[0], priority = 0, high = -Infinity;
+      for (const item of forms) {
+        const weight = learningPriority(item);
+        const score = weight / 18 + gumbelNoise();
+        if (score > high) {
+          best = item;
+          priority = weight;
+          high = score;
+        }
+      }
       const frequencyWeight = useFrequency ? (frequencyWeightByVerb.get(verbId) ?? 0.25) : 1;
 
       return {
-        best: best.item,
-        remaining: rankedForms.slice(1).map(({ item }) => item),
-        score: best.priority / 25 + Math.log(frequencyWeight) + gumbelNoise(),
+        best,
+        remaining: needExtras ? forms.filter(item => item !== best) : [],
+        score: priority / 25 + Math.log(frequencyWeight) + gumbelNoise(),
       };
     })
     .sort((a, b) => b.score - a.score);
