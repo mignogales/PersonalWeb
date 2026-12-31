@@ -5,17 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta
     name="description"
-    content="Academic and professional portfolio for Miguel Nogales, PhD Student in AI at Università della Svizzera italiana, IDSIA, and the Graph Machine Learning Group."
+    content="Miguel Nogales, PhD student at USI and IDSIA in Lugano. Research on time series forecasting and efficient inference, selected papers, projects and CV."
   />
-  <title>Miguel Nogales | PhD Student in AI</title>
+  <title>Miguel Nogales | AI Research &amp; Time Series Forecasting</title>
+  <link rel="canonical" href="https://personal.miguelnogales.com/" />
+  <meta property="og:title" content="Miguel Nogales | AI Research &amp; Time Series Forecasting" />
+  <meta property="og:description" content="PhD student at USI and IDSIA in Lugano. I work on time series foundation models, forecasting and efficient inference." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://personal.miguelnogales.com/" />
+  <meta property="og:image" content="https://personal.miguelnogales.com/assets/research/misc/miguel-professional.jpg" />
+  <meta property="og:image:alt" content="Miguel Nogales" />
   <link rel="icon" type="image/png" href="assets/research/misc/favicon.png" />
   <link rel="preload" href="/assets/fonts/VT323-Regular.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="apple-touch-icon" href="assets/research/misc/favicon.png" />
-  <link rel="stylesheet" href="css/style.css?v=side-projects-20261230" />
+  <link rel="stylesheet" href="css/style.css?v=portfolio-20261231" />
   <link rel="stylesheet" href="/css/project-scenes.css?v=20261230" />
   <noscript><style>.research-preview { display: none; } .research-card noscript { display: contents; }</style></noscript>
 </head>
-<body class="pixel-page">
+<body class="pixel-page portfolio-page">
   <canvas id="starfield" aria-hidden="true"></canvas>
   <button class="spaceship" type="button" aria-label="Boost spaceship">
     <img
@@ -43,36 +50,6 @@
       aria-hidden="true"
     />
   </button>
-  <button
-    class="music-toggle"
-    type="button"
-    aria-label="Play Starbyte Run"
-    aria-pressed="false"
-    title="Play Starbyte Run"
-  >
-    <img
-      class="music-toggle-icon"
-      src="assets/research/misc/moon.png"
-      alt=""
-      aria-hidden="true"
-    />
-  </button>
-  <button
-    class="theme-toggle"
-    type="button"
-    aria-label="Switch to dark theme"
-    aria-pressed="false"
-    title="Switch to dark theme"
-  >
-    <img
-      class="theme-toggle-icon"
-      src="assets/research/misc/moon.png"
-      alt=""
-      aria-hidden="true"
-    />
-  </button>
-  <button class="typing-sound-toggle" type="button" aria-label="Keyboard sounds"
-    aria-pressed="false" title="Enable keyboard sounds" hidden>KEYS OFF</button>
   <a class="earth-portal" href="pages/about-me.html" aria-label="Open About Me">
     <img src="assets/research/misc/sun.png" alt="" aria-hidden="true" />
   </a>
@@ -91,14 +68,19 @@
       </button>
 
       <ul class="nav-links">
-        <li><a href="#about">About</a></li>
         <li><a href="#research">Research</a></li>
         <li><a href="#education">Education</a></li>
-        <li><a href="#running-projects">Apps</a></li>
+        <li><a href="#running-projects">Projects</a></li>
         <li><a href="#projects">Experience</a></li>
         <li><a href="#about-me-portal">About me</a></li>
+        <li><a href="pages/cv.html">CV</a></li>
         <li><a href="#contact">Contact</a></li>
+        <li>
+          <button class="typing-sound-toggle" type="button" aria-label="Keyboard sounds"
+            aria-pressed="false" title="Enable keyboard sounds" hidden>KEYS OFF</button>
+        </li>
       </ul>
+      <div class="nav-tools"></div>
     </nav>
   </header>
 
@@ -107,19 +89,21 @@
       <div class="panel hero-panel">
         <img
           class="hero-profile-photo"
-          src="assets/research/misc/me.png"
+          src="assets/research/misc/miguel-professional.jpg"
+          fetchpriority="high"
           alt="Miguel Nogales"
         />
         <p class="eyebrow">Università della Svizzera italiana · IDSIA USI-SUPSI</p>
         <h1>Miguel Nogales</h1>
-        <p class="role">PhD Student in Artificial Intelligence</p>
+        <p class="role">PhD student in artificial intelligence</p>
         <p class="tagline">
-          Researching foundation models for time series, with a background in artificial intelligence, telecommunications engineering, and signal processing.
+          I work on time series foundation models, with a focus on forecasting and efficient inference.
         </p>
         <div class="hero-actions" aria-label="Primary links">
-          <a class="button primary" href="#research">View Research</a>
-          <a class="button secondary" href="pages/cv.html">CV</a>
+          <a class="button primary" href="pages/cv.html">View CV</a>
+          <a class="button secondary" href="#research">Research</a>
           <a class="button secondary" href="mailto:miguel.nogales@usi.ch">Email</a>
+          <a class="button secondary" href="https://github.com/mignogales" target="_blank" rel="noopener noreferrer">GitHub</a>
           <a class="button secondary" href="https://www.linkedin.com/in/miguel-nogales/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
         </div>
       </div>
@@ -128,34 +112,28 @@
     <section id="about" class="section">
       <div class="section-heading">
         <p class="eyebrow">About</p>
-        <h2>AI research across graphs, time, and structured data</h2>
+        <h2>From signal processing to forecasting</h2>
       </div>
 
       <div class="panel">
         <p>
-          I am a <span class="about-highlight">PhD Student</span> in the Faculty of Informatics at
-          <span class="about-highlight">Università della Svizzera italiana</span> (Lugano, Switzerland 🇨🇭)
-          and the Dalle Molle Institute for Artificial Intelligence,
-          <span class="about-highlight">IDSIA USI-SUPSI</span>. I am part
-          of the <span class="about-highlight">Graph Machine Learning Group</span>, where my research studies mainly the application of
-          <span class="about-highlight">foundation models for time series</span>.
+          I’m a PhD student in the Faculty of Informatics at <strong>Università della Svizzera italiana</strong>
+          in Lugano, Switzerland 🇨🇭. I’m part of the <a href="https://gmlg.ch/people.html">Graph Machine Learning Group</a>
+          at the Dalle Molle Institute for Artificial Intelligence (IDSIA USI-SUPSI), where I study
+          how much past data a model needs to make accurate forecasts.
         </p>
         <p>
-          My academic background combines <span class="about-highlight">telecommunications engineering</span> and
-          <span class="about-highlight">artificial intelligence</span>.
-          I completed a double Master's degree in Computer Science, specializing in Artificial
-          Intelligence, at <span class="about-highlight">Politecnico di Milano</span>, and in Telecommunications Engineering at
-          <span class="about-highlight">Universidad de Sevilla</span>.
+          During my bachelor’s degree, I used machine learning to model how power amplifiers
+          distort radio signals. I then completed a double master’s degree in Telecommunications
+          Engineering at <strong>Universidad de Sevilla</strong> and in Computer Science, specializing
+          in Artificial Intelligence, at <strong>Politecnico di Milano</strong>.
         </p>
       </div>
     </section>
 
-    <div class="container"><a class="button secondary" href="pages/cv.html">Full academic CV &amp; publications →</a></div>
-
     <section id="research" class="section">
       <div class="section-heading">
-        <p class="eyebrow">Research</p>
-        <h2>Current research and previous work</h2>
+        <h2>Research</h2>
       </div>
 
       <div class="research-grid">
@@ -163,14 +141,13 @@
           <img class="research-preview" decoding="async" data-src="assets/research/paper-images/tsfm/time_series_header.png" alt="" aria-hidden="true" />
           <noscript><img src="assets/research/paper-images/tsfm/time_series_header.png" alt="" aria-hidden="true" /></noscript>
           <div>
-            <p class="meta">Current research</p>
+            <p class="meta">ICLR 2027 · CTB at ICML 2026</p>
             <h3>Time Series Foundation Models</h3>
             <p>
-              Foundation models for temporal data, with emphasis on forecasting,
-              representation learning, adaptation, and reliable behavior across changing domains.
+              Across 13 models, we found that longer inputs bring diminishing gains in forecast accuracy.
             </p>
           </div>
-          <span class="card-link">Open topic</span>
+          <span class="card-link">View papers →</span>
         </a>
 
         <a class="panel research-card topic-derma" href="pages/research/derma.html">
@@ -182,11 +159,10 @@
             <p class="meta">Medical imaging</p>
             <h3>Dermatoscopic Images</h3>
             <p>
-              Deep learning for skin-lesion imaging, including feature learning, clinical
-              signal extraction, melanoma analysis, and robust dermatology support systems.
+              Can a model trained to classify melanomas as shallow or deep also learn to estimate their thickness?
             </p>
           </div>
-          <span class="card-link">Open topic</span>
+          <span class="card-link">View papers →</span>
         </a>
 
         <a class="panel research-card topic-llm" href="pages/research/llm-efficiency.html">
@@ -196,11 +172,10 @@
             <p class="meta">Efficient AI</p>
             <h3>LLM Efficiency</h3>
             <p>
-              Dynamic computation for large models, studying how Transformer- and
-              Mamba-style architectures can reduce inference cost without losing reliability.
+              With DYNAMAX, we tested when Transformer and Mamba models can skip later layers during inference.
             </p>
           </div>
-          <span class="card-link">Open topic</span>
+          <span class="card-link">View paper →</span>
         </a>
 
         <a class="panel research-card topic-pa" href="pages/research/power-amplifiers.html">
@@ -212,19 +187,17 @@
             <p class="meta">Telecommunications</p>
             <h3>Digital Predistortion</h3>
             <p>
-              Data-driven RF linearization with behavioral modeling, sparse regression,
-              numerical conditioning, and signal processing.
+              We modeled how power amplifiers distort radio signals and how to compensate for that distortion.
             </p>
           </div>
-          <span class="card-link">Open topic</span>
+          <span class="card-link">View papers →</span>
         </a>
       </div>
     </section>
 
     <section id="education" class="section">
       <div class="section-heading">
-        <p class="eyebrow">Education</p>
-        <h2>Artificial intelligence and telecommunications engineering</h2>
+        <h2>Education</h2>
       </div>
 
       <div class="project-grid">
@@ -239,7 +212,7 @@
             Università della Svizzera italiana · IDSIA USI-SUPSI
           </p>
           <p>
-            Research on model generalization for temporal data.
+            In progress. I study how forecasting models generalize across datasets.
           </p>
           <ul class="tags" aria-label="Education topics">
             <li>AI</li>
@@ -259,8 +232,7 @@
             Politecnico di Milano
           </p>
           <p>
-            Specialization in Artificial Intelligence, with work across machine learning,
-            complex problem solving, and advanced computational methods.
+            I specialized in artificial intelligence and studied early exits in large language models.
           </p>
           <ul class="tags" aria-label="Education topics">
             <li>Computer Science</li>
@@ -280,8 +252,7 @@
             Universidad de Sevilla
           </p>
           <p>
-            Training in telecommunications systems, signal processing, engineering methods,
-            and applied computational techniques.
+            I applied deep learning to dermatoscopic images to study melanoma depth.
           </p>
           <ul class="tags" aria-label="Education topics">
             <li>Telecommunications</li>
@@ -349,51 +320,43 @@
 
     <section id="projects" class="section">
       <div class="section-heading">
-        <p class="eyebrow">Experience</p>
-        <h2>Research, technical projects, and teaching</h2>
+        <h2>Experience</h2>
       </div>
 
       <div class="project-grid">
         <article class="panel project-card">
-          <h3>Research Experience</h3>
+          <h3>Speech &amp; text analysis</h3>
           <p>
-            Research work at Universidad de Sevilla on AI-to-image methods for dermatology,
-            alongside an AICIA project studying emotions with applied artificial intelligence.
+            On AICIA’s Certeza de Voz project, I combined speech and text to analyze
+            sentiment in emergency calls in Seville.
           </p>
           <ul class="tags" aria-label="Project technologies">
-            <li>Medical AI</li>
-            <li>Dermatology</li>
-            <li>AICIA</li>
-            <li>Emotion Analysis</li>
+            <li>Audio</li>
+            <li>Text</li>
+            <li>Deep learning</li>
           </ul>
         </article>
 
         <article class="panel project-card">
-          <h3>Hardware &amp; Signal Processing</h3>
+          <h3>Hardware &amp; signal processing</h3>
           <p>
-            Raspberry Pi and hardware projects around SDR, electronics, radio systems,
-            and signal processing.
+            I’ve worked with Raspberry Pi hardware and software-defined radio, building on
+            my background in telecommunications and signal processing.
           </p>
           <ul class="tags" aria-label="Project technologies">
             <li>Raspberry Pi</li>
             <li>SDR</li>
-            <li>Electronics</li>
-            <li>Signal Processing</li>
-            <li>Radio</li>
           </ul>
         </article>
 
         <article class="panel project-card">
-          <h3>Teaching Experience</h3>
-          <p>
-            Teaching support across applied technology, entrepreneurship, and machine learning courses.
-          </p>
+          <h3>Teaching support</h3>
           <ul>
-            <li>Introduction to FinTech (2025 Fall)</li>
-            <li>Founders II (2025 Fall)</li>
-            <li>Machine Learning (2026 Spring)</li>
-            <li>Graph Deep Learning (2026 Fall)</li>
-            <li>Edge Computing in the IoT (2026 Fall)</li>
+            <li>Graph Deep Learning (Fall 2026)</li>
+            <li>Edge Computing in the IoT (Fall 2026)</li>
+            <li>Machine Learning (Spring 2026)</li>
+            <li>Introduction to FinTech (Fall 2025)</li>
+            <li>Founders II (Fall 2025)</li>
           </ul>
         </article>
       </div>
@@ -403,17 +366,14 @@
       <div class="about-me-cue">
         <p class="eyebrow">Personal</p>
         <h2 id="about-me-portal-title">About me</h2>
-        <span class="about-me-flight-link">Fly to the sun!</span>
+        <a class="about-me-flight-link" href="pages/about-me.html">Fly to the sun!</a>
       </div>
     </section>
 
     <section id="contact" class="section contact-section">
       <div class="section-heading">
-        <p class="eyebrow">Contact</p>
-        <h2>Research presence</h2>
-        <p>
-          Profiles, code, and group affiliations across my academic work.
-        </p>
+        <h2>Contact</h2>
+        <p><a href="mailto:miguel.nogales@usi.ch">miguel.nogales@usi.ch</a> · Lugano, Switzerland</p>
       </div>
 
       <div class="contact-dock" aria-label="Academic profiles and links">
@@ -428,8 +388,8 @@
           </span>
           <span class="contact-meta">Affiliation</span>
           <span class="contact-title">Graph Machine Learning Group</span>
-          <span class="contact-copy">Research group profile and academic home base.</span>
-          <span class="contact-cta">Open profile</span>
+          <span class="contact-copy">USI · IDSIA USI-SUPSI</span>
+          <span class="contact-cta">Meet the group →</span>
         </a>
 
         <div class="contact-link-grid">
@@ -463,9 +423,9 @@
   </main>
 
   <footer class="footer container">
-    <p>&copy; <span id="year"></span> Miguel Nogales. Built with semantic HTML, CSS, and JavaScript. (completely vibecoded)</p>
+    <p>&copy; <span id="year"></span> Miguel Nogales</p>
   </footer>
 
-  <script src="js/script.js?v=projects-20261231"></script>
+  <script src="js/script.js?v=portfolio-20261231"></script>
 </body>
 </html>

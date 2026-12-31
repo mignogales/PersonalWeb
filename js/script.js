@@ -143,7 +143,10 @@ let prefersReducedMotion = motionPreference.matches;
 const historyPaper = document.querySelector(".paper-history");
 const studyCarousel = Boolean(document.querySelector(".paper-study"));
 const projectSection = document.getElementById("running-projects");
-const useStaticBackdrop = () => prefersReducedMotion && Boolean(historyPaper || studyCarousel || projectSection);
+const isCV = document.body.classList.contains("cv-page");
+const supportsStaticBackdrop = Boolean(historyPaper || studyCarousel || projectSection || isCV);
+const useStaticBackdrop = () => prefersReducedMotion && supportsStaticBackdrop;
+const navTools = document.querySelector(".nav-tools") || document.body;
 let spaceshipBoostTimeoutId = null;
 let spaceshipFlightComplete = false;
 let spaceshipFlightActive = false;
@@ -776,7 +779,8 @@ function initTextReveals() {
     if (active.size && frame === null) frame = requestAnimationFrame(tick);
   }, { rootMargin: "0px 0px -24px 0px", threshold: 0 });
 
-  const selector = "h2, h3, h4, p, li, .card-link, .contact-meta, .contact-title, .contact-copy, .contact-cta, .about-me-flight-link";
+  // Keep the portfolio readable on arrival, including direct section links.
+  const selector = projectSection ? "h2" : "h2, h3, h4, p, li, .card-link, .contact-meta, .contact-title, .contact-copy, .contact-cta, .about-me-flight-link";
   document.querySelectorAll(".pixel-page .section:not(.hero):not(.topic-showcase)").forEach((section) => {
     // Visitors returning from an app should see all three choices immediately.
     if (section === projectSection) return;
@@ -960,7 +964,7 @@ function createMusicToggleButton() {
   moon.setAttribute("aria-hidden", "true");
 
   button.append(moon);
-  document.body.append(button);
+  navTools.append(button);
 
   return button;
 }
@@ -1004,7 +1008,7 @@ function createThemeToggleButton() {
   icon.setAttribute("aria-hidden", "true");
 
   button.append(icon);
-  document.body.append(button);
+  navTools.append(button);
 
   return button;
 }
@@ -1276,22 +1280,25 @@ document.querySelectorAll('.research-preview[data-src]').forEach(image => {
   else image.src = image.dataset.src;
 });
 
+function closeNavigation() {
+  document.body.classList.remove("nav-open");
+  navToggle?.setAttribute("aria-expanded", "false");
+}
+
 if (navToggle) {
+  window.matchMedia("(max-width: 960px)").addEventListener("change", closeNavigation);
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !document.body.classList.contains("nav-open")) return;
+    closeNavigation();
+    navToggle.focus();
+  });
   navToggle.addEventListener("click", () => {
     const isOpen = document.body.classList.toggle("nav-open");
     navToggle.setAttribute("aria-expanded", String(isOpen));
   });
 }
 
-navItems.forEach((link) => {
-  link.addEventListener("click", () => {
-    document.body.classList.remove("nav-open");
-
-    if (navToggle) {
-      navToggle.setAttribute("aria-expanded", "false");
-    }
-  });
-});
+navItems.forEach(link => link.addEventListener("click", closeNavigation));
 
 const year = document.getElementById("year");
 
@@ -1331,7 +1338,7 @@ window.addEventListener("pagehide", () => {
 });
 
 function handleEarthPortalClick(event) {
-  if (!earthPortal || prefersReducedMotion) {
+  if (!earthPortal || prefersReducedMotion || event.detail === 0) {
     return;
   }
 
@@ -2201,7 +2208,7 @@ initHistoryCollages();
 
 initTopicPaperCarousel();
 paperCards.forEach((card) => enablePointerTilt(card));
-initTextReveals();
+if (!isCV) initTextReveals();
 updateSpaceshipVisibility();
 updateEarthPortalFocus();
 
@@ -2230,7 +2237,7 @@ updateDeviceMode();
 resizeCanvas();
 applyTheme(getSavedTheme() || getDefaultTheme(), false);
 if (!useStaticBackdrop()) animationFrameId = requestAnimationFrame(animate);
-if (historyPaper || studyCarousel || projectSection) {
+if (supportsStaticBackdrop) {
   // The daytime backdrop needs one final draw once its cloud sprites load.
   window.addEventListener("load", () => {
     if (prefersReducedMotion) renderScene(sceneTime);
