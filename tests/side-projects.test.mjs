@@ -29,10 +29,21 @@ test('theme artwork and shared styles ship with their pages', async () => {
       assert.ok(assets.has(file) && styles.includes(file), file);
     }
   }
-  for (const html of [affluenzaHtml, await read('index.html'), await read('apps/gardens/index.html'), await read('italian/index.html')]) {
+  assert.ok((await read('index.html')).includes('/css/project-scenes.css'));
+  for (const html of [affluenzaHtml, await read('Italian_submodule/index.html'), await read('apps/gardens/index.html'), await read('italian/index.html')]) {
     assert.ok(html.includes('/css/project-scenes.css'));
+    assert.ok(html.includes('/css/project-sky.css'));
+    assert.ok(html.includes('<body class="project-sky">'));
   }
   assert.ok(assets.has('css/project-scenes.css'));
+  assert.ok(assets.has('css/project-sky.css'));
+  const sky = await read('css/project-sky.css');
+  for (const [, file] of sky.matchAll(/url\("\.\.\/(assets\/[^"]+)"\)/g)) {
+    assert.ok(assets.has(file), file);
+    assert.ok((await read('italian/sw.js')).includes('/' + file), file);
+  }
+  assert.match(sky, /prefers-reduced-motion: no-preference/);
+  assert.match(await read('_headers'), /\/assets\/fonts\/VT323-Regular\.ttf\n  Access-Control-Allow-Origin: https:\/\/api\.miguelnogales\.com/);
 });
 
 test('Italian offline shell includes the current shared assets and skips API requests', async () => {

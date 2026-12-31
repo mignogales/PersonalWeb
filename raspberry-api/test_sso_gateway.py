@@ -159,7 +159,20 @@ with tempfile.TemporaryDirectory(prefix="sso-test-") as root:
         alice = login("alice", "synthetic-alice-new-password")
         assert request("GET", "//evil.example/scale/", bob)[0] == 404
         # Public enrollment gets a separate namespace and exactly one app.
+        import auth_forms
         import sprint_signup as sprint
+        for url, scene in [(sprint.LOGIN, "italian"), (sprint.SIGNUP, "italian"), ("/auth/login", "gardens")]:
+            code, headers, form = request("GET", url)
+            policy = headers["Content-Security-Policy"]
+            assert code == 200 and b"@font-face" in form and b"image-rendering:pixelated" in form
+            assert b"<script" not in form and "default-src 'none'" in policy
+            assert auth_forms.SKY in policy and auth_forms.SKY.encode() in form
+            assert all(img in policy for img in auth_forms.SKY_IMAGES)
+            assert auth_forms.FONT in policy and auth_forms.FONT.encode() in form
+            for time_of_day in ("day", "night"):
+                image = auth_forms.scene_url(scene, time_of_day)
+                assert image in policy and image.encode() in form
+        assert "font-src" not in request("GET", "/auth/", alice)[1]["Content-Security-Policy"]
         for url in (sprint.SIGNUP, sprint.LOGIN):
             assert f"form-action 'self' {sprint.HOME};" in request("GET", url)[1]["Content-Security-Policy"]
         assert "form-action 'self';" in request("GET", "/auth/login")[1]["Content-Security-Policy"]

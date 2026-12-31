@@ -23,6 +23,7 @@ from italian import APIError, connect as italian_connect, handle as italian_hand
 from office import connect as office_connect, handle as office_handle, snapshot as office_snapshot
 from pi_gateway import Gateway as BaseGateway, ThreadingHTTPServer
 import shared_auth as auth
+import auth_forms
 import sprint_signup as sprint
 from affluenza import summarize as affluenza_summary
 
@@ -147,7 +148,7 @@ class Gateway(BaseGateway):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    def html(self, markup, status=200, cookie=None, referrer_policy="no-referrer", sprint_form=False):
+    def html(self, markup, status=200, cookie=None, referrer_policy="no-referrer", form_scene=None):
         data = markup.encode()
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -156,8 +157,9 @@ class Gateway(BaseGateway):
             self.send_header("Set-Cookie", cookie)
         self.send_header("Cache-Control", "no-store")
         # Chromium checks the final 303 destination against form-action as well.
-        target = " " + sprint.HOME if sprint_form else ""
-        self.send_header("Content-Security-Policy", f"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'{target}; base-uri 'none'; frame-ancestors 'none'")
+        target = " " + sprint.HOME if form_scene == "italian" else ""
+        assets = auth_forms.asset_policy(form_scene)
+        self.send_header("Content-Security-Policy", f"default-src 'none'; {assets} form-action 'self'{target}; base-uri 'none'; frame-ancestors 'none'")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", referrer_policy)
         self.end_headers()
@@ -177,10 +179,7 @@ class Gateway(BaseGateway):
     def login_page(self, next_url, message="", status=200):
         if sprint.destination(next_url):
             return sprint.page(self, signup=False, message=message, status=status, next_url=next_url)
-        alert = f'<p class="error" role="alert">{html.escape(message)}</p>' if message else ""
-        csrf, cookie = self.new_form_token()
-        markup = f'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · Your apps</title><style>body{{font:16px system-ui;background:#101827;color:#eef4fa;min-height:100vh;display:grid;place-items:center;margin:0}}main{{width:min(390px,calc(100% - 40px));background:#1b2a3a;padding:32px;border:1px solid #3b536a;border-radius:20px;box-shadow:0 22px 75px #050b14}}h1{{font-size:2rem;margin:.2em 0}}p{{color:#b9cbd8}}label{{display:block;margin:16px 0 6px}}input{{box-sizing:border-box;width:100%;padding:13px;border-radius:9px;border:1px solid #60788c;background:#0c1723;color:white;font:inherit}}button{{margin-top:24px;width:100%;padding:14px;border:0;border-radius:9px;background:#7ce1ce;color:#10231d;font-weight:800;font:inherit;cursor:pointer}}.error{{color:#ffb0ad}}</style><main><p>One account for your apps</p><h1>Sign in</h1>{alert}<form method="post" action="/auth/login"><input type="hidden" name="next" value="{html.escape(next_url, quote=True)}"><input type="hidden" name="csrf" value="{csrf}"><label for="username">Username</label><input id="username" name="username" autocomplete="username" required maxlength="60" autofocus><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button type="submit">Continue</button></form></main></html>'''
-        return self.html(markup, status, cookie, referrer_policy="same-origin")
+        return auth_forms.page(self, next_url=next_url, status=status, message=message)
 
     def new_form_token(self):
         csrf = secrets.token_urlsafe(32)

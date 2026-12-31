@@ -1,0 +1,59 @@
+/* A script-free version of the homepage sky for the apps and sign-in forms.
+   Both layers stay behind the UI and out of the viewer's canvas. */
+:root {
+  --cloud-one: url("../assets/research/misc/cloud1.png");
+  --cloud-two: url("../assets/research/misc/cloud2.png");
+  --cloud-three: url("../assets/research/misc/cloud3.png");
+  --cloud-width: clamp(200px, 24vw, 390px);
+  --night-sky: #0a0e17 url("../assets/apps/stars.svg") repeat center top;
+}
+:root[data-theme="dark"] {
+  --project-sky: var(--night-sky);
+  --project-clouds: none;
+}
+body.project-sky {
+  isolation: isolate;
+  background: var(--bg, #dff5ff);
+}
+body.project-sky::before,
+body.project-sky::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+body.project-sky::before {
+  background: var(--project-sky, linear-gradient(#bfeeff, #e9f9ff 50%, #fff));
+}
+body.project-sky::after {
+  display: var(--project-clouds, block);
+  inset-inline: -80px;
+  background:
+    var(--cloud-one) 6% 6% / var(--cloud-width) auto,
+    var(--cloud-two) 47% -5% / calc(var(--cloud-width) * .76) auto,
+    var(--cloud-three) 96% 17% / calc(var(--cloud-width) * 1.24) auto,
+    var(--cloud-two) 22% 43% / calc(var(--cloud-width) * .92) auto,
+    var(--cloud-one) 75% 57% / var(--cloud-width) auto,
+    var(--cloud-three) 0% 76% / calc(var(--cloud-width) * 1.16) auto,
+    var(--cloud-one) 40% 94% / var(--cloud-width) auto,
+    var(--cloud-two) 100% 89% / calc(var(--cloud-width) * .8) auto;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+/* Leave the clouds vivid around the opaque login panel. Soften them
+   behind the loose text, timestamps and chart labels in the apps. */
+[data-app] body.project-sky::after {
+  mask-image: linear-gradient(90deg, #000, #0004 max(18%, 50% - 530px), #0004 min(82%, 50% + 530px), #000);
+}
+@media (max-width: 1280px) {
+  [data-app] body.project-sky::after { opacity: .27; mask-image: none; }
+}
+[data-app][data-theme="dark"] body.project-sky::before { opacity: .65; }
+@media (prefers-reduced-motion: no-preference) {
+  body.project-sky::after { animation: cloud-drift 32s ease-in-out infinite alternate; }
+}
+@keyframes cloud-drift {
+  from { transform: translate(-64px, -6px); }
+  to { transform: translate(64px, 6px); }
+}

@@ -145,6 +145,7 @@ assets/apps/gym-night.png
 assets/apps/italian-day.png
 assets/apps/italian-night.png
 assets/apps/italian-sprint.svg
+assets/apps/stars.svg
 assets/audio/keyboard/LICENSE.txt
 assets/audio/keyboard/README.md
 assets/audio/keyboard/mx-blue-1.mp3
@@ -269,6 +270,7 @@ calories/styles.css
 css/app-theme.css
 css/cv.css
 css/project-scenes.css
+css/project-sky.css
 css/research-cards.css
 css/style.css
 css/tsfm.css

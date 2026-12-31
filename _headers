@@ -3,6 +3,9 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
 
+/assets/fonts/VT323-Regular.ttf
+  Access-Control-Allow-Origin: https://api.miguelnogales.com
+
 /apps/gardens/buildings/*
   ! Referrer-Policy
   ! X-Content-Type-Options

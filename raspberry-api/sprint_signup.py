@@ -1,11 +1,11 @@
 """Public registration is limited to Italian Verb Sprint."""
 from contextlib import closing
-import html
 import re
 import sqlite3
 import time
 from urllib.parse import parse_qs, quote, urlsplit
 
+import auth_forms
 import italian
 import shared_auth as auth
 
@@ -19,60 +19,11 @@ def destination(url):
         ("https://personal.miguelnogales.com/", "https://miguelnogales.com/"))
 
 
-STYLE = """
-*{box-sizing:border-box}
-:root{color-scheme:light;--bg:#dff5ff;--paper:#f8fcff;--ink:#123047;--link:#096998;--edge:#a8cddd;--alert:#a33135}
-@media(prefers-color-scheme:dark){
-:root{color-scheme:dark;--bg:#0a0e17;--paper:#101b2a;--ink:#e0f3ff;--link:#80d2ff;--edge:#274562;--alert:#ffa7a2}}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;
-min-height:100svh;display:grid;align-content:center;padding:24px 16px}
-main{width:min(100%,25rem);min-width:0;margin:auto;background:var(--paper);border:2px solid var(--ink);
-box-shadow:5px 5px var(--edge);padding:clamp(16px,5vw,28px)}
-header,h1,button{font-family:ui-monospace,Menlo,monospace;font-weight:bold}
-header{font-size:.94rem;display:flex;align-items:center;gap:10px}
-header:before{content:'';flex:none;width:24px;height:16px;border:1px solid var(--ink);
-background:linear-gradient(to right,#19926a 33%,#fff 33% 67%,#d94c3e 67%)}
-h1{font-size:clamp(1.5rem,6.8vw,2rem);line-height:1.15;letter-spacing:-.05em;margin:24px 0 8px}
-p{margin:0 0 18px}label{display:block;font-weight:600;margin-top:16px}
-input,button{width:100%;margin-top:5px;padding:10px 12px;font-size:16px;border:2px solid var(--ink);
-border-radius:0;color:var(--ink);background:var(--paper);min-height:46px}
-input{font:inherit}button{margin:22px 0 14px;background:var(--ink);color:var(--paper);cursor:pointer}
-a{color:var(--link);text-underline-offset:3px;display:inline-block;padding:10px 0}
-small{display:block;margin-top:4px}small,[role=alert]{font-size:.9rem}
-[role=alert]{color:var(--alert);font-weight:bold}
-:focus-visible{outline:3px solid var(--link);outline-offset:3px}
-"""
-
-
 def page(gateway, *, signup=True, message="", status=200, next_url=HOME):
-    csrf, cookie = gateway.new_form_token()
-    title = "Create an account" if signup else "Sign in"
-    action = SIGNUP if signup else "/auth/login"
-    button = "Create account" if signup else "Sign in"
-    intro = ("Save your practice across devices. This account only works in Italian Verb Sprint."
-             if signup else "Pick up where you left off.")
     if destination(next_url):
         next_url = HOME + ("?" + urlsplit(next_url).query if urlsplit(next_url).query else "")
-    next_input = "" if signup else f'<input type="hidden" name="next" value="{html.escape(next_url, quote=True)}">'
-    alert = f'<p role="alert">{html.escape(message)}</p>' if message else ""
-    username = 'maxlength="32" minlength="3" pattern="[a-zA-Z0-9_]{3,32}" aria-describedby="name-hint"' if signup else 'maxlength="60"'
-    name_hint = '<small id="name-hint">3–32 letters (a–z), numbers or underscores.</small>' if signup else ""
-    password = 'autocomplete="new-password" minlength="12" aria-describedby="pass-hint"' if signup else 'autocomplete="current-password"'
-    pass_hint = '<small id="pass-hint">Use at least 12 characters.</small>' if signup else ""
-    link = (f'Already playing? <a href="{LOGIN}">Sign in</a>' if signup else
-            f'First time? <a href="{SIGNUP}">Create an account</a>')
-    markup = f"""<!doctype html><html lang="en"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title} · Italian Verb Sprint</title><style>{STYLE}</style>
-<main><header>Italian Verb Sprint</header><h1>{title}</h1><p>{intro}</p>{alert}
-<form action="{action}" method="post">
-<input type="hidden" name="csrf" value="{csrf}">{next_input}
-<label for="username">Username</label>
-<input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" {username} required>{name_hint}
-<label for="password">Password</label>
-<input id="password" name="password" type="password" maxlength="256" {password} required>{pass_hint}
-<button type="submit">{button} →</button></form>{link}</main></html>"""
-    return gateway.html(markup, status, cookie, referrer_policy="same-origin", sprint_form=True)
+    return auth_forms.page(gateway, next_url=next_url, status=status, message=message,
+                           signup=signup, sprint_links=(LOGIN, SIGNUP))
 
 
 def allowed(source):

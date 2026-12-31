@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="650" height="490" viewBox="0 0 650 490" shape-rendering="crispEdges">
+  <!-- Pixel sizes, density and accent colors follow the homepage starfield. -->
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .twinkle { animation: shimmer 2.8s ease-in-out infinite alternate }
+    }
+    @keyframes shimmer { from {opacity:.55} to {opacity:1} }
+  </style>
+  <defs>
+    <path id="small" d="M-1 0h3v1h-3zM0-1h1v3h-1z"/>
+    <g id="large">
+      <path d="M0 0h1v1h-1zM-2 0h1v1h-1zM2 0h1v1h-1zM0-2h1v1h-1zM0 2h1v1h-1z"/>
+      <path fill="#8fc7ff" opacity=".46" d="M-3 0h1v1h-1zM3 0h1v1h-1zM0-3h1v1h-1zM0 3h1v1h-1z"/>
+    </g>
+    <g id="giant">
+      <path d="M-3-1h6v2h-6zM-1-3h2v6h-2z"/>
+      <path fill="#8fc7ff" opacity=".46" d="M-5 0h1v1h-1zM5 0h1v1h-1zM0-5h1v1h-1zM0 5h1v1h-1z"/>
+    </g>
+  </defs>
+  <g fill="#eaf6ff">
+    <use href="#small" x="341" y="110" opacity="0.52"/>
+    <use href="#small" x="147" y="113" opacity="0.79"/>
+    <use href="#small" x="622" y="150" opacity="0.71"/>
+    <use href="#small" x="338" y="283" opacity="0.69" fill="#00e1ff"/>
+    <use href="#small" x="404" y="386" opacity="0.78"/>
+    <use href="#small" x="441" y="472" opacity="0.86"/>
+    <use href="#small" x="631" y="408" opacity="0.53"/>
+    <use href="#small" x="73" y="311" opacity="0.56"/>
+    <use href="#small" x="477" y="217" opacity="0.52"/>
+    <use href="#small" x="361" y="290" opacity="0.48"/>
+    <use href="#small" x="343" y="450" opacity="0.70"/>
+    <use href="#large" x="468" y="415" opacity="0.64" fill="#ff00ff"/>
+    <use href="#small" x="244" y="273" opacity="0.85"/>
+    <use href="#small" x="607" y="378" opacity="0.62"/>
+    <use href="#large" x="428" y="260" opacity="0.55"/>
+    <use href="#large" x="591" y="356" opacity="0.68" fill="#ffee00"/>
+    <use href="#small" x="208" y="407" opacity="0.51"/>
+    <use href="#small" x="8" y="35" opacity="0.58"/>
+    <use href="#small" x="109" y="353" opacity="0.89"/>
+  </g>
+  <g fill="#eaf6ff" class="twinkle" style="animation-delay:-0.77s;animation-duration:2s">
+    <use href="#small" x="631" y="128" opacity="0.70"/>
+    <use href="#large" x="382" y="252" opacity="0.73"/>
+    <use href="#small" x="519" y="454" opacity="0.71"/>
+    <use href="#small" x="122" y="246" opacity="0.47"/>
+    <use href="#small" x="408" y="270" opacity="0.53"/>
+    <use href="#small" x="500" y="252" opacity="0.85"/>
+    <use href="#large" x="82" y="197" opacity="0.52"/>
+    <use href="#small" x="466" y="120" opacity="0.63"/>
+    <use href="#small" x="183" y="251" opacity="0.50"/>
+    <use href="#large" x="403" y="200" opacity="0.85"/>
+    <use href="#large" x="330" y="211" opacity="0.87"/>
+    <use href="#small" x="567" y="48" opacity="0.64"/>
+    <use href="#small" x="232" y="319" opacity="0.60"/>
+    <use href="#small" x="294" y="341" opacity="0.64"/>
+    <use href="#small" x="29" y="31" opacity="0.64"/>
+    <use href="#small" x="457" y="196" opacity="0.50"/>
+    <use href="#small" x="523" y="112" opacity="0.61"/>
+    <use href="#small" x="225" y="43" opacity="0.45"/>
+    <use href="#small" x="84" y="409" opacity="0.59"/>
+  </g>
+  <g fill="#eaf6ff" class="twinkle" style="animation-delay:-1.54s;animation-duration:2.3s">
+    <use href="#small" x="439" y="380" opacity="0.63"/>
+    <use href="#large" x="634" y="150" opacity="0.50"/>
+    <use href="#small" x="302" y="159" opacity="0.67"/>
+    <use href="#small" x="125" y="187" opacity="0.83"/>
+    <use href="#small" x="84" y="42" opacity="0.72"/>
+    <use href="#small" x="62" y="82" opacity="0.72"/>
+    <use href="#small" x="440" y="149" opacity="0.76"/>
+    <use href="#small" x="397" y="103" opacity="0.65"/>
+    <use href="#small" x="233" y="135" opacity="0.70"/>
+    <use href="#large" x="296" y="17" opacity="0.87"/>
+    <use href="#small" x="350" y="195" opacity="0.71"/>
+    <use href="#small" x="565" y="74" opacity="0.84"/>
+    <use href="#large" x="209" y="47" opacity="0.80"/>
+    <use href="#large" x="561" y="432" opacity="0.89"/>
+    <use href="#large" x="417" y="84" opacity="0.87"/>
+    <use href="#small" x="350" y="415" opacity="0.48"/>
+    <use href="#small" x="407" y="146" opacity="0.79"/>
+    <use href="#large" x="32" y="442" opacity="0.83" fill="#ff00ff"/>
+    <use href="#small" x="476" y="248" opacity="0.76" fill="#fcc2cf"/>
+  </g>
+  <g fill="#eaf6ff" class="twinkle" style="animation-delay:-2.31s;animation-duration:2.5999999999999996s">
+    <use href="#small" x="225" y="341" opacity="0.50"/>
+    <use href="#small" x="43" y="23" opacity="0.49"/>
+    <use href="#small" x="548" y="94" opacity="0.76"/>
+    <use href="#small" x="581" y="121" opacity="0.54"/>
+    <use href="#small" x="256" y="169" opacity="0.68"/>
+    <use href="#giant" x="35" y="205" opacity="0.57"/>
+    <use href="#small" x="477" y="177" opacity="0.66" fill="#ff00ff"/>
+    <use href="#small" x="621" y="436" opacity="0.66"/>
+    <use href="#small" x="476" y="141" opacity="0.60" fill="#00e1ff"/>
+    <use href="#large" x="342" y="259" opacity="0.75"/>
+    <use href="#small" x="97" y="447" opacity="0.52"/>
+    <use href="#small" x="176" y="23" opacity="0.66"/>
+    <use href="#small" x="405" y="76" opacity="0.85"/>
+    <use href="#small" x="378" y="385" opacity="0.71"/>
+    <use href="#large" x="588" y="378" opacity="0.79"/>
+    <use href="#small" x="562" y="116" opacity="0.72"/>
+    <use href="#small" x="235" y="476" opacity="0.49"/>
+    <use href="#small" x="133" y="97" opacity="0.44"/>
+    <use href="#large" x="113" y="340" opacity="0.55"/>
+  </g>
+  <g fill="#eaf6ff" class="twinkle" style="animation-delay:-3.08s;animation-duration:2.9s">
+    <use href="#small" x="109" y="81" opacity="0.80"/>
+    <use href="#small" x="307" y="136" opacity="0.89"/>
+    <use href="#small" x="490" y="263" opacity="0.67"/>
+    <use href="#small" x="596" y="262" opacity="0.49"/>
+    <use href="#small" x="600" y="175" opacity="0.59"/>
+    <use href="#small" x="142" y="27" opacity="0.53"/>
+    <use href="#large" x="162" y="32" opacity="0.80"/>
+    <use href="#large" x="549" y="480" opacity="0.79"/>
+    <use href="#small" x="419" y="314" opacity="0.76"/>
+    <use href="#small" x="320" y="170" opacity="0.55"/>
+    <use href="#small" x="105" y="107" opacity="0.86"/>
+    <use href="#small" x="497" y="169" opacity="0.60"/>
+    <use href="#small" x="211" y="360" opacity="0.50"/>
+    <use href="#small" x="23" y="210" opacity="0.49"/>
+    <use href="#small" x="41" y="177" opacity="0.47"/>
+    <use href="#small" x="386" y="272" opacity="0.76"/>
+    <use href="#small" x="80" y="343" opacity="0.68"/>
+    <use href="#small" x="501" y="76" opacity="0.56" fill="#00e1ff"/>
+    <use href="#small" x="409" y="99" opacity="0.61"/>
+  </g>
+  <g fill="#eaf6ff" class="twinkle" style="animation-delay:-3.85s;animation-duration:3.2s">
+    <use href="#small" x="17" y="313" opacity="0.70"/>
+    <use href="#small" x="201" y="65" opacity="0.59"/>
+    <use href="#small" x="398" y="335" opacity="0.55"/>
+    <use href="#small" x="317" y="335" opacity="0.87"/>
+    <use href="#small" x="413" y="220" opacity="0.61"/>
+    <use href="#giant" x="634" y="271" opacity="0.88" fill="#00e1ff"/>
+    <use href="#large" x="474" y="158" opacity="0.51"/>
+    <use href="#small" x="216" y="448" opacity="0.85"/>
+    <use href="#small" x="252" y="380" opacity="0.72" fill="#00e1ff"/>
+    <use href="#small" x="210" y="390" opacity="0.67"/>
+    <use href="#giant" x="270" y="58" opacity="0.85"/>
+    <use href="#small" x="271" y="216" opacity="0.67"/>
+    <use href="#small" x="513" y="76" opacity="0.80"/>
+    <use href="#small" x="502" y="231" opacity="0.46"/>
+    <use href="#small" x="503" y="299" opacity="0.69" fill="#ff00ff"/>
+    <use href="#small" x="532" y="353" opacity="0.82"/>
+    <use href="#small" x="82" y="472" opacity="0.88"/>
+    <use href="#large" x="306" y="124" opacity="0.47"/>
+    <use href="#giant" x="12" y="161" opacity="0.81"/>
+  </g>
+</svg>
