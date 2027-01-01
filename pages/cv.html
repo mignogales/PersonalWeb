@@ -3,137 +3,150 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Miguel Nogales | Academic CV</title>
-  <meta name="description" content="AI PhD student at USI and IDSIA in Lugano. Research experience, education and selected publications in forecasting, efficient inference and signal processing.">
+  <title>Miguel Nogales | Research CV</title>
+  <meta name="description" content="Miguel Nogales, PhD researcher at USI and IDSIA in Lugano. Research experience, selected publications and education in machine learning and telecommunications engineering.">
   <link rel="icon" type="image/png" href="../assets/research/misc/favicon.png">
   <link rel="canonical" href="https://personal.miguelnogales.com/pages/cv">
-  <link rel="preload" href="/assets/fonts/VT323-Regular.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="../css/style.css?v=portfolio-20261231" media="screen">
-  <link rel="stylesheet" href="../css/cv.css?v=portfolio-20261231">
+  <link rel="stylesheet" href="../css/cv.css?v=research-20270101">
 </head>
-<body class="pixel-page cv-page">
-  <canvas id="starfield" aria-hidden="true"></canvas>
-  <header class="site-header">
-    <nav class="nav container" aria-label="Primary navigation">
-      <a class="brand" href="../index.html">← Home</a>
-      <a href="#publications">Publications</a>
-      <div class="nav-tools"></div>
-    </nav>
-  </header>
+<body>
+  <nav class="cv-nav" aria-label="CV navigation">
+    <a class="back" href="../index.html"><span aria-hidden="true">←</span> Portfolio</a>
+    <a href="#cv-projects">Research</a>
+    <a href="#publications">Publications</a>
+    <a href="#cv-education">Education</a>
+    <a class="cv-download" href="../output/pdf/miguel-nogales-cv.pdf" download="Miguel-Nogales-CV.pdf">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/>
+      </svg>
+      Download PDF
+    </a>
+  </nav>
 
-  <main class="container cv-main">
-    <section class="section" id="cv-about">
-      <div class="panel hero-panel">
-        <img class="cv-portrait" src="../assets/research/misc/miguel-professional.jpg" width="400" height="400" alt="Miguel Nogales">
-        <p class="eyebrow">Academic CV</p>
-        <h1>Miguel Nogales</h1>
-        <p class="role">PhD student in artificial intelligence</p>
-        <p class="cv-location">Università della Svizzera italiana · IDSIA USI-SUPSI · Lugano, Switzerland</p>
-        <p class="cv-profile">I study how to make forecasting and language models more efficient. My background is in telecommunications engineering, signal processing and machine learning.</p>
-        <div class="cv-links">
-          <a href="mailto:miguel.nogales@usi.ch">miguel.nogales@usi.ch</a>
-          <a href="https://miguelnogales.com">miguelnogales.com</a>
-          <a href="https://github.com/mignogales">GitHub</a>
-          <a href="https://scholar.google.com/citations?hl=en&amp;user=fswn8KQAAAAJ">Google Scholar</a>
-          <a href="https://www.linkedin.com/in/miguel-nogales/">LinkedIn</a>
+  <main>
+    <header id="cv-about">
+      <img class="cv-portrait" src="../assets/research/misc/miguel-professional.jpg" width="400" height="400" alt="Miguel Nogales">
+      <h1>Miguel Nogales</h1>
+      <p class="affiliation">Graph Machine Learning Group · USI &amp; IDSIA · Lugano, Switzerland</p>
+      <div class="cv-links">
+        <a href="mailto:miguel.nogales@usi.ch">miguel.nogales@usi.ch</a>
+        <a href="https://miguelnogales.com">miguelnogales.com</a>
+        <a href="https://github.com/mignogales">GitHub</a>
+        <a href="https://scholar.google.com/citations?hl=en&amp;user=fswn8KQAAAAJ">Google Scholar</a>
+        <a href="https://www.linkedin.com/in/miguel-nogales/">LinkedIn</a>
+      </div>
+      <p class="profile">I study how to reduce the cost of inference in forecasting and language models. My PhD research focuses on how much history a time series foundation model needs to forecast accurately.</p>
+    </header>
+
+    <section id="cv-projects">
+      <h2>Research experience</h2>
+      <article>
+        <h3>Time series forecasting <span>IDSIA USI-SUPSI</span></h3>
+        <p>Co-developed a method that uses synthetic data to select context length at inference time. Across 13 models on GiftEval, median compute (MACs) fell by <strong>55.7%</strong> and median forecast error (MASE) rose by <strong>1.06%</strong> relative to using the maximum context length.</p>
+      </article>
+      <article>
+        <h3>Efficient language models <span>Politecnico di Milano</span></h3>
+        <p>Implemented early exits for Mistral 7B and Codestral Mamba 7B in <a href="https://github.com/mignogales/DYNAMAX">DYNAMAX</a>. Measured the trade-off between computation and answer quality on TruthfulQA, CoQA and TriviaQA.</p>
+      </article>
+      <article>
+        <h3>Medical imaging <span>Universidad de Sevilla</span></h3>
+        <p>Trained a ConvNeXt model to distinguish thin from thick melanomas. Used 10-fold cross-validation on 1,162 dermoscopic images and found that predictions correlated with biopsy measurements.</p>
+      </article>
+      <article>
+        <h3>Speech and text analysis <span>AICIA · Certeza de Voz</span></h3>
+        <p>Analyzed caller sentiment in emergency calls in Seville using speech and text.</p>
+      </article>
+      <p class="tools"><strong>Research tools</strong> Python, PyTorch, CUDA, Hugging Face Datasets, EleutherAI LM Evaluation Harness</p>
+    </section>
+
+    <section id="publications">
+      <h2>Selected publications</h2>
+      <article class="cv-paper">
+        <p class="venue">ICLR 2027 <span>Accepted</span></p>
+        <div>
+          <h3><a href="https://openreview.net/forum?id=eawtD3XFSV">Does More History Help? Understanding Context Length in Time-Series Foundation Models</a></h3>
+          <p class="authors"><strong>M. Nogales</strong>, L. Butera, A. Ferrante, C. Alippi</p>
         </div>
-        <a class="button primary cv-download" href="../output/pdf/miguel-nogales-cv.pdf" download="Miguel-Nogales-CV.pdf">Download CV (PDF)</a>
-      </div>
+      </article>
+      <article class="cv-paper">
+        <p class="venue">CTB Workshop <span>ICML 2026</span></p>
+        <div>
+          <h3><a href="https://openreview.net/forum?id=oHM0cg2YkF">Context Saturation in Zero-Shot Time-Series Foundation Models</a></h3>
+          <p class="authors"><strong>M. Nogales</strong>, L. Butera, A. Ferrante, C. Alippi</p>
+          <div class="paper-sources">
+            <a href="../papers/tsfm/71_Context_Saturation_in_Zero_.pdf" aria-label="Context Saturation paper PDF">PDF</a>
+          </div>
+        </div>
+      </article>
+      <article class="cv-paper">
+        <p class="venue">Array 2026</p>
+        <div>
+          <h3><a href="https://www.sciencedirect.com/science/article/pii/S2590005626001815">Are deep features able to learn melanoma depth gradation when trained only for binary tasks?</a></h3>
+          <p class="authors"><strong>M. Nogales</strong>, B. Acha, F. Alarcón-Soldevilla, J. J. Pereyra-Rodríguez, C. Serrano</p>
+          <div class="paper-sources">
+            <a href="../papers/derma/1-s2.0-S2590005626001815-main.pdf" aria-label="Melanoma depth paper PDF">PDF</a>
+          </div>
+        </div>
+      </article>
+      <article class="cv-paper">
+        <p class="venue">IEEE IJCNN 2025</p>
+        <div>
+          <h3><a href="https://ieeexplore.ieee.org/document/11228828">DYNAMAX: Dynamic computing for Transformers and Mamba based architectures</a></h3>
+          <p class="authors"><strong>M. Nogales</strong>, M. Gambella, M. Roveri</p>
+          <div class="paper-sources">
+            <a href="../papers/llm-efficiency/DYNAMAX_Dynamic_computing_for_Transformers_and_Mamba_based_architectures.pdf" aria-label="DYNAMAX paper PDF">PDF</a>
+            <a href="https://github.com/mignogales/DYNAMAX" aria-label="DYNAMAX code on GitHub">Code</a>
+          </div>
+        </div>
+      </article>
+      <article class="cv-paper">
+        <p class="venue">IEEE TMTT 2026</p>
+        <div>
+          <h3><a href="https://doi.org/10.1109/TMTT.2026.3700764">Canonical-Volterra-Based Model Generation for Digital Predistortion of Wideband PAs</a></h3>
+          <p class="authors">J. A. Becerra, K. S. Chuang, E. Marqués-Valderrama, L. Platt, <strong>M. Nogales</strong>, M. J. Madero-Ayora</p>
+          <div class="paper-sources">
+            <a href="../papers/pa/Canonical-Volterra-Based_Model_Generation_for_Digital_Predistortion_of_Wideband_PAs.pdf" aria-label="Digital predistortion paper PDF">PDF</a>
+            <a href="https://ieeexplore.ieee.org/document/11561007">IEEE</a>
+          </div>
+        </div>
+      </article>
     </section>
 
-    <section id="cv-projects" class="section">
-      <div class="section-heading"><h2>Research experience</h2></div>
-      <div class="project-grid">
-        <article class="panel project-card">
-          <h3>Time series forecasting</h3>
-          <p>Graph Machine Learning Group · IDSIA USI-SUPSI</p>
-          <p>Developed a method with my coauthors to select how much historical data a forecasting model uses. Across 13 models on GiftEval, median compute fell by 55.7% (MACs) and median forecast error rose by 1.06% (MASE) compared with using the maximum context length.</p>
-        </article>
-        <article class="panel project-card">
-          <h3>Efficient language models</h3>
-          <p>Politecnico di Milano</p>
-          <p>Tested early exits in Transformer and Mamba models with DYNAMAX. Compared computation and answer quality on three question-answering benchmarks using Mistral 7B and Codestral Mamba 7B.</p>
-        </article>
-        <article class="panel project-card">
-          <h3>Medical imaging</h3>
-          <p>Universidad de Sevilla</p>
-          <p>Studied how a ConvNeXt model distinguishes superficial from deep melanomas in dermatoscopic images. Found that the model’s predictions also correlated with tumor thickness measured by biopsy.</p>
-        </article>
-        <article class="panel project-card">
-          <h3>Speech and text analysis</h3>
-          <p>AICIA · Certeza de Voz</p>
-          <p>Used speech and text to analyze caller sentiment in emergency calls in Seville.</p>
-        </article>
-      </div>
-    </section>
-
-    <section id="cv-education" class="section">
-      <div class="section-heading"><h2>Education</h2></div>
-      <div class="project-grid">
-        <article class="panel project-card">
-          <img class="institution-logo" loading="lazy" src="../assets/research/logos_institutions/press-usi-immagini-logo.png" alt="">
-          <h3>PhD in Artificial Intelligence <span>(in progress)</span></h3>
+    <section id="cv-education">
+      <h2>Education</h2>
+      <article>
+        <img loading="lazy" src="../assets/research/logos_institutions/press-usi-immagini-logo.png" alt="">
+        <div>
+          <h3>PhD in Artificial Intelligence</h3>
           <p>Università della Svizzera italiana · IDSIA USI-SUPSI</p>
-          <p>Time series foundation models and forecasting.</p>
-        </article>
-        <article class="panel project-card">
-          <img class="institution-logo" loading="lazy" src="../assets/research/logos_institutions/politecnico-di-milano-logo-png_seeklogo-110447.png" alt="">
-          <h3>Master’s in Computer Science</h3>
+        </div>
+        <p class="dates">In progress</p>
+      </article>
+      <article>
+        <img loading="lazy" src="../assets/research/logos_institutions/politecnico-di-milano-logo-png_seeklogo-110447.png" alt="">
+        <div>
+          <h3>Master’s in Computer Science <span>Artificial Intelligence</span></h3>
           <p>Politecnico di Milano</p>
-          <p>Specialization in artificial intelligence. Research on dynamic inference in language models.</p>
-        </article>
-        <article class="panel project-card">
-          <img class="institution-logo" loading="lazy" src="../assets/research/logos_institutions/universidad-de-sevilla-logo-png_seeklogo-186446.png" alt="">
+        </div>
+        <p class="dates">2022–2024</p>
+      </article>
+      <article>
+        <img loading="lazy" src="../assets/research/logos_institutions/universidad-de-sevilla-logo-png_seeklogo-186446.png" alt="">
+        <div>
           <h3>Master’s in Telecommunications Engineering</h3>
-          <p>Universidad de Sevilla</p>
-          <p>Double degree with Politecnico di Milano. Research on deep learning for medical imaging.</p>
-        </article>
-        <article class="panel project-card">
-          <img class="institution-logo" loading="lazy" src="../assets/research/logos_institutions/universidad-de-sevilla-logo-png_seeklogo-186446.png" alt="">
+          <p>Universidad de Sevilla · Double degree with Politecnico di Milano</p>
+        </div>
+        <p class="dates">2021–2023</p>
+      </article>
+      <article>
+        <img loading="lazy" src="../assets/research/logos_institutions/universidad-de-sevilla-logo-png_seeklogo-186446.png" alt="">
+        <div>
           <h3>Bachelor’s in Telecommunications Engineering</h3>
-          <p>Universidad de Sevilla</p>
-          <p>Machine learning for power amplifier modeling.</p>
-        </article>
-      </div>
-    </section>
-
-    <section id="publications" class="section">
-      <div class="section-heading"><h2>Selected publications</h2></div>
-      <article class="panel cv-paper">
-        <p class="meta">ICLR 2027 · Accepted</p>
-        <h3><a href="https://openreview.net/forum?id=eawtD3XFSV">Does More History Help? Understanding Context Length in Time-Series Foundation Models</a></h3>
-      </article>
-      <article class="panel cv-paper">
-        <p class="meta">CTB at ICML 2026</p>
-        <h3><a href="https://openreview.net/forum?id=oHM0cg2YkF">Context Saturation in Zero-Shot Time-Series Foundation Models</a></h3>
-        <div class="paper-sources">
-          <a href="../papers/tsfm/71_Context_Saturation_in_Zero_.pdf" aria-label="Context Saturation paper PDF">Paper PDF</a>
+          <p>Universidad de Sevilla · Machine learning for power amplifier modeling</p>
         </div>
-      </article>
-      <article class="panel cv-paper">
-        <p class="meta">Array 2026</p>
-        <h3><a href="https://www.sciencedirect.com/science/article/pii/S2590005626001815">Are deep features able to learn melanoma depth gradation when trained only for binary tasks?</a></h3>
-        <div class="paper-sources">
-          <a href="../papers/derma/1-s2.0-S2590005626001815-main.pdf" aria-label="Melanoma depth paper PDF">Paper PDF</a>
-        </div>
-      </article>
-      <article class="panel cv-paper">
-        <p class="meta">IEEE IJCNN 2025</p>
-        <h3><a href="https://ieeexplore.ieee.org/document/11228828">DYNAMAX: Dynamic computing for Transformers and Mamba based architectures</a></h3>
-        <div class="paper-sources">
-          <a href="../papers/llm-efficiency/DYNAMAX_Dynamic_computing_for_Transformers_and_Mamba_based_architectures.pdf" aria-label="DYNAMAX paper PDF">Paper PDF</a>
-        </div>
-      </article>
-      <article class="panel cv-paper">
-        <p class="meta">IEEE TMTT 2026</p>
-        <h3><a href="https://doi.org/10.1109/TMTT.2026.3700764">Canonical-Volterra-Based Model Generation for Digital Predistortion of Wideband PAs</a></h3>
-        <div class="paper-sources">
-          <a href="../papers/pa/Canonical-Volterra-Based_Model_Generation_for_Digital_Predistortion_of_Wideband_PAs.pdf" aria-label="Digital predistortion paper PDF">Paper PDF</a>
-          <a href="https://ieeexplore.ieee.org/document/11561007">IEEE</a>
-        </div>
+        <p class="dates">2017–2021</p>
       </article>
     </section>
   </main>
-  <script src="../js/script.js?v=portfolio-20261231"></script>
 </body>
 </html>
